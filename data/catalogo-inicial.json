@@ -1,0 +1,110 @@
+{
+  "version": "0.1.0",
+  "source": "Reconstruido para etapa A: modelos confirmados por brief/prototipo; concesionarios de presentación tomados de la red pública Triumph Argentina (sin emails ni routing). Reemplazar por el JSON del brief cuando esté disponible.",
+  "models": [
+    {
+      "id": "speed-400",
+      "name": "Speed 400",
+      "active": true,
+      "order": 1
+    },
+    {
+      "id": "scrambler-400-x",
+      "name": "Scrambler 400 X",
+      "active": true,
+      "order": 2
+    },
+    {
+      "id": "scrambler-400-xc",
+      "name": "Scrambler 400 XC",
+      "active": true,
+      "order": 3
+    },
+    {
+      "id": "tracker-400",
+      "name": "Tracker 400",
+      "active": true,
+      "order": 4
+    },
+    {
+      "id": "thruxton-400",
+      "name": "Thruxton 400",
+      "active": true,
+      "order": 5
+    },
+    {
+      "id": "tiger-sport-660",
+      "name": "Tiger sport 660",
+      "active": true,
+      "order": 6
+    },
+    {
+      "id": "tiger-900-desert-edition",
+      "name": "Tiger 900 Desert Edition",
+      "active": true,
+      "order": 7
+    }
+  ],
+  "dealers": [
+    {
+      "id": "triumph-buenos-aires",
+      "name": "Triumph Buenos Aires",
+      "active": true,
+      "order": 1
+    },
+    {
+      "id": "triumph-cordoba",
+      "name": "Triumph Córdoba",
+      "active": true,
+      "order": 2
+    },
+    {
+      "id": "triumph-mendoza",
+      "name": "Triumph Mendoza",
+      "active": true,
+      "order": 3
+    },
+    {
+      "id": "triumph-chaco",
+      "name": "Triumph Chaco",
+      "active": true,
+      "order": 4
+    },
+    {
+      "id": "triumph-catamarca",
+      "name": "Triumph Catamarca",
+      "active": true,
+      "order": 5
+    },
+    {
+      "id": "triumph-tucuman",
+      "name": "Triumph Tucumán",
+      "active": true,
+      "order": 6
+    },
+    {
+      "id": "triumph-rosario",
+      "name": "Triumph Rosario",
+      "active": true,
+      "order": 7
+    },
+    {
+      "id": "triumph-salta",
+      "name": "Triumph Salta",
+      "active": true,
+      "order": 8
+    },
+    {
+      "id": "triumph-ushuaia",
+      "name": "Triumph Ushuaia",
+      "active": true,
+      "order": 9
+    },
+    {
+      "id": "triumph-leloir",
+      "name": "Triumph Leloir",
+      "active": true,
+      "order": 10
+    }
+  ]
+}
