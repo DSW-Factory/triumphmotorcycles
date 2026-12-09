@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "models": [
+    { "id": "speed-400", "name": "Speed 400", "active": true, "image": null },
+    { "id": "scrambler-400-x", "name": "Scrambler 400 X", "active": true, "image": null },
+    { "id": "scrambler-400-xc", "name": "Scrambler 400 XC", "active": true, "image": null },
+    { "id": "tracker-400", "name": "Tracker 400", "active": true, "image": null },
+    { "id": "thruxton-400", "name": "Thruxton 400", "active": true, "image": null },
+    { "id": "tiger-sport-660", "name": "Tiger sport 660", "active": true, "image": null },
+    { "id": "tiger-900-desert-edition", "name": "Tiger 900 Desert Edition", "active": true, "image": null }
+  ],
+  "dealers": [
+    { "id": "triumph-martinez", "name": "Buenos Aires - Martínez", "active": true },
+    { "id": "triumph-pilar", "name": "Buenos Aires - Pilar", "active": true },
+    { "id": "triumph-puerto-madero", "name": "Buenos Aires - Puerto Madero", "active": true },
+    { "id": "triumph-leloir", "name": "Buenos Aires - Leloir", "active": true },
+    { "id": "triumph-rosario", "name": "Rosario", "active": true },
+    { "id": "triumph-cordoba", "name": "Córdoba", "active": true },
+    { "id": "triumph-tucuman", "name": "Tucumán", "active": true },
+    { "id": "triumph-mendoza", "name": "Mendoza", "active": true },
+    { "id": "triumph-catamarca", "name": "Catamarca", "active": true },
+    { "id": "triumph-chaco", "name": "Chaco", "active": true }
+  ]
+}

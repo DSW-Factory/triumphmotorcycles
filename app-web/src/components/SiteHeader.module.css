@@ -1,0 +1,37 @@
+.header {
+  --focus-color: var(--color-white);
+  background: var(--color-black);
+  color: var(--color-white);
+  border-bottom: 1px solid var(--color-line-on-dark);
+}
+
+.inner {
+  max-width: var(--content-max);
+  min-height: var(--header-height);
+  margin: 0 auto;
+  padding: var(--space-3) var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
+  background: var(--color-red);
+  color: var(--color-white);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.cta:hover {
+  background: var(--color-red-hover);
+}
