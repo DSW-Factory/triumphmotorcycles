@@ -254,7 +254,7 @@ export function LeadForm({
             <button
               ref={register("submit")}
               type="submit"
-              className={styles.submit}
+              className={`btnPrimary ${styles.submit}`}
               aria-disabled={submitting ? true : undefined}
             >
               {submitting ? content.submitting : content.submit}

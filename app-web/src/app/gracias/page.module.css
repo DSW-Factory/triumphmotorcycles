@@ -7,9 +7,9 @@
 
 .inner {
   max-width: var(--content-max);
-  min-height: 60vh;
+  min-height: 55vh;
   margin: 0 auto;
-  padding: var(--space-9) var(--gutter);
+  padding: var(--space-8) var(--gutter);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -17,32 +17,33 @@
 }
 
 .title {
-  max-width: 12ch;
+  max-width: 11ch;
   font-size: var(--text-display);
   font-weight: 700;
-  line-height: 0.98;
+  line-height: 1.04;
   letter-spacing: var(--tracking-heading);
   text-transform: uppercase;
 }
 
 .description {
   max-width: 34rem;
-  margin-top: var(--space-5);
-  font-size: var(--text-lg);
+  margin-top: var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.55;
   color: var(--color-ink-on-dark-muted);
 }
 
 .back {
   display: inline-flex;
   align-items: center;
-  min-height: 3.25rem;
+  min-height: 3.125rem;
   margin-top: var(--space-6);
   padding: 0 var(--space-6);
-  border: 2px solid var(--color-white);
+  border: 1px solid var(--color-white);
   color: var(--color-white);
   font-size: var(--text-sm);
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
   transition:

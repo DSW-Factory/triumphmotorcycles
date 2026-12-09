@@ -9,7 +9,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: var(--space-5);
+  scroll-padding-top: calc(var(--header-height) + var(--space-4));
 }
 
 body {
@@ -47,6 +47,28 @@ textarea {
 :focus-visible {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: 3px;
+}
+
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.125rem;
+  padding: var(--space-3) var(--space-6);
+  border: 0;
+  background: var(--color-red);
+  color: var(--color-white);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.btnPrimary:hover {
+  background: var(--color-red-hover);
 }
 
 .visually-hidden {

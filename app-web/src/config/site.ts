@@ -12,4 +12,5 @@ export function withBasePath(path: string): string {
   return path;
 }
 
+export const MODELS_SECTION_ID = "modelos";
 export const FORM_SECTION_ID = "consulta";

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { withBasePath } from "@/config/site";
 import { campaign } from "@/content/campaign";
 import "./globals.css";
 
@@ -6,8 +7,9 @@ export const metadata: Metadata = {
   title: campaign.meta.title,
   description: campaign.meta.description,
   robots: { index: false, follow: false },
-  // Sin favicon oficial disponible: evita peticiones automáticas a /favicon.ico.
-  icons: { icon: "data:," },
+  icons: {
+    icon: [{ url: withBasePath("/brand/triumph-badge.png"), type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {

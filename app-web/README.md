@@ -61,7 +61,7 @@ npm run build
 | `/gracias` | `src/app/gracias/page.tsx` | Maqueta de agradecimiento, `noindex`. No confirma ninguna consulta. |
 | `/api/leads` | `src/app/api/leads/route.ts` | `POST` → `503 LEADS_NOT_ENABLED`. No lee, guarda ni registra el cuerpo. Otros métodos → `405`. |
 
-No hay `basePath` en `next.config.ts`. Para `fetch` y `src` de imágenes con ruta de texto se usa `withBasePath()` en `src/config/site.ts` (identidad en la raíz).
+No hay `basePath` en `next.config.ts`. Para `fetch` y `src` de imágenes con ruta de texto se usa `withBasePath()` en `src/config/site.ts` (identidad en la raíz). Redirecciones permanentes de `/landing` y `/landing/*` hacia rutas equivalentes en la raíz.
 
 Toda la landing se marca `noindex` mientras sea una versión de revisión (`src/app/layout.tsx`).
 
@@ -76,7 +76,7 @@ Toda la landing se marca `noindex` mientras sea una versión de revisión (`src/
 | Contrato del endpoint y envío desde el navegador | `src/lib/lead/contract.ts`, `src/lib/lead/submit.ts` |
 | Tokens de diseño y estilos base | `src/styles/tokens.css`, `src/app/globals.css` |
 | Componentes | `src/components/` (cada uno con su `.module.css`) |
-| Recursos estáticos | `public/` (vacío: no hay logo ni fotografías aprobadas) |
+| Recursos estáticos | `public/brand/` (lockup y badge oficiales) |
 
 ### Catálogo
 
@@ -89,7 +89,7 @@ Toda la landing se marca `noindex` mientras sea una versión de revisión (`src/
 
 ### Logo
 
-`campaign.brand.logo` es `null` porque el repositorio no contiene logos oficiales (`brand/logos/` solo tiene `.gitkeep`). Mientras tanto se muestra el nombre en texto plano con la etiqueta "Logo oficial pendiente"; no se redibuja ni se imita el logotipo. Al recibir la variante negativa en formato web verificado (SVG o PNG), copiarla a `public/brand/` y completar `logo` con `src`, `width` y `height`.
+Versiones web en `public/brand/` (lockup blanco para fondos oscuros y badge para favicon). Originales `.ai` en `brand/source-logos/` (no se sirven). Configuración en `campaign.brand.lockupOnDark` / `badge`. **Pendiente:** lockup para fondo claro (`lockupOnLight`). Ver `docs/mejora-visual-triumph.md`.
 
 ## Reglas provisionales del formulario (pendientes de aprobación)
 
@@ -117,7 +117,7 @@ En Vercel la landing queda en `https://<preview>.vercel.app/`. Si más adelante 
 
 ## Materiales pendientes
 
-- Logos oficiales en formato web (variante negativa para fondo negro) y validación de marca.
+- Lockup para fondo claro (`lockupOnLight`).
 - Fotografía oficial de campaña (hero) y una por modelo, a color, desde DAM o entrega del cliente.
 - Tipografía DIN con licencia web (hoy Arial del sistema).
 - Aviso de privacidad y enlaces legales aprobados.

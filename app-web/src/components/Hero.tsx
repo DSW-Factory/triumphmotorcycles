@@ -1,6 +1,6 @@
 import { FORM_SECTION_ID } from "@/config/site";
 import { campaign } from "@/content/campaign";
-import { Media } from "./Media";
+import { HeroVisual } from "./HeroVisual";
 import styles from "./Hero.module.css";
 
 export function Hero() {
@@ -15,20 +15,11 @@ export function Hero() {
             {title}
           </h1>
           <p className={styles.description}>{description}</p>
-          <a className={styles.cta} href={`#${FORM_SECTION_ID}`}>
+          <a className={`btnPrimary ${styles.cta}`} href={`#${FORM_SECTION_ID}`}>
             {cta}
           </a>
         </div>
-        <div className={styles.media}>
-          <Media
-            image={image}
-            pendingLabel={imagePendingLabel}
-            tone="dark"
-            ratio="wide"
-            sizes="(min-width: 960px) 50vw, 100vw"
-            priority
-          />
-        </div>
+        <HeroVisual image={image} pendingLabel={imagePendingLabel} />
       </div>
     </section>
   );

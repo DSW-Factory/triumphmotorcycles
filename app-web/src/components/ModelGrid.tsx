@@ -1,3 +1,4 @@
+import { MODELS_SECTION_ID } from "@/config/site";
 import { campaign } from "@/content/campaign";
 import type { CatalogModel } from "@/lib/catalog";
 import { Media } from "./Media";
@@ -13,7 +14,11 @@ export function ModelGrid({ models, selectedModelId, onSelect }: ModelGridProps)
   const content = campaign.models;
 
   return (
-    <section className={styles.section} aria-labelledby="models-title">
+    <section
+      id={MODELS_SECTION_ID}
+      className={styles.section}
+      aria-labelledby="models-title"
+    >
       <div className={styles.inner}>
         <header className={styles.intro}>
           <p className={styles.eyebrow}>{content.eyebrow}</p>
