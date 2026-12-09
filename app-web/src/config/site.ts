@@ -1,18 +1,15 @@
 /**
- * Prefijo público de la aplicación. Next.js lo agrega automáticamente a
- * `<Link>`, rutas y recursos de `/_next`, pero NO a `fetch` ni a `src` de
- * imágenes con ruta de texto: para esos casos usar `withBasePath`.
+ * Sin `basePath`: la app vive en la raíz del host. Next.js prefija `<Link>` y
+ * `/_next`, pero no `fetch` ni `src` de imágenes con ruta de texto; usar
+ * `withBasePath` en esos casos (hoy es identidad).
  */
-export const BASE_PATH = "/landing";
+export const BASE_PATH = "";
 
 export function withBasePath(path: string): string {
   if (!path.startsWith("/")) {
     throw new Error(`La ruta debe comenzar con "/": ${path}`);
   }
-  if (path === BASE_PATH || path.startsWith(`${BASE_PATH}/`)) {
-    throw new Error(`La ruta ya incluye ${BASE_PATH}: ${path}`);
-  }
-  return path === "/" ? BASE_PATH : `${BASE_PATH}${path}`;
+  return path;
 }
 
 export const FORM_SECTION_ID = "consulta";
