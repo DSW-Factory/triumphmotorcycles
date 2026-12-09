@@ -1,4 +1,3 @@
-import { Hero } from "@/components/Hero";
 import { LeadExperience } from "@/components/LeadExperience";
 import { ReviewBanner } from "@/components/ReviewBanner";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -15,7 +14,7 @@ export default function LandingPage() {
       <ReviewBanner message={campaign.review.banner} />
       <SiteHeader formOnPage />
       <main>
-        <Hero />
+        {/* La portada vive dentro de LeadExperience porque su CTA comparte estado con el formulario. */}
         <LeadExperience models={getActiveModels()} dealers={getActiveDealers()} />
       </main>
       <SiteFooter />

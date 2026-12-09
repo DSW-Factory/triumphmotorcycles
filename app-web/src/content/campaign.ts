@@ -1,5 +1,3 @@
-import type { ApprovedImage } from "@/lib/catalog";
-
 export type BrandAsset = {
   src: string;
   alt: string;
@@ -49,19 +47,29 @@ export const campaign = {
     skipToForm: "Ir al formulario de consulta",
   },
 
+  /** Showroom interactivo de la portada. Textos propuestos, pendientes de aprobación comercial. */
   hero: {
     eyebrow: "Triumph Argentina",
-    title: "TU PRÓXIMA TRIUMPH EMPIEZA ACÁ.",
-    description:
-      "Elegí el modelo que te interesa y el concesionario donde querés recibir asesoramiento.",
-    cta: "QUIERO RECIBIR INFORMACIÓN",
-    image: null as ApprovedImage | null,
-    imagePendingLabel: "Fotografía oficial de campaña pendiente",
+    title: "ELEGÍ TU PRÓXIMA TRIUMPH.",
+    description: "Explorá los modelos y conectá con el concesionario de tu preferencia.",
+    cta: "CONSULTAR ESTE MODELO",
+    ctaContext: (modelName: string) => `: ${modelName}`,
+    secondary: "VER TODOS LOS MODELOS",
+    exploringLabel: "Modelo en exploración",
+    selectorLabel: "Modelos para explorar",
+    previous: "Modelo anterior",
+    next: "Modelo siguiente",
+    imagePendingLabel: "Fotografía oficial pendiente",
+    imagePendingNote: "Versión de revisión",
+    imageErrorLabel: "No pudimos cargar la imagen",
+    loadingLabel: (modelName: string) => `Cargando ${modelName}…`,
+    changeAnnouncement: (modelName: string, position: number, total: number) =>
+      `${modelName}. Modelo ${position} de ${total}.`,
   },
 
   models: {
     eyebrow: "Modelos",
-    title: "ELEGÍ TU TRIUMPH.",
+    title: "TODOS LOS MODELOS.",
     description:
       "Seleccioná un modelo para completar tu consulta. También podés elegirlo directamente en el formulario.",
     cardCta: "Consultar este modelo",
