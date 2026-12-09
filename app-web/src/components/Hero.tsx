@@ -1,26 +1,33 @@
-import { CampaignPhotoPlaceholder } from "@/components/CampaignPhotoPlaceholder";
-import { ROUTES } from "@/lib/paths";
+import { FORM_SECTION_ID } from "@/config/site";
+import { campaign } from "@/content/campaign";
+import { Media } from "./Media";
 import styles from "./Hero.module.css";
 
 export function Hero() {
+  const { eyebrow, title, description, cta, image, imagePendingLabel } = campaign.hero;
+
   return (
-    <section className={styles.hero} aria-labelledby="hero-heading">
+    <section className={styles.hero} aria-labelledby="hero-title">
       <div className={styles.inner}>
         <div className={styles.copy}>
-          <p className={styles.eyebrow}>TRIUMPH ARGENTINA</p>
-          <h1 id="hero-heading" className={styles.title}>
-            TU PRÓXIMA TRIUMPH EMPIEZA ACÁ.
+          <p className={styles.eyebrow}>{eyebrow}</p>
+          <h1 id="hero-title" className={styles.title}>
+            {title}
           </h1>
-          <p className={styles.lead}>
-            Elegí el modelo que te interesa y el concesionario donde querés
-            recibir asesoramiento.
-          </p>
-          <a className={styles.cta} href={ROUTES.formAnchor}>
-            QUIERO MÁS INFORMACIÓN →
+          <p className={styles.description}>{description}</p>
+          <a className={styles.cta} href={`#${FORM_SECTION_ID}`}>
+            {cta}
           </a>
         </div>
         <div className={styles.media}>
-          <CampaignPhotoPlaceholder />
+          <Media
+            image={image}
+            pendingLabel={imagePendingLabel}
+            tone="dark"
+            ratio="wide"
+            sizes="(min-width: 960px) 50vw, 100vw"
+            priority
+          />
         </div>
       </div>
     </section>

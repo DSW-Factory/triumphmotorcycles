@@ -1,0 +1,36 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--color-white);
+  text-decoration: none;
+}
+
+.logo {
+  width: auto;
+  height: 1.75rem;
+}
+
+.placeholder {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px dashed var(--color-line-strong);
+}
+
+.name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.pending {
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-on-dark-muted);
+}

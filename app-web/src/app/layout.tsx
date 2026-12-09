@@ -1,21 +1,22 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { campaign } from "@/content/campaign";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Triumph Argentina | Consultá tu próxima Triumph",
-  description:
-    "Elegí el modelo y el concesionario para recibir asesoramiento. Landing de campaña Triumph Argentina.",
-  robots: {
-    index: true,
-    follow: true,
-  },
+  title: campaign.meta.title,
+  description: campaign.meta.description,
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#000000",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es-AR">
       <body>{children}</body>

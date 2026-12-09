@@ -1,36 +1,24 @@
-import { LandingView } from "@/components/LandingView";
-import {
-  findActiveModelById,
-  getActiveDealers,
-  getActiveModels,
-  loadCatalog,
-} from "@/lib/catalog/repository";
-import { isDemoModeEnabled } from "@/lib/env";
+import { Hero } from "@/components/Hero";
+import { LeadExperience } from "@/components/LeadExperience";
+import { ReviewBanner } from "@/components/ReviewBanner";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SkipLink } from "@/components/SkipLink";
+import { FORM_SECTION_ID } from "@/config/site";
+import { campaign } from "@/content/campaign";
+import { getActiveDealers, getActiveModels } from "@/lib/catalog";
 
-type HomePageProps = {
-  searchParams: Promise<{ modelo?: string | string[] }>;
-};
-
-export default async function HomePage({ searchParams }: HomePageProps) {
-  const params = await searchParams;
-  const rawModelo = Array.isArray(params.modelo)
-    ? params.modelo[0]
-    : params.modelo;
-
-  const catalog = loadCatalog();
-  const models = getActiveModels(catalog);
-  const dealers = getActiveDealers(catalog);
-  const preselected = findActiveModelById(rawModelo, catalog);
-
-  const initialModelId = preselected?.id ?? "";
-
+export default function LandingPage() {
   return (
-    <LandingView
-      key={initialModelId || "no-model"}
-      models={models}
-      dealers={dealers}
-      initialModelId={initialModelId}
-      demoMode={isDemoModeEnabled()}
-    />
+    <>
+      <SkipLink href={`#${FORM_SECTION_ID}`} label={campaign.header.skipToForm} />
+      <ReviewBanner message={campaign.review.banner} />
+      <SiteHeader formOnPage />
+      <main>
+        <Hero />
+        <LeadExperience models={getActiveModels()} dealers={getActiveDealers()} />
+      </main>
+      <SiteFooter />
+    </>
   );
 }
