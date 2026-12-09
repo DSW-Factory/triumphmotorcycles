@@ -6,28 +6,28 @@ Kit de especificación e implementación para una landing comercial bajo `www.tr
 
 | Ruta | Uso |
 |---|---|
-| `docs/` | Especificación, prompt de implementación, aceptación |
-| `data/catalogo-inicial.json` | Fuente única de modelos y concesionarios |
+| `docs/` | Especificación, prompt de implementación, aceptación, registro de la etapa 1 |
+| `data/catalogo-inicial.json` | Catálogo inicial suministrado (referencia histórica; la app no lo lee) |
 | `brand/` | Reglas de marca; assets oficiales pendientes |
 | `prototype/` | Referencia UX no productiva |
-| `app-web/` | Aplicación Next.js (etapa A+) |
+| `app-web/` | Aplicación Next.js (etapa 1) |
 
 ## Estado
 
-**Etapa A** (interfaz y contratos) se implementa en `app-web/`. Etapas B–D (datos/panel, envío confiable, medición/despliegue) quedan pendientes.
+**Etapa 1** (base técnica, diseño responsive, catálogo, formulario sin recepción real y maqueta de agradecimiento) vive en `app-web/`. Ver `docs/etapa-1-reinicio.md`.
 
-El catálogo inicial fue reconstruido a partir del brief/prototipo (7 modelos) y nombres públicos de concesionarios (10, sin emails). Debe reemplazarse por el JSON aprobado del brief cuando esté disponible.
+El catálogo operativo de la aplicación es `app-web/src/content/catalog.json` (7 modelos y 10 concesionarios del brief vigente).
 
 ## App web
 
 ```bash
 cd app-web
-cp .env.example .env.local   # DEMO_MODE=true solo en no productivo
-npm install
-npm run dev                  # http://localhost:3000/landing
+npm ci
+npm run dev          # http://localhost:3000/landing
 npm run typecheck
+npm run lint
 npm run test
-npm run build
+npm run build && npm run start
 ```
 
-Ver `app-web/README.md` para contratos, variables y pendientes.
+No requiere variables de entorno. Ver `app-web/README.md`.

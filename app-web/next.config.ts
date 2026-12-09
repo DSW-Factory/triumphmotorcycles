@@ -1,18 +1,10 @@
 import type { NextConfig } from "next";
+import { BASE_PATH } from "./src/config/site";
 
 const nextConfig: NextConfig = {
-  basePath: "/landing",
+  basePath: BASE_PATH,
   poweredByHeader: false,
-  async redirects() {
-    return [
-      {
-        source: "/",
-        destination: "/landing",
-        permanent: false,
-        basePath: false,
-      },
-    ];
-  },
+  reactStrictMode: true,
 };
 
 export default nextConfig;

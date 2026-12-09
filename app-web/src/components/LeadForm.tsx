@@ -1,411 +1,302 @@
-"use client";
-
-import { useEffect, useId, useRef, useState } from "react";
-import type { CatalogDealer, CatalogModel } from "@/lib/catalog/types";
-import type { FieldErrors } from "@/lib/lead/schema";
-import { withBasePath, ROUTES } from "@/lib/paths";
+import type { FormEvent, ReactNode, RefObject } from "react";
+import { campaign } from "@/content/campaign";
+import type { CatalogDealer, CatalogModel } from "@/lib/catalog";
+import {
+  LEAD_FIELDS,
+  MESSAGE_MAX_LENGTH,
+  type LeadErrors,
+  type LeadField,
+  type LeadValues,
+} from "@/lib/lead/validation";
 import styles from "./LeadForm.module.css";
 
+export type SubmitStatus =
+  | { state: "idle" }
+  | { state: "submitting" }
+  | { state: "failed"; message: string };
+
+export type FieldRefs = RefObject<Partial<Record<LeadField | "submit", HTMLElement | null>>>;
+
 type LeadFormProps = {
+  sectionId: string;
+  sectionRef: RefObject<HTMLElement | null>;
   models: CatalogModel[];
   dealers: CatalogDealer[];
-  selectedModelId: string;
-  onModelChange: (modelId: string) => void;
-  demoMode: boolean;
+  values: LeadValues;
+  errors: LeadErrors;
+  status: SubmitStatus;
+  fieldRefs: FieldRefs;
+  summaryRef: RefObject<HTMLDivElement | null>;
+  submitErrorRef: RefObject<HTMLDivElement | null>;
+  onFieldChange: (field: LeadField, value: string) => void;
+  onSubmit: () => void;
 };
 
-type FormState = {
-  firstName: string;
-  lastName: string;
-  phone: string;
-  email: string;
-  dealerId: string;
-  message: string;
-  privacyAccepted: boolean;
-};
+const fieldId = (field: LeadField) => `lead-${field}`;
+const errorId = (field: LeadField) => `lead-${field}-error`;
 
-const INITIAL: FormState = {
-  firstName: "",
-  lastName: "",
-  phone: "",
-  email: "",
-  dealerId: "",
-  message: "",
-  privacyAccepted: false,
+const TEXT_INPUTS: Record<
+  "firstName" | "lastName" | "phone" | "email",
+  { type: "text" | "tel" | "email"; autoComplete: string; inputMode?: "tel" | "email" }
+> = {
+  firstName: { type: "text", autoComplete: "given-name" },
+  lastName: { type: "text", autoComplete: "family-name" },
+  phone: { type: "tel", autoComplete: "tel", inputMode: "tel" },
+  email: { type: "email", autoComplete: "email", inputMode: "email" },
 };
-
-function createIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return "00000000-0000-4000-8000-000000000000";
-}
 
 export function LeadForm({
+  sectionId,
+  sectionRef,
   models,
   dealers,
-  selectedModelId,
-  onModelChange,
-  demoMode,
+  values,
+  errors,
+  status,
+  fieldRefs,
+  summaryRef,
+  submitErrorRef,
+  onFieldChange,
+  onSubmit,
 }: LeadFormProps) {
-  const formId = useId();
-  const summaryRef = useRef<HTMLDivElement>(null);
-  const [values, setValues] = useState<FormState>(INITIAL);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [idempotencyKey] = useState(createIdempotencyKey);
+  const content = campaign.form;
+  const submitting = status.state === "submitting";
+  const errorFields = LEAD_FIELDS.filter((field) => errors[field]);
 
-  useEffect(() => {
-    if (Object.keys(errors).length > 0) {
-      summaryRef.current?.focus();
-    }
-  }, [errors]);
-
-  function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
-    setValues((current) => ({ ...current, [key]: value }));
-  }
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSubmitting(true);
-    setErrors({});
-
-    const payload = {
-      ...values,
-      modelId: selectedModelId,
-      privacyAccepted: values.privacyAccepted ? true : false,
-      idempotencyKey,
+  function register(field: LeadField | "submit") {
+    return (element: HTMLElement | null) => {
+      fieldRefs.current[field] = element;
     };
-
-    try {
-      const response = await fetch(withBasePath(ROUTES.apiLeads), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": idempotencyKey,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const body = (await response.json()) as {
-        ok?: boolean;
-        fieldErrors?: FieldErrors;
-        message?: string;
-        reference?: string;
-      };
-
-      if (!response.ok || !body.ok) {
-        setErrors(
-          body.fieldErrors ?? {
-            form:
-              body.message ??
-              "No se pudo enviar la consulta. Los datos se conservan en pantalla para reintentar.",
-          },
-        );
-        return;
-      }
-
-      const thanks = new URL(withBasePath(ROUTES.gracias), window.location.origin);
-      if (body.reference) {
-        thanks.searchParams.set("ref", body.reference);
-      }
-      window.location.assign(thanks.toString());
-    } catch {
-      setErrors({
-        form: "Error de red al enviar. Tus datos siguen en el formulario; podés reintentar.",
-      });
-    } finally {
-      // Conservar la misma idempotency key en reintentos del mismo intento lógico.
-      setSubmitting(false);
-    }
   }
 
-  const errorEntries = Object.entries(errors).filter(([, message]) => message);
+  function describedBy(field: LeadField, extra?: string) {
+    const ids = [errors[field] ? errorId(field) : null, extra].filter(Boolean);
+    return ids.length > 0 ? ids.join(" ") : undefined;
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onSubmit();
+  }
+
+  function renderTextInput(field: keyof typeof TEXT_INPUTS) {
+    const config = TEXT_INPUTS[field];
+    return (
+      <Field field={field} label={content.labels[field]} required error={errors[field]}>
+        <input
+          ref={register(field)}
+          id={fieldId(field)}
+          name={field}
+          className={styles.control}
+          type={config.type}
+          inputMode={config.inputMode}
+          autoComplete={config.autoComplete}
+          required
+          aria-required="true"
+          aria-invalid={errors[field] ? true : undefined}
+          aria-describedby={describedBy(field)}
+          value={values[field]}
+          onChange={(event) => onFieldChange(field, event.target.value)}
+        />
+      </Field>
+    );
+  }
 
   return (
     <section
-      id="consulta"
+      ref={sectionRef}
+      id={sectionId}
       className={styles.section}
-      aria-labelledby="form-heading"
+      aria-labelledby="form-title"
     >
       <div className={styles.inner}>
-        <div className={styles.copy}>
-          <p className={styles.eyebrow}>DAMOS EL PRIMER PASO</p>
-          <h2 id="form-heading" className={styles.title}>
-            HABLEMOS DE TU PRÓXIMA TRIUMPH.
+        <div className={styles.intro}>
+          <p className={styles.eyebrow}>{content.eyebrow}</p>
+          <h2 id="form-title" className={styles.title}>
+            {content.title}
           </h2>
-          <p className={styles.lead}>
-            Dejanos tus datos, elegí tu modelo y el concesionario de tu
-            preferencia.
-          </p>
-          <p className={styles.disclaimer}>
-            {demoMode
-              ? "Esta demostración permite probar el recorrido. No contacta concesionarios ni registra consultas reales."
-              : "El envío productivo requiere almacenamiento configurado (etapa B/C). Hasta entonces, el servidor responde con un error explícito y no redirige a agradecimiento."}
-          </p>
+          <p className={styles.description}>{content.description}</p>
         </div>
 
-        <div className={styles.card}>
-          <form className={styles.form} onSubmit={handleSubmit} noValidate>
-            {errorEntries.length > 0 ? (
+        <div className={styles.panel}>
+          <p className={styles.notice} id="lead-review-notice">
+            {content.reviewNotice}
+          </p>
+
+          <form
+            className={styles.form}
+            noValidate
+            aria-describedby="lead-review-notice"
+            aria-busy={submitting}
+            onSubmit={handleSubmit}
+          >
+            {errorFields.length > 0 ? (
               <div
                 ref={summaryRef}
                 className={styles.summary}
-                role="alert"
                 tabIndex={-1}
-                aria-live="assertive"
+                role="group"
+                aria-labelledby="lead-summary-title"
               >
-                Revisá los campos marcados.{" "}
-                {errors.form ? errors.form : null}
+                <p id="lead-summary-title" className={styles.summaryTitle}>
+                  {content.errorSummaryTitle}
+                </p>
+                <ul className={styles.summaryList}>
+                  {errorFields.map((field) => (
+                    <li key={field}>
+                      <a
+                        href={`#${fieldId(field)}`}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          fieldRefs.current[field]?.focus();
+                        }}
+                      >
+                        {content.labels[field]}: {errors[field]}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : null}
 
-            <div className={styles.row}>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`${formId}-firstName`}>
-                  Nombre *
-                </label>
-                <input
-                  id={`${formId}-firstName`}
-                  className={`${styles.input} ${errors.firstName ? styles.inputInvalid : ""}`}
-                  name="firstName"
-                  type="text"
-                  autoComplete="given-name"
-                  required
-                  value={values.firstName}
-                  aria-invalid={Boolean(errors.firstName)}
-                  aria-describedby={
-                    errors.firstName ? `${formId}-firstName-error` : undefined
-                  }
-                  onChange={(event) =>
-                    updateField("firstName", event.target.value)
-                  }
-                />
-                {errors.firstName ? (
-                  <p
-                    id={`${formId}-firstName-error`}
-                    className={styles.error}
-                  >
-                    {errors.firstName}
-                  </p>
-                ) : null}
-              </div>
+            <p className={styles.requiredHint}>{content.requiredHint}</p>
 
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`${formId}-lastName`}>
-                  Apellido *
-                </label>
-                <input
-                  id={`${formId}-lastName`}
-                  className={`${styles.input} ${errors.lastName ? styles.inputInvalid : ""}`}
-                  name="lastName"
-                  type="text"
-                  autoComplete="family-name"
-                  required
-                  value={values.lastName}
-                  aria-invalid={Boolean(errors.lastName)}
-                  aria-describedby={
-                    errors.lastName ? `${formId}-lastName-error` : undefined
-                  }
-                  onChange={(event) =>
-                    updateField("lastName", event.target.value)
-                  }
-                />
-                {errors.lastName ? (
-                  <p id={`${formId}-lastName-error`} className={styles.error}>
-                    {errors.lastName}
-                  </p>
-                ) : null}
-              </div>
+            <div className={styles.pair}>
+              {renderTextInput("firstName")}
+              {renderTextInput("lastName")}
+            </div>
+            <div className={styles.pair}>
+              {renderTextInput("phone")}
+              {renderTextInput("email")}
             </div>
 
-            <div className={styles.row}>
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`${formId}-phone`}>
-                  Teléfono *
-                </label>
-                <input
-                  id={`${formId}-phone`}
-                  className={`${styles.input} ${errors.phone ? styles.inputInvalid : ""}`}
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  required
-                  value={values.phone}
-                  aria-invalid={Boolean(errors.phone)}
-                  aria-describedby={
-                    errors.phone ? `${formId}-phone-error` : undefined
-                  }
-                  onChange={(event) => updateField("phone", event.target.value)}
-                />
-                {errors.phone ? (
-                  <p id={`${formId}-phone-error`} className={styles.error}>
-                    {errors.phone}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`${formId}-email`}>
-                  Mail *
-                </label>
-                <input
-                  id={`${formId}-email`}
-                  className={`${styles.input} ${errors.email ? styles.inputInvalid : ""}`}
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  inputMode="email"
-                  required
-                  value={values.email}
-                  aria-invalid={Boolean(errors.email)}
-                  aria-describedby={
-                    errors.email ? `${formId}-email-error` : undefined
-                  }
-                  onChange={(event) => updateField("email", event.target.value)}
-                />
-                {errors.email ? (
-                  <p id={`${formId}-email-error`} className={styles.error}>
-                    {errors.email}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor={`${formId}-model`}>
-                Modelo de interés *
-              </label>
+            <Field field="modelId" label={content.labels.modelId} required error={errors.modelId}>
               <select
-                id={`${formId}-model`}
-                className={`${styles.select} ${errors.modelId ? styles.selectInvalid : ""}`}
+                ref={register("modelId")}
+                id={fieldId("modelId")}
                 name="modelId"
+                className={`${styles.control} ${styles.select}`}
                 required
-                value={selectedModelId}
-                aria-invalid={Boolean(errors.modelId)}
-                aria-describedby={
-                  errors.modelId ? `${formId}-model-error` : undefined
-                }
-                onChange={(event) => onModelChange(event.target.value)}
+                aria-required="true"
+                aria-invalid={errors.modelId ? true : undefined}
+                aria-describedby={describedBy("modelId")}
+                value={values.modelId}
+                onChange={(event) => onFieldChange("modelId", event.target.value)}
               >
-                <option value="">Seleccioná un modelo</option>
+                <option value="">{content.modelPlaceholder}</option>
                 {models.map((model) => (
                   <option key={model.id} value={model.id}>
                     {model.name}
                   </option>
                 ))}
               </select>
-              {errors.modelId ? (
-                <p id={`${formId}-model-error`} className={styles.error}>
-                  {errors.modelId}
-                </p>
-              ) : null}
-            </div>
+            </Field>
 
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor={`${formId}-dealer`}>
-                Elegir concesionario *
-              </label>
+            <Field field="dealerId" label={content.labels.dealerId} required error={errors.dealerId}>
               <select
-                id={`${formId}-dealer`}
-                className={`${styles.select} ${errors.dealerId ? styles.selectInvalid : ""}`}
+                ref={register("dealerId")}
+                id={fieldId("dealerId")}
                 name="dealerId"
+                className={`${styles.control} ${styles.select}`}
                 required
+                aria-required="true"
+                aria-invalid={errors.dealerId ? true : undefined}
+                aria-describedby={describedBy("dealerId")}
                 value={values.dealerId}
-                aria-invalid={Boolean(errors.dealerId)}
-                aria-describedby={
-                  errors.dealerId ? `${formId}-dealer-error` : undefined
-                }
-                onChange={(event) =>
-                  updateField("dealerId", event.target.value)
-                }
+                onChange={(event) => onFieldChange("dealerId", event.target.value)}
               >
-                <option value="">Seleccioná un concesionario</option>
+                <option value="">{content.dealerPlaceholder}</option>
                 {dealers.map((dealer) => (
                   <option key={dealer.id} value={dealer.id}>
                     {dealer.name}
                   </option>
                 ))}
               </select>
-              {errors.dealerId ? (
-                <p id={`${formId}-dealer-error`} className={styles.error}>
-                  {errors.dealerId}
-                </p>
-              ) : null}
-            </div>
+            </Field>
 
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor={`${formId}-message`}>
-                Mensaje (opcional)
-              </label>
+            <Field
+              field="message"
+              label={content.labels.message}
+              optionalSuffix={content.optionalSuffix}
+              error={errors.message}
+            >
               <textarea
-                id={`${formId}-message`}
-                className={`${styles.textarea} ${errors.message ? styles.textareaInvalid : ""}`}
+                ref={register("message")}
+                id={fieldId("message")}
                 name="message"
-                maxLength={2000}
-                placeholder="Contanos en qué podemos ayudarte."
+                className={`${styles.control} ${styles.textarea}`}
+                rows={5}
+                maxLength={MESSAGE_MAX_LENGTH}
+                placeholder={content.messagePlaceholder}
+                aria-invalid={errors.message ? true : undefined}
+                aria-describedby={describedBy("message", "lead-message-count")}
                 value={values.message}
-                aria-invalid={Boolean(errors.message)}
-                aria-describedby={
-                  errors.message ? `${formId}-message-error` : undefined
-                }
-                onChange={(event) =>
-                  updateField("message", event.target.value)
-                }
+                onChange={(event) => onFieldChange("message", event.target.value)}
               />
-              {errors.message ? (
-                <p id={`${formId}-message-error`} className={styles.error}>
-                  {errors.message}
-                </p>
-              ) : null}
-            </div>
-
-            <div className={styles.checkboxRow}>
-              <input
-                id={`${formId}-privacy`}
-                className={styles.checkbox}
-                type="checkbox"
-                checked={values.privacyAccepted}
-                aria-invalid={Boolean(errors.privacyAccepted)}
-                aria-describedby={
-                  errors.privacyAccepted
-                    ? `${formId}-privacy-error`
-                    : `${formId}-privacy-note`
-                }
-                onChange={(event) =>
-                  updateField("privacyAccepted", event.target.checked)
-                }
-              />
-              <label
-                className={styles.checkboxLabel}
-                htmlFor={`${formId}-privacy`}
-              >
-                Acepto el aviso de privacidad para la gestión de esta consulta.
-                <span id={`${formId}-privacy-note`} className={styles.legalNote}>
-                  Texto legal pendiente de aprobación. Este checkbox no
-                  constituye por sí solo cumplimiento normativo.
-                </span>
-              </label>
-            </div>
-            {errors.privacyAccepted ? (
-              <p id={`${formId}-privacy-error`} className={styles.error}>
-                {errors.privacyAccepted}
+              <p id="lead-message-count" className={styles.counter}>
+                {values.message.length} / {MESSAGE_MAX_LENGTH}
               </p>
+            </Field>
+
+            {status.state === "failed" ? (
+              <div
+                ref={submitErrorRef}
+                className={styles.submitError}
+                role="alert"
+                tabIndex={-1}
+              >
+                <p className={styles.submitErrorTitle}>{content.submitErrorTitle}</p>
+                <p>{status.message}</p>
+                <p>{content.submitErrorKeepData}</p>
+              </div>
             ) : null}
 
-            <button className={styles.submit} type="submit" disabled={submitting}>
-              {submitting ? "ENVIANDO…" : "ENVIAR CONSULTA →"}
+            <button
+              ref={register("submit")}
+              type="submit"
+              className={styles.submit}
+              aria-disabled={submitting ? true : undefined}
+            >
+              {submitting ? content.submitting : content.submit}
             </button>
-
-            <p className={styles.footnote}>
-              {demoMode
-                ? "Modo demo activo: no se guardan ni reenvían datos personales."
-                : "Sin almacenamiento configurado el servidor rechaza el envío y no redirige a /gracias."}
+            <p className="visually-hidden" role="status" aria-live="polite">
+              {submitting ? content.submitting : ""}
             </p>
           </form>
         </div>
       </div>
     </section>
+  );
+}
+
+type FieldProps = {
+  field: LeadField;
+  label: string;
+  required?: boolean;
+  optionalSuffix?: string;
+  error?: string;
+  children: ReactNode;
+};
+
+function Field({ field, label, required, optionalSuffix, error, children }: FieldProps) {
+  return (
+    <div className={`${styles.field} ${error ? styles.fieldInvalid : ""}`}>
+      <label className={styles.label} htmlFor={fieldId(field)}>
+        {label}
+        {required ? (
+          <span className={styles.required} aria-hidden="true">
+            {" "}
+            *
+          </span>
+        ) : null}
+        {optionalSuffix ? <span className={styles.optional}> {optionalSuffix}</span> : null}
+      </label>
+      {children}
+      {error ? (
+        <p id={errorId(field)} className={styles.error}>
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

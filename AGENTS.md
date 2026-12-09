@@ -20,9 +20,10 @@ Este repositorio es un kit de especificación e implementación para una landing
 - No inventar fotografías de modelos, precios, cuotas, stock, prestaciones, testimonios, destinatarios de leads ni textos legales.
 - No tratar envíos ficticios del prototipo como reales.
 - Etapa A vive en `app-web/`. Conservar `prototype/` intacto como referencia.
-- Fuente única de modelos y concesionarios: `data/catalogo-inicial.json`.
+- Fuente única operativa de modelos y concesionarios: `app-web/src/content/catalog.json`. `data/catalogo-inicial.json` queda como referencia histórica y no lo lee la app.
+- Textos de campaña: `app-web/src/content/campaign.ts`. La app no importa archivos fuera de `app-web/`.
 - `basePath` de la app: `/landing`. No crear `app/landing` duplicando el prefijo.
-- Hasta conectar almacenamiento real, el endpoint de leads debe fallar de forma explícita (salvo modo demo no productivo con banner claro).
+- Hasta conectar almacenamiento real, el endpoint de leads debe fallar de forma explícita (HTTP 503) y el formulario no redirige a gracias.
 
 ## Etapas
 
