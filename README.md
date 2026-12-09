@@ -23,7 +23,7 @@ El catálogo operativo de la aplicación es `app-web/src/content/catalog.json` (
 ```bash
 cd app-web
 npm ci
-npm run dev          # http://localhost:3000/landing
+npm run dev          # http://localhost:3000/
 npm run typecheck
 npm run lint
 npm run test

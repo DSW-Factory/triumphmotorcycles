@@ -1,8 +1,8 @@
 # app-web — Landing Triumph Argentina (Etapa 1)
 
-Landing comercial con catálogo de modelos, formulario de consulta **sin recepción real** y maqueta de agradecimiento. Next.js con App Router, TypeScript estricto y CSS Modules, publicada bajo el prefijo `/landing`.
+Landing comercial con catálogo de modelos, formulario de consulta **sin recepción real** y maqueta de agradecimiento. Next.js con App Router, TypeScript estricto y CSS Modules, servida en la raíz del host (`/`).
 
-> Versión de revisión. El envío de consultas todavía no está habilitado: `POST /landing/api/leads` siempre responde `503`.
+> Versión de revisión. El envío de consultas todavía no está habilitado: `POST /api/leads` siempre responde `503`.
 
 ## Versiones
 
@@ -35,13 +35,13 @@ No requiere variables de entorno ni credenciales en esta etapa. No hay `.env.exa
 npm run dev
 ```
 
-Abrir **http://localhost:3000/landing**. La raíz `http://localhost:3000/` responde 404 a propósito: la aplicación vive solo bajo `/landing`.
+Abrir **http://localhost:3000/**. Las URLs antiguas bajo `/landing` redirigen a la raíz equivalente.
 
 ## Versión compilada
 
 ```bash
 npm run build
-npm run start      # http://localhost:3000/landing
+npm run start      # http://localhost:3000/
 ```
 
 ## Comprobaciones
@@ -57,11 +57,11 @@ npm run build
 
 | URL pública | Archivo | Comportamiento |
 |---|---|---|
-| `/landing` | `src/app/page.tsx` | Landing |
-| `/landing/gracias` | `src/app/gracias/page.tsx` | Maqueta de agradecimiento, `noindex`. No confirma ninguna consulta. |
-| `/landing/api/leads` | `src/app/api/leads/route.ts` | `POST` → `503 LEADS_NOT_ENABLED`. No lee, guarda ni registra el cuerpo. Otros métodos → `405`. |
+| `/` | `src/app/page.tsx` | Landing |
+| `/gracias` | `src/app/gracias/page.tsx` | Maqueta de agradecimiento, `noindex`. No confirma ninguna consulta. |
+| `/api/leads` | `src/app/api/leads/route.ts` | `POST` → `503 LEADS_NOT_ENABLED`. No lee, guarda ni registra el cuerpo. Otros métodos → `405`. |
 
-`basePath: "/landing"` está en `next.config.ts` y toma el valor de `src/config/site.ts`. No existe `src/app/landing`. Next.js prefija `<Link>` y `/_next/...`; para `fetch` y `src` de imágenes con ruta de texto se usa `withBasePath()`, que rechaza rutas que ya incluyan `/landing`.
+No hay `basePath` en `next.config.ts`. Para `fetch` y `src` de imágenes con ruta de texto se usa `withBasePath()` en `src/config/site.ts` (identidad en la raíz).
 
 Toda la landing se marca `noindex` mientras sea una versión de revisión (`src/app/layout.tsx`).
 
@@ -113,7 +113,7 @@ Toda la landing se marca `noindex` mientras sea una versión de revisión (`src/
 | Node.js | 22.x (tomado de `engines.node`) |
 | Variables de entorno | ninguna en esta etapa |
 
-En Vercel la landing queda en `https://<preview>.vercel.app/landing`. La publicación bajo `www.triumphmotorcycles.com.ar/landing` requiere que el proveedor del sitio corporativo enrute `/landing/*` a Vercel; está pendiente y fuera de esta etapa.
+En Vercel la landing queda en `https://<preview>.vercel.app/`. Si más adelante debe convivir bajo `www.triumphmotorcycles.com.ar/landing`, habrá que reconfigurar `basePath` o el proxy del sitio principal.
 
 ## Materiales pendientes
 
