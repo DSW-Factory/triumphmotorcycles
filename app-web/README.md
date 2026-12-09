@@ -33,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Abrir `http://localhost:3000/landing`. Probar `?modelo=speed-400`.
+Abrir `http://localhost:3000/landing` (desde la raíz `/` hay redirección automática). Probar `?modelo=speed-400`.
 
 ```bash
 npm run typecheck
