@@ -25,21 +25,21 @@ export const campaign = {
 
   brand: {
     name: "Triumph",
-    /** Lockup horizontal blanco para fondos oscuros (archivo adjunto CMYK neg/white). */
+    /** Lockup horizontal blanco para fondos oscuros (export PNG oficial adjunto). */
     lockupOnDark: {
-      src: "/brand/triumph-lockup-white.svg",
+      src: "/brand/triumph-lockup-white.png",
       alt: "Triumph",
-      width: 361,
-      height: 77,
+      width: 1084,
+      height: 231,
     } satisfies BrandAsset,
     /** Variante para fondo claro: no suministrada en este kit. */
     lockupOnLight: null as BrandAsset | null,
-    /** Emblema / badge triangular (Iso Triumph Pua). */
+    /** Emblema / badge triangular (Iso Triumph Pua, export PNG oficial adjunto). */
     badge: {
-      src: "/brand/triumph-badge.svg",
+      src: "/brand/triumph-badge.png",
       alt: "",
-      width: 679,
-      height: 607,
+      width: 2037,
+      height: 1823,
     } satisfies BrandAsset,
   },
 
