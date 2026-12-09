@@ -1,6 +1,6 @@
 .banner {
-  background: var(--color-white);
-  color: var(--color-black);
+  background: var(--color-surface-muted);
+  color: var(--color-ink-muted);
   border-bottom: 1px solid var(--color-line);
 }
 
@@ -9,6 +9,6 @@
   margin: 0 auto;
   padding: var(--space-2) var(--gutter);
   font-size: var(--text-xs);
-  line-height: 1.4;
+  line-height: 1.45;
   letter-spacing: 0.02em;
 }

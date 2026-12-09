@@ -1,10 +1,15 @@
 import type { ApprovedImage } from "@/lib/catalog";
 
+export type BrandAsset = {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+};
+
 /**
  * Textos de campaña y referencias a recursos visuales.
- * Todos los textos son provisionales y están pendientes de aprobación comercial.
- * Un `null` en una imagen significa material pendiente: la interfaz muestra un
- * espacio reservado identificado como tal.
+ * Los textos comerciales son provisionales y están pendientes de aprobación.
  */
 export const campaign = {
   meta: {
@@ -15,33 +20,48 @@ export const campaign = {
 
   review: {
     banner:
-      "Versión de revisión. Logo oficial, fotografías y textos legales pendientes de aprobación.",
+      "Versión de revisión. Fotografías y textos legales pendientes de aprobación.",
   },
 
   brand: {
     name: "Triumph",
-    logo: null as ApprovedImage | null,
-    logoPendingLabel: "Logo oficial pendiente",
+    /** Lockup horizontal blanco para fondos oscuros (archivo adjunto CMYK neg/white). */
+    lockupOnDark: {
+      src: "/brand/triumph-lockup-white.svg",
+      alt: "Triumph",
+      width: 361,
+      height: 77,
+    } satisfies BrandAsset,
+    /** Variante para fondo claro: no suministrada en este kit. */
+    lockupOnLight: null as BrandAsset | null,
+    /** Emblema / badge triangular (Iso Triumph Pua). */
+    badge: {
+      src: "/brand/triumph-badge.svg",
+      alt: "",
+      width: 679,
+      height: 607,
+    } satisfies BrandAsset,
   },
 
   header: {
-    cta: "Consultar",
+    navModels: "Modelos",
+    navConsult: "Consultar",
     skipToForm: "Ir al formulario de consulta",
   },
 
   hero: {
     eyebrow: "Triumph Argentina",
-    title: "Tu próxima Triumph empieza acá.",
+    title: "TU PRÓXIMA TRIUMPH EMPIEZA ACÁ.",
     description:
       "Elegí el modelo que te interesa y el concesionario donde querés recibir asesoramiento.",
-    cta: "Quiero recibir información",
+    cta: "QUIERO RECIBIR INFORMACIÓN",
     image: null as ApprovedImage | null,
     imagePendingLabel: "Fotografía oficial de campaña pendiente",
   },
 
   models: {
     eyebrow: "Modelos",
-    title: "Elegí tu Triumph.",
+    title: "ELEGÍ TU TRIUMPH.",
     description:
       "Seleccioná un modelo para completar tu consulta. También podés elegirlo directamente en el formulario.",
     cardCta: "Consultar este modelo",
@@ -53,7 +73,7 @@ export const campaign = {
 
   form: {
     eyebrow: "Consulta",
-    title: "Hablemos de tu próxima Triumph.",
+    title: "HABLEMOS DE TU PRÓXIMA TRIUMPH.",
     description:
       "Dejanos tus datos, elegí el modelo y el concesionario de tu preferencia.",
     reviewNotice:
@@ -82,7 +102,7 @@ export const campaign = {
   thanks: {
     mockNotice:
       "Maqueta para revisión visual. Esta pantalla no confirma el registro de ninguna consulta: el envío todavía no está habilitado.",
-    title: "Recibimos tu consulta.",
+    title: "RECIBIMOS TU CONSULTA.",
     description:
       "Gracias por tu interés en Triumph. Nuestro equipo se pondrá en contacto con vos.",
     back: "Volver a la landing",

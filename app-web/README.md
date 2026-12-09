@@ -89,7 +89,7 @@ Toda la landing se marca `noindex` mientras sea una versión de revisión (`src/
 
 ### Logo
 
-`campaign.brand.logo` es `null` porque el repositorio no contiene logos oficiales (`brand/logos/` solo tiene `.gitkeep`). Mientras tanto se muestra el nombre en texto plano con la etiqueta "Logo oficial pendiente"; no se redibuja ni se imita el logotipo. Al recibir la variante negativa en formato web verificado (SVG o PNG), copiarla a `public/brand/` y completar `logo` con `src`, `width` y `height`.
+Versiones web en `public/brand/` (lockup blanco para fondos oscuros y badge para favicon). Originales `.ai` en `brand/source-logos/` (no se sirven). Configuración en `campaign.brand.lockupOnDark` / `badge`. **Pendiente:** lockup para fondo claro (`lockupOnLight`). Ver `docs/mejora-visual-triumph.md`.
 
 ## Reglas provisionales del formulario (pendientes de aprobación)
 

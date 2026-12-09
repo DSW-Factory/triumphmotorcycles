@@ -1,0 +1,38 @@
+{
+  "font": "DIN2014-Demi-kruso",
+  "logoSrc": "https://www.triumphmotorcycles.co.uk/media-library/images/central%20marketing%20",
+  "nav": [
+    {
+      "text": "Concesionarios",
+      "cls": "header__secondary-nav-link"
+    },
+    {
+      "text": "Configurar Moto",
+      "cls": "header__secondary-nav-link"
+    },
+    {
+      "text": "Ofertas",
+      "cls": "header__secondary-nav-link"
+    },
+    {
+      "text": "Prueba de conducción",
+      "cls": "header__secondary-nav-link"
+    },
+    {
+      "text": "",
+      "cls": ""
+    },
+    {
+      "text": "Motos",
+      "cls": "header__primary-nav-link"
+    },
+    {
+      "text": "ACCESORIOS",
+      "cls": "header__primary-nav-link"
+    },
+    {
+      "text": "Ropa",
+      "cls": "header__primary-nav-link"
+    }
+  ]
+}
