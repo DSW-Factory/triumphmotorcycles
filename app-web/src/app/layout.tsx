@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: campaign.meta.description,
   robots: { index: false, follow: false },
   icons: {
-    icon: [{ url: withBasePath("/brand/triumph-badge.png"), type: "image/png" }],
+    icon: [{ url: withBasePath("/brand/triumph-badge-icon.png"), type: "image/png" }],
   },
 };
 
