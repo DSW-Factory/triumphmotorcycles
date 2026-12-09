@@ -22,7 +22,7 @@ Este repositorio es un kit de especificación e implementación para una landing
 - Etapa A vive en `app-web/`. Conservar `prototype/` intacto como referencia.
 - Fuente única operativa de modelos y concesionarios: `app-web/src/content/catalog.json`. `data/catalogo-inicial.json` queda como referencia histórica y no lo lee la app.
 - Textos de campaña: `app-web/src/content/campaign.ts`. La app no importa archivos fuera de `app-web/`.
-- `basePath` de la app: `/landing`. No crear `app/landing` duplicando el prefijo.
+- La app en `app-web/` se publica en la raíz (`/`). No usar `basePath` ni crear `src/app/landing` salvo acuerdo explícito con el proxy del sitio corporativo. Redirecciones `/landing` → `/` en `next.config.ts` para compatibilidad con URLs históricas.
 - Hasta conectar almacenamiento real, el endpoint de leads debe fallar de forma explícita (HTTP 503) y el formulario no redirige a gracias.
 
 ## Etapas

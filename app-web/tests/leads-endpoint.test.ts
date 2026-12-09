@@ -37,13 +37,13 @@ describe("POST /api/leads (etapa 1)", () => {
 });
 
 describe("submitLead (cliente)", () => {
-  it("envía a /landing/api/leads y devuelve el error controlado del servidor", async () => {
+  it("envía a /api/leads y devuelve el error controlado del servidor", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => POST());
     const result = await submitLead(sample, fetchMock);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] ?? [];
-    expect(url).toBe("/landing/api/leads");
+    expect(url).toBe("/api/leads");
     expect(init?.method).toBe("POST");
     expect(result.ok).toBe(false);
     expect(result.message).toMatch(/no está habilitada/);
