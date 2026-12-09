@@ -1,31 +1,40 @@
 import Image from "next/image";
 import Link from "next/link";
 import { withBasePath } from "@/config/site";
-import { campaign } from "@/content/campaign";
+import { campaign, type BrandAsset } from "@/content/campaign";
 import styles from "./BrandMark.module.css";
 
-/**
- * Logo oficial cuando `campaign.brand.logo` está definido (variante negativa
- * para fondo negro). Mientras falte, muestra el nombre en texto plano y lo
- * identifica como pendiente: no se redibuja ni se imita el logotipo.
- */
-export function BrandMark() {
-  const { logo, name, logoPendingLabel } = campaign.brand;
+type BrandMarkProps = {
+  /** `dark` = fondo negro (lockup blanco). `light` = fondo claro cuando exista variante. */
+  surface?: "dark" | "light";
+};
+
+function pickLockup(surface: "dark" | "light"): BrandAsset | null {
+  if (surface === "light" && campaign.brand.lockupOnLight) {
+    return campaign.brand.lockupOnLight;
+  }
+  return campaign.brand.lockupOnDark;
+}
+
+export function BrandMark({ surface = "dark" }: BrandMarkProps) {
+  const lockup = pickLockup(surface);
+  const label = `${campaign.brand.name} Argentina, inicio`;
 
   return (
-    <Link href="/" className={styles.link} aria-label={`${name} Argentina, inicio`}>
-      {logo ? (
+    <Link href="/" className={styles.link} aria-label={label}>
+      {lockup ? (
         <Image
           className={styles.logo}
-          src={withBasePath(logo.src)}
-          alt=""
-          width={logo.width}
-          height={logo.height}
+          src={withBasePath(lockup.src)}
+          alt={lockup.alt}
+          width={lockup.width}
+          height={lockup.height}
+          priority={surface === "dark"}
+          unoptimized={lockup.src.endsWith(".svg")}
         />
       ) : (
-        <span className={styles.placeholder} aria-hidden="true">
-          <span className={styles.name}>{name}</span>
-          <span className={styles.pending}>{logoPendingLabel}</span>
+        <span className={styles.fallback} aria-hidden="true">
+          {campaign.brand.name}
         </span>
       )}
     </Link>
