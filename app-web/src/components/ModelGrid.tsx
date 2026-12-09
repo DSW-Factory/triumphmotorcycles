@@ -36,7 +36,7 @@ export function ModelGrid({ models, selectedModelId, onSelect }: ModelGridProps)
                   image={model.image}
                   pendingLabel={content.imagePendingLabel}
                   tone="light"
-                  ratio="landscape"
+                  ratio="card"
                   sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                 />
                 <div className={styles.body}>

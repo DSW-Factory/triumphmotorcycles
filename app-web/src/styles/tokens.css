@@ -23,7 +23,7 @@
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.125rem;
-  --text-display: clamp(2.5rem, 8vw, 5.25rem);
+  --text-display: clamp(2.5rem, 7vw, 4.75rem);
   --text-h2: clamp(2rem, 5vw, 3.25rem);
   --text-h3: 1.25rem;
 

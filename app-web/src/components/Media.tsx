@@ -7,7 +7,7 @@ type MediaProps = {
   image: ApprovedImage | null;
   pendingLabel: string;
   tone: "dark" | "light";
-  ratio: "wide" | "landscape";
+  ratio: "wide" | "card";
   sizes: string;
   priority?: boolean;
 };
