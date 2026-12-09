@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch({ executablePath: "/usr/local/bin/google-chrome" });
+const page = await browser.newPage();
+const cdp = await page.context().newCDPSession(page);
+await cdp.send("Network.enable");
+const urls = new Map(); let total = 0;
+cdp.on("Network.responseReceived", (e) => { if (e.response.url.endsWith(".js")) urls.set(e.requestId, e.response.url); });
+cdp.on("Network.loadingFinished", (e) => { if (urls.has(e.requestId)) total += e.encodedDataLength; });
+await page.goto(process.argv[2], { waitUntil: "networkidle" });
+console.log(`JS transferido (comprimido): ${(total / 1024).toFixed(1)} KB en ${urls.size} archivos`);
+await browser.close();

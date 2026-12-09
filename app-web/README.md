@@ -16,8 +16,9 @@ Landing comercial con catálogo de modelos, formulario de consulta **sin recepci
 | eslint | 9.39.5 | `eslint-config-next` y sus plugins (`react`, `import`, `jsx-a11y`) declaran soporte hasta ESLint 9. ESLint 10 solo instala forzando peers incompatibles. npm la marca como fuera de soporte: actualizar cuando los plugins admitan ESLint 10. |
 | eslint-config-next | 16.5.1 | Misma versión que Next. |
 | vitest | 5.1.2 | Pruebas unitarias. |
+| motion | 15.0.2 | Animaciones del showroom de la portada (peer: React 18/19). Se usa con `LazyMotion` + `domAnimation`. |
 
-Dependencias de ejecución: solo `next`, `react` y `react-dom`. La validación del formulario es propia (sin librerías extra).
+Dependencias de ejecución: `next`, `react`, `react-dom` y `motion` (solo en la portada). La validación del formulario es propia (sin librerías extra).
 
 ## Instalación reproducible
 
@@ -76,6 +77,7 @@ Toda la landing se marca `noindex` mientras sea una versión de revisión (`src/
 | Contrato del endpoint y envío desde el navegador | `src/lib/lead/contract.ts`, `src/lib/lead/submit.ts` |
 | Tokens de diseño y estilos base | `src/styles/tokens.css`, `src/app/globals.css` |
 | Componentes | `src/components/` (cada uno con su `.module.css`) |
+| Portada / showroom interactivo | `src/components/HeroShowroom.tsx`, `useStageParallax.ts`, `src/lib/showroom.ts` — ver `docs/hero-interactivo-triumph.md` |
 | Recursos estáticos | `public/brand/` (lockup y badge oficiales) |
 
 ### Catálogo

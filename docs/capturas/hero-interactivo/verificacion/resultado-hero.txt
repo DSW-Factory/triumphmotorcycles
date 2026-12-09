@@ -1,0 +1,62 @@
+PASS @1440px sin desplazamiento horizontal de página — scrollWidth=1440 innerWidth=1440
+PASS @1440px sin errores de consola, hidratación ni 4xx/5xx
+PASS @1440px alto del hero razonable — hero=696px viewport=900px
+PASS @1024px sin desplazamiento horizontal de página — scrollWidth=1024 innerWidth=1024
+PASS @1024px sin errores de consola, hidratación ni 4xx/5xx
+PASS @1024px alto del hero razonable — hero=640px viewport=768px
+PASS @768px sin desplazamiento horizontal de página — scrollWidth=768 innerWidth=768
+PASS @768px sin errores de consola, hidratación ni 4xx/5xx
+PASS @768px alto del hero razonable — hero=954px viewport=1024px
+PASS @375px sin desplazamiento horizontal de página — scrollWidth=375 innerWidth=375
+PASS @375px sin errores de consola, hidratación ni 4xx/5xx
+PASS @375px alto del hero razonable — hero=867px viewport=812px
+PASS @320px sin desplazamiento horizontal de página — scrollWidth=320 innerWidth=320
+PASS @320px sin errores de consola, hidratación ni 4xx/5xx
+PASS @320px alto del hero razonable — hero=847px viewport=640px
+PASS @1440px ningún nombre se corta a mitad de palabra
+PASS @1024px ningún nombre se corta a mitad de palabra
+PASS @768px ningún nombre se corta a mitad de palabra
+PASS @375px ningún nombre se corta a mitad de palabra
+PASS @320px ningún nombre se corta a mitad de palabra
+PASS sin JS: titular, CTA, 7 opciones y escenario visibles — opts=7 opacity=1
+PASS estado inicial: formulario sin modelo
+PASS estado inicial: primer modelo activo
+PASS selector alimentado por el catálogo (7 modelos) — Speed 400, Scrambler 400 X, Scrambler 400 XC, Tracker 400, Thruxton 400, Tiger sport 660, Tiger 900 Desert Edition
+PASS modelo 1: activo, nombre, escenario e indicador coinciden — caption=Speed 400 slides=1 label=Speed 400: Fotografía oficial pendiente pos=01 / 07
+PASS modelo 2: activo, nombre, escenario e indicador coinciden — caption=Scrambler 400 X slides=1 label=Scrambler 400 X: Fotografía oficial pendiente pos=02 / 07
+PASS modelo 3: activo, nombre, escenario e indicador coinciden — caption=Scrambler 400 XC slides=1 label=Scrambler 400 XC: Fotografía oficial pendiente pos=03 / 07
+PASS modelo 4: activo, nombre, escenario e indicador coinciden — caption=Tracker 400 slides=1 label=Tracker 400: Fotografía oficial pendiente pos=04 / 07
+PASS modelo 5: activo, nombre, escenario e indicador coinciden — caption=Thruxton 400 slides=1 label=Thruxton 400: Fotografía oficial pendiente pos=05 / 07
+PASS modelo 6: activo, nombre, escenario e indicador coinciden — caption=Tiger sport 660 slides=1 label=Tiger sport 660: Fotografía oficial pendiente pos=06 / 07
+PASS modelo 7: activo, nombre, escenario e indicador coinciden — caption=Tiger 900 Desert Edition slides=1 label=Tiger 900 Desert Edition: Fotografía oficial pendiente pos=07 / 07
+PASS explorar no completa el formulario
+PASS cambios rápidos: gana la última elección sin acumular capas — caption=Tracker 400 slides=1
+PASS durante la transición la capa entrante y el nombre entrante coinciden — {"plate":"Tiger sport 660: Fotografía oficial pendiente","name":"Tiger sport 660"}
+PASS siguiente con teclado avanza (06 → 07)
+PASS siguiente desde el último vuelve al primero
+PASS anterior con teclado (Space) retrocede al último
+PASS Tab recorre las opciones con foco visible — focused=04Tracker 400 outline=solid
+PASS Enter sobre una opción la activa
+PASS CTA selecciona el modelo explorado en el formulario — tracker-400
+PASS CTA lleva el foco al primer campo vacío — lead-firstName
+PASS el campo enfocado no queda tapado por el encabezado — focusTop=410.203125 headerBottom=69
+PASS CTA no envía la consulta
+PASS explorar no pisa una selección previa del formulario
+PASS Ver todos los modelos lleva a la sección — top=163.6875
+PASS sin errores durante la interacción
+PASS parallax habilitado con puntero fino
+PASS parallax: fondo ≤12px, producto ≤6px y fondo > producto — {"bgX":10.9258,"bgY":10.8812,"fgX":4.96625,"fgY":4.94601}
+PASS parallax: el titular no se mueve
+PASS parallax vuelve a reposo al salir — bgX=0
+PASS táctil: parallax deshabilitado
+PASS móvil: el selector se desplaza dentro de sí mismo — {"sw":1132,"cw":237,"overflow":"auto"}
+PASS móvil: opciones con altura táctil ≥ 44px — 61.09375,61.09375,61.09375,61.09375,61.09375,61.09375,61.09375
+PASS móvil: siguiente avanza y desplaza el selector hasta la opción activa — caption=Tracker 400 scrollLeft=459
+PASS móvil: CTA preselecciona el modelo
+PASS móvil: sin envío ni errores
+PASS reducido: parallax deshabilitado
+PASS reducido: sin animaciones de entrada — none
+PASS reducido: el cambio no desplaza capas (solo fundido) — none | none | none | none
+PASS reducido: misma funcionalidad
+
+60/60 comprobaciones superadas
