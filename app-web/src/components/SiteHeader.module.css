@@ -26,6 +26,11 @@
   gap: clamp(0.75rem, 2.5vw, 2rem);
 }
 
+/**
+ * Nav principal (equivalente a header__primary-nav-link del sitio AR).
+ * Oficial: DIN2014-Demi @ CSS 400 — la variante Demi ya se percibe negrita.
+ * Sin archivos DIN locales usamos peso 700 provisional sobre Arial (ver brand/fonts/README.md).
+ */
 .navLink,
 .navPrimary {
   display: inline-flex;
@@ -34,8 +39,9 @@
   padding: 0.2rem 0;
   color: var(--color-white);
   font-size: var(--text-md);
-  font-weight: var(--font-weight-regular);
-  letter-spacing: var(--tracking-action);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  letter-spacing: normal;
   text-transform: uppercase;
   text-decoration: none;
   transition: color 150ms ease;
@@ -68,6 +74,7 @@
   .navLink,
   .navPrimary {
     font-size: var(--text-sm);
-    letter-spacing: var(--tracking-action);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: normal;
   }
 }
