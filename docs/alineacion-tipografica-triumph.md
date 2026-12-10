@@ -62,7 +62,7 @@ No se hotlinkearon ni extrajeron fuentes del sitio oficial.
 **Estilos por componente** (se eliminó la regla general de mayúsculas en titulares):
 
 - `HeroShowroom.module.css`, `ModelGrid.module.css`, `LeadForm.module.css`, `gracias/page.module.css`
-- `SiteHeader.module.css` — **mantiene** `text-transform: uppercase` solo en navegación (equivalente a nav principal del sitio).
+- `SiteHeader.module.css` — **mantiene** `text-transform: uppercase` solo en navegación (equivalente a nav principal del sitio). Peso **700** provisional con fallback Arial; en el oficial la misma presencia viene de `DIN2014-Demi` con `font-weight: 400` (inspección `header__primary-nav-link`, `letter-spacing: normal`).
 - `SiteFooter.module.css`, `Media.module.css`, `BrandMark.module.css`, `SkipLink.module.css`
 - `globals.css` — `.btnPrimary` sin mayúsculas ni tracking amplio.
 
