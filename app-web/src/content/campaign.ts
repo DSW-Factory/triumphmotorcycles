@@ -56,15 +56,9 @@ export const campaign = {
     ctaContext: (modelName: string) => `: ${modelName}`,
     secondary: "Ver todos los modelos",
     exploringLabel: "Modelo en exploración",
-    selectorLabel: "Modelos para explorar",
-    previous: "Modelo anterior",
-    next: "Modelo siguiente",
     imagePendingLabel: "Fotografía oficial pendiente",
     imagePendingNote: "Versión de revisión",
     imageErrorLabel: "No pudimos cargar la imagen",
-    loadingLabel: (modelName: string) => `Cargando ${modelName}…`,
-    changeAnnouncement: (modelName: string, position: number, total: number) =>
-      `${modelName}. Modelo ${position} de ${total}.`,
   },
 
   models: {
