@@ -59,8 +59,6 @@ export const campaign = {
     slideshow: {
       previous: "Fotografía anterior",
       next: "Fotografía siguiente",
-      pause: "Pausar presentación de fotografías",
-      resume: "Reanudar presentación de fotografías",
       goto: (index: number) => `Ir a la fotografía ${index}`,
     },
   },

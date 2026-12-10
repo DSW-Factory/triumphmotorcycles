@@ -6,7 +6,7 @@ Fecha: 2026-12-10 · App: `app-web/`
 
 - Portada de ancho completo con tres fotografías de ambientación (no catálogo).
 - Texto y botones HTML estables; fundido cruzado ~800 ms; avance cada 6 s.
-- Controles: anterior, siguiente, indicadores, pausa/reanudar.
+- Controles: anterior, siguiente e indicadores.
 - CTA «Consultar este modelo» **no** selecciona modelo por slide ni usa el primer ítem del catálogo.
 
 ## Fotografías
@@ -26,7 +26,7 @@ Ver `app-web/public/images/hero/README.md` (mapeo a nombres originales y resoluc
 | Textos controles | `campaign.hero.slideshow` |
 | Scroll al formulario sin forzar modelo | `LeadExperience.handleHeroConsult` |
 
-Comportamiento accesibilidad: sin avance automático con `prefers-reduced-motion`; pausa por usuario hasta reanudar; temporizador suspendido si pestaña oculta o hero fuera de viewport; pausa al usar teclado en controles.
+Comportamiento accesibilidad: sin avance automático con `prefers-reduced-motion`; temporizador suspendido si pestaña oculta o hero fuera de viewport. La navegación manual reinicia el intervalo de 6 s.
 
 ## Verificación ejecutada
 
