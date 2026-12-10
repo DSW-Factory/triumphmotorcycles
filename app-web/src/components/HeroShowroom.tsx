@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
   type MouseEvent,
 } from "react";
 import { FORM_SECTION_ID, MODELS_SECTION_ID, withBasePath } from "@/config/site";
@@ -36,7 +35,6 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
   const fadeMs = reducedMotion ? 0 : FADE_MS;
 
   const [index, setIndex] = useState(0);
-  const [userPaused, setUserPaused] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
   const [inView, setInView] = useState(true);
   const [loaded, setLoaded] = useState<ReadonlySet<number>>(() => new Set([0]));
@@ -130,7 +128,7 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
-  const autoEnabled = !userPaused && !reducedMotion && pageVisible && inView;
+  const autoEnabled = !reducedMotion && pageVisible && inView;
 
   useEffect(() => {
     if (timerRef.current) {
@@ -156,19 +154,9 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
     };
   }, [autoEnabled, goNext, index, loaded, nextPlayable]);
 
-  function pauseFromUser() {
-    setUserPaused(true);
-  }
-
   function handleConsult(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
     onConsult();
-  }
-
-  function handleControlKeyDown(event: KeyboardEvent) {
-    if (event.key === " " || event.key === "Enter" || event.key.startsWith("Arrow")) {
-      pauseFromUser();
-    }
   }
 
   return (
@@ -249,9 +237,8 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
           className={styles.controls}
           role="group"
           aria-label="Controles de la presentación fotográfica"
-          onKeyDown={handleControlKeyDown}
         >
-          <button type="button" className={styles.control} onClick={() => { pauseFromUser(); goPrevious(); }}>
+          <button type="button" className={styles.control} onClick={goPrevious}>
             <span aria-hidden="true">←</span>
             <span className="visually-hidden">{controls.previous}</span>
           </button>
@@ -268,25 +255,14 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
                   className={active ? styles.indicatorActive : styles.indicator}
                   aria-current={active ? "true" : undefined}
                   aria-label={controls.goto(slideIndex + 1)}
-                  onClick={() => {
-                    pauseFromUser();
-                    goTo(slideIndex);
-                  }}
+                  onClick={() => goTo(slideIndex)}
                 />
               );
             })}
           </div>
-          <button type="button" className={styles.control} onClick={() => { pauseFromUser(); goNext(); }}>
+          <button type="button" className={styles.control} onClick={goNext}>
             <span aria-hidden="true">→</span>
             <span className="visually-hidden">{controls.next}</span>
-          </button>
-          <button
-            type="button"
-            className={styles.controlPause}
-            aria-pressed={userPaused}
-            onClick={() => setUserPaused((paused) => !paused)}
-          >
-            {userPaused ? controls.resume : controls.pause}
           </button>
         </div>
       </div>
