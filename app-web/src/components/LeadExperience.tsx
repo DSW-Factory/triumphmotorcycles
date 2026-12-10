@@ -66,6 +66,17 @@ export function LeadExperience({ models, dealers }: LeadExperienceProps) {
     updateValues({ ...values, [field]: value });
   }
 
+  function scrollToForm(next: LeadValues) {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    sectionRef.current?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+
+    const firstEmpty = FOCUS_AFTER_MODEL_PICK.find((field) => next[field].trim() === "");
+    fieldRefs.current[firstEmpty ?? "submit"]?.focus({ preventScroll: true });
+  }
+
   function handleModelPick(modelId: string) {
     const next = { ...values, modelId };
     updateValues(next);
@@ -75,14 +86,11 @@ export function LeadExperience({ models, dealers }: LeadExperienceProps) {
       setAnnouncement(campaign.models.selectionAnnouncement(model.name));
     }
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    sectionRef.current?.scrollIntoView({
-      behavior: reduceMotion ? "auto" : "smooth",
-      block: "start",
-    });
+    scrollToForm(next);
+  }
 
-    const firstEmpty = FOCUS_AFTER_MODEL_PICK.find((field) => next[field].trim() === "");
-    fieldRefs.current[firstEmpty ?? "submit"]?.focus({ preventScroll: true });
+  function handleHeroConsult() {
+    scrollToForm(values);
   }
 
   async function handleSubmit() {
@@ -118,7 +126,11 @@ export function LeadExperience({ models, dealers }: LeadExperienceProps) {
 
   return (
     <>
-      <HeroShowroom models={models} onConsult={handleModelPick} />
+      <HeroShowroom
+        models={models}
+        selectedModelId={values.modelId}
+        onConsult={handleHeroConsult}
+      />
       <ModelGrid
         models={models}
         selectedModelId={values.modelId}

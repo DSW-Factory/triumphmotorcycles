@@ -55,6 +55,14 @@ export const campaign = {
     cta: "Consultar este modelo",
     ctaContext: (modelName: string) => `: ${modelName}`,
     secondary: "Ver todos los modelos",
+    /** Controles del carrusel fotográfico (portada). */
+    slideshow: {
+      previous: "Fotografía anterior",
+      next: "Fotografía siguiente",
+      pause: "Pausar presentación de fotografías",
+      resume: "Reanudar presentación de fotografías",
+      goto: (index: number) => `Ir a la fotografía ${index}`,
+    },
   },
 
   models: {
