@@ -55,10 +55,6 @@ export const campaign = {
     cta: "Consultar este modelo",
     ctaContext: (modelName: string) => `: ${modelName}`,
     secondary: "Ver todos los modelos",
-    exploringLabel: "Modelo en exploración",
-    imagePendingLabel: "Fotografía oficial pendiente",
-    imagePendingNote: "Versión de revisión",
-    imageErrorLabel: "No pudimos cargar la imagen",
   },
 
   models: {
