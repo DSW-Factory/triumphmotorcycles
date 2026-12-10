@@ -49,20 +49,22 @@
 }
 
 .stack {
+  --hero-inset-start: max(var(--space-3), calc((100vw - min(100vw, var(--content-max))) / 2 + var(--space-4)));
   position: relative;
   z-index: 3;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
+  align-items: flex-start;
   min-height: inherit;
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-7) var(--gutter) var(--space-5);
-  gap: var(--space-6);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-5) var(--gutter) var(--space-7) var(--hero-inset-start);
+  gap: var(--space-5);
 }
 
 .content {
-  max-width: 36rem;
+  max-width: min(36rem, calc(100vw - var(--hero-inset-start) - var(--gutter)));
 }
 
 .eyebrow {
@@ -137,7 +139,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  align-self: flex-start;
+  align-self: stretch;
+  justify-content: flex-start;
+  margin-top: var(--space-2);
 }
 
 .control,
@@ -221,8 +225,14 @@
     );
   }
 
+  .stack {
+    padding-bottom: var(--space-8);
+  }
+
   .controls {
     align-self: flex-end;
+    justify-content: flex-end;
+    margin-top: var(--space-4);
   }
 }
 
@@ -237,8 +247,10 @@
   }
 
   .stack {
-    padding-top: var(--space-6);
-    padding-bottom: var(--space-4);
+    --hero-inset-start: var(--space-4);
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-5);
+    padding-left: var(--space-4);
   }
 }
 
