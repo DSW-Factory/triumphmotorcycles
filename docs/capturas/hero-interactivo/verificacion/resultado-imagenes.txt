@@ -1,0 +1,14 @@
+PASS imagen inicial priorizada con preload — /_next/image?url=%2Fbrand%2Ftriumph-lockup-white.png&w=1200&q=75 1x, /_next/image?url=%2Fbrand%2Ftriumph-lockup-white.png&w=3840&q=75 2x | /_next/image?url=%2Ft
+PASS carga inicial: el hero solo pide la imagen del modelo inicial — http://localhost:3100/_next/image?url=/test/test-a.jpg&w=1080&q=75
+PASS imagen inicial visible
+PASS sobre una fotografía opaca no hay parallax
+PASS hover sobre una opción anticipa su imagen
+PASS carga lenta: se mantiene la imagen anterior con su nombre y se indica la carga — {"imgs":["Imagen de prueba A"],"caption":["Speed 400"],"busy":"true","loading":"Cargando Scrambler 400 X…","pressed":"true"}
+PASS al terminar la carga cambian imagen y nombre juntos — {"imgs":["Imagen de prueba B"],"caption":["Scrambler 400 X"],"busy":null}
+PASS imagen inexistente: muestra estado de error con el nombre, sin otra moto — Scrambler 400 XC: No pudimos cargar la imagen
+PASS imagen inexistente: el nombre coincide
+PASS una carga lenta anterior no pisa la última elección — {"caption":["Thruxton 400"],"imgs":0,"plate":"Thruxton 400: Fotografía oficial pendiente"}
+PASS en un estado editorial (capas propias) el parallax vuelve a estar disponible
+PASS sin errores inesperados
+
+12/12 comprobaciones superadas

@@ -15,6 +15,7 @@ import {
   type LeadField,
   type LeadValues,
 } from "@/lib/lead/validation";
+import { HeroShowroom } from "./HeroShowroom";
 import { LeadForm, type FieldRefs, type SubmitStatus } from "./LeadForm";
 import { ModelGrid } from "./ModelGrid";
 
@@ -23,7 +24,7 @@ type LeadExperienceProps = {
   dealers: CatalogDealer[];
 };
 
-/** Orden en que se ofrece el foco después de elegir un modelo desde una tarjeta. */
+/** Orden en que se ofrece el foco después de elegir un modelo desde la portada o una tarjeta. */
 const FOCUS_AFTER_MODEL_PICK: LeadField[] = [
   "firstName",
   "lastName",
@@ -117,6 +118,7 @@ export function LeadExperience({ models, dealers }: LeadExperienceProps) {
 
   return (
     <>
+      <HeroShowroom models={models} onConsult={handleModelPick} />
       <ModelGrid
         models={models}
         selectedModelId={values.modelId}

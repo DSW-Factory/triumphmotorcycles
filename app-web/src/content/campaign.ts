@@ -1,5 +1,3 @@
-import type { ApprovedImage } from "@/lib/catalog";
-
 export type BrandAsset = {
   src: string;
   alt: string;
@@ -25,21 +23,21 @@ export const campaign = {
 
   brand: {
     name: "Triumph",
-    /** Lockup horizontal blanco para fondos oscuros (archivo adjunto CMYK neg/white). */
+    /** Lockup horizontal blanco para fondos oscuros (export PNG oficial adjunto). */
     lockupOnDark: {
-      src: "/brand/triumph-lockup-white.svg",
+      src: "/brand/triumph-lockup-white.png",
       alt: "Triumph",
-      width: 361,
-      height: 77,
+      width: 1084,
+      height: 231,
     } satisfies BrandAsset,
     /** Variante para fondo claro: no suministrada en este kit. */
     lockupOnLight: null as BrandAsset | null,
-    /** Emblema / badge triangular (Iso Triumph Pua). */
+    /** Emblema / badge triangular (Iso Triumph Pua, export PNG oficial adjunto). */
     badge: {
-      src: "/brand/triumph-badge.svg",
+      src: "/brand/triumph-badge.png",
       alt: "",
-      width: 679,
-      height: 607,
+      width: 2037,
+      height: 1823,
     } satisfies BrandAsset,
   },
 
@@ -49,19 +47,29 @@ export const campaign = {
     skipToForm: "Ir al formulario de consulta",
   },
 
+  /** Showroom interactivo de la portada. Textos propuestos, pendientes de aprobación comercial. */
   hero: {
     eyebrow: "Triumph Argentina",
-    title: "TU PRÓXIMA TRIUMPH EMPIEZA ACÁ.",
-    description:
-      "Elegí el modelo que te interesa y el concesionario donde querés recibir asesoramiento.",
-    cta: "QUIERO RECIBIR INFORMACIÓN",
-    image: null as ApprovedImage | null,
-    imagePendingLabel: "Fotografía oficial de campaña pendiente",
+    title: "ELEGÍ TU PRÓXIMA TRIUMPH.",
+    description: "Explorá los modelos y conectá con el concesionario de tu preferencia.",
+    cta: "CONSULTAR ESTE MODELO",
+    ctaContext: (modelName: string) => `: ${modelName}`,
+    secondary: "VER TODOS LOS MODELOS",
+    exploringLabel: "Modelo en exploración",
+    selectorLabel: "Modelos para explorar",
+    previous: "Modelo anterior",
+    next: "Modelo siguiente",
+    imagePendingLabel: "Fotografía oficial pendiente",
+    imagePendingNote: "Versión de revisión",
+    imageErrorLabel: "No pudimos cargar la imagen",
+    loadingLabel: (modelName: string) => `Cargando ${modelName}…`,
+    changeAnnouncement: (modelName: string, position: number, total: number) =>
+      `${modelName}. Modelo ${position} de ${total}.`,
   },
 
   models: {
     eyebrow: "Modelos",
-    title: "ELEGÍ TU TRIUMPH.",
+    title: "TODOS LOS MODELOS.",
     description:
       "Seleccioná un modelo para completar tu consulta. También podés elegirlo directamente en el formulario.",
     cardCta: "Consultar este modelo",
