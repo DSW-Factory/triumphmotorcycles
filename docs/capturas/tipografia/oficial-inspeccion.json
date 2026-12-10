@@ -1,0 +1,57 @@
+{
+  "motos": {
+    "tag": "A",
+    "className": "header__primary-nav-link",
+    "text": "Motos",
+    "fontFamily": "DIN2014-Demi",
+    "fontWeight": "400",
+    "fontSize": "16px",
+    "lineHeight": "16px",
+    "letterSpacing": "normal",
+    "textTransform": "uppercase"
+  },
+  "accesorios": {
+    "tag": "A",
+    "className": "header__primary-nav-link",
+    "text": "ACCESORIOS",
+    "fontFamily": "DIN2014-Demi",
+    "fontWeight": "400",
+    "fontSize": "16px",
+    "lineHeight": "16px",
+    "letterSpacing": "normal",
+    "textTransform": "uppercase"
+  },
+  "cta": {
+    "tag": "A",
+    "className": "uppercase w-max flex items-center gap-2 text-[14px] tracking-wide group  inline-",
+    "text": "Buscador de Concesionarios",
+    "fontFamily": "DIN2014-Demi-kruso",
+    "fontWeight": "400",
+    "fontSize": "14px",
+    "lineHeight": "24px",
+    "letterSpacing": "0.35px",
+    "textTransform": "uppercase"
+  },
+  "heroTitle": {
+    "tag": "H2",
+    "className": "my-2 normal-case lg:w-full 2xl:text-[40px] md:text-[35px] text-[29px] md:leading",
+    "text": "Tu ruta a los mandos de una Triumph comienza aquí",
+    "fontFamily": "DIN2014-Demi-kruso",
+    "fontWeight": "300",
+    "fontSize": "35px",
+    "lineHeight": "44px",
+    "letterSpacing": "0.5px",
+    "textTransform": "none"
+  },
+  "featureTitle": {
+    "tag": "DIV",
+    "className": "triumph-website-homepage",
+    "text": "NUEVA TIGER SPORT 800 Escapa de todoDESCUBRIR MÁSCONFIGURARVideo Player is loading.Play VideoPauseUn",
+    "fontFamily": "DIN2014-Demi-kruso",
+    "fontWeight": "400",
+    "fontSize": "16px",
+    "lineHeight": "24px",
+    "letterSpacing": "normal",
+    "textTransform": "none"
+  }
+}

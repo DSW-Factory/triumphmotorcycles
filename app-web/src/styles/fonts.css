@@ -1,0 +1,41 @@
+/**
+ * Tipografía corporativa — DIN 2014 (nombre en producción: DIN2014-Demi-kruso).
+ *
+ * Los archivos .woff2 autorizados por marca aún no están en el kit. Cuando se entreguen,
+ * colocarlos en `public/fonts/din/` y descomentar los @font-face correspondientes.
+ * Pesos verificados en https://www.triumphmotorcycles.com.ar/ (inspección 2026-12-10):
+ * 300, 400, 500, 700 (uso principal en esta landing: 300 títulos, 400 cuerpo/UI, 500 énfasis).
+ *
+ * Mientras tanto la pila declara la familia oficial y cae en Arial (alternativa del manual web).
+ */
+
+/*
+@font-face {
+  font-family: "DIN2014-Demi-kruso";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("/fonts/din/din2014-light.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DIN2014-Demi-kruso";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/din/din2014-regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DIN2014-Demi-kruso";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/din/din2014-medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DIN2014-Demi-kruso";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/din/din2014-bold.woff2") format("woff2");
+}
+*/

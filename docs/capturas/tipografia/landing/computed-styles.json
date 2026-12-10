@@ -1,0 +1,36 @@
+{
+  "base": "http://127.0.0.1:3000/",
+  "capturedAt": "2026-12-10T13:08:56.871Z",
+  "landing1440": {
+    "heroTitle": {
+      "selector": "h1",
+      "text": "Elegí tu próxima Triumph.",
+      "fontFamily": "DIN2014-Demi-kruso, DIN2014-Demi, Arial, \"Helvetica Neue\", Helvetica, sans-serif",
+      "fontWeight": "300",
+      "fontSize": "40px",
+      "lineHeight": "50.28px",
+      "letterSpacing": "0.5px",
+      "textTransform": "none"
+    },
+    "navLink": {
+      "selector": "header nav a",
+      "text": "Modelos",
+      "fontFamily": "DIN2014-Demi-kruso, DIN2014-Demi, Arial, \"Helvetica Neue\", Helvetica, sans-serif",
+      "fontWeight": "400",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "letterSpacing": "0.35px",
+      "textTransform": "uppercase"
+    },
+    "body": {
+      "selector": "body",
+      "text": "Ir al formulario de consultaVersión de revisión. Fotografías y textos legales pe",
+      "fontFamily": "DIN2014-Demi-kruso, DIN2014-Demi, Arial, \"Helvetica Neue\", Helvetica, sans-serif",
+      "fontWeight": "400",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "letterSpacing": "normal",
+      "textTransform": "none"
+    }
+  }
+}

@@ -17,19 +17,37 @@
   --color-error: #b01222;
   --color-error-surface: #fdf2f3;
 
-  /* Arial del sistema: alternativa web prevista por el manual hasta contar con DIN licenciada. */
-  --font-sans: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  /**
+   * Familia corporativa (sitio oficial AR). Sin archivos locales aún → Arial provisional.
+   * Ver brand/fonts/README.md y src/styles/fonts.css.
+   */
+  --font-sans: "DIN2014-Demi-kruso", "DIN2014-Demi", Arial, "Helvetica Neue", Helvetica, sans-serif;
+
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.125rem;
-  --text-display: clamp(2.125rem, 4.8vw, 3.65rem);
-  --text-h2: clamp(1.75rem, 3.5vw, 2.65rem);
+  /** Referencia oficial hero contenido: 29–40 px; base escritorio 35 px / 44 px interlineado. */
+  --text-display: clamp(1.8125rem, 2.9vw, 2.5rem);
+  --text-h2: clamp(1.625rem, 2.5vw, 2.1875rem);
   --text-h3: 1.125rem;
+  --text-stage-name: clamp(1.75rem, 10cqi, 5.75rem);
 
-  --tracking-label: 0.1em;
-  --tracking-heading: 0.02em;
+  --line-height-body: 1.5;
+  --line-height-copy: 1.5;
+  --line-height-display: 1.257;
+  --line-height-h2: 1.257;
+  --line-height-h3: 1.35;
+
+  /** Titulares editoriales (referencia oficial hero: 0.5px). */
+  --tracking-display: 0.5px;
+  /** Enlaces de acción en mayúsculas (nav principal y CTAs textuales del sitio oficial). */
+  --tracking-action: 0.35px;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
