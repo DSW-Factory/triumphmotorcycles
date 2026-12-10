@@ -50,11 +50,11 @@ export const campaign = {
   /** Showroom interactivo de la portada. Textos propuestos, pendientes de aprobación comercial. */
   hero: {
     eyebrow: "Triumph Argentina",
-    title: "ELEGÍ TU PRÓXIMA TRIUMPH.",
+    title: "Elegí tu próxima Triumph.",
     description: "Explorá los modelos y conectá con el concesionario de tu preferencia.",
-    cta: "CONSULTAR ESTE MODELO",
+    cta: "Consultar este modelo",
     ctaContext: (modelName: string) => `: ${modelName}`,
-    secondary: "VER TODOS LOS MODELOS",
+    secondary: "Ver todos los modelos",
     exploringLabel: "Modelo en exploración",
     selectorLabel: "Modelos para explorar",
     previous: "Modelo anterior",
@@ -69,7 +69,7 @@ export const campaign = {
 
   models: {
     eyebrow: "Modelos",
-    title: "TODOS LOS MODELOS.",
+    title: "Todos los modelos.",
     description:
       "Seleccioná un modelo para completar tu consulta. También podés elegirlo directamente en el formulario.",
     cardCta: "Consultar este modelo",
@@ -81,7 +81,7 @@ export const campaign = {
 
   form: {
     eyebrow: "Consulta",
-    title: "HABLEMOS DE TU PRÓXIMA TRIUMPH.",
+    title: "Hablemos de tu próxima Triumph.",
     description:
       "Dejanos tus datos, elegí el modelo y el concesionario de tu preferencia.",
     reviewNotice:
@@ -110,7 +110,7 @@ export const campaign = {
   thanks: {
     mockNotice:
       "Maqueta para revisión visual. Esta pantalla no confirma el registro de ninguna consulta: el envío todavía no está habilitado.",
-    title: "RECIBIMOS TU CONSULTA.",
+    title: "Recibimos tu consulta.",
     description:
       "Gracias por tu interés en Triumph. Nuestro equipo se pondrá en contacto con vos.",
     back: "Volver a la landing",

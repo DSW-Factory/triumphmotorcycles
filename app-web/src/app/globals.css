@@ -1,3 +1,4 @@
+@import "../styles/fonts.css";
 @import "../styles/tokens.css";
 
 *,
@@ -19,7 +20,8 @@ body {
   color: var(--color-black);
   font-family: var(--font-sans);
   font-size: var(--text-md);
-  line-height: 1.5;
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
   overflow-wrap: break-word;
 }
 
@@ -58,10 +60,9 @@ textarea {
   border: 0;
   background: var(--color-red);
   color: var(--color-white);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: normal;
   text-decoration: none;
   cursor: pointer;
   transition: background-color 150ms ease;

@@ -1,0 +1,36 @@
+{
+  "url": "https://www.triumphmotorcycles.com.ar/",
+  "capturedAt": "2026-12-10T13:07:58.190Z",
+  "samples": {
+    "primaryNav": {
+      "selector": "header a",
+      "text": "Concesionarios",
+      "fontFamily": "DIN2014-Demi-kruso",
+      "fontWeight": "400",
+      "fontSize": "14px",
+      "lineHeight": "15px",
+      "letterSpacing": "normal",
+      "textTransform": "none"
+    },
+    "heroTitle": {
+      "selector": "h2",
+      "text": "Ver moto",
+      "fontFamily": "DIN2014-Demi-kruso",
+      "fontWeight": "300",
+      "fontSize": "14px",
+      "lineHeight": "16px",
+      "letterSpacing": "0.5px",
+      "textTransform": "uppercase"
+    },
+    "body": {
+      "selector": "body",
+      "text": "ConcesionariosConfigurar MotoOfertasPrueba de conducciónArgentinaMotosACCESORIOSRopaSER PROPIETARIOM",
+      "fontFamily": "DIN2014-Demi-kruso",
+      "fontWeight": "400",
+      "fontSize": "16px",
+      "lineHeight": "15px",
+      "letterSpacing": "normal",
+      "textTransform": "none"
+    }
+  }
+}

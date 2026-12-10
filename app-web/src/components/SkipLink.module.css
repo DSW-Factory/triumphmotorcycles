@@ -7,7 +7,7 @@
   background: var(--color-white);
   color: var(--color-black);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   transform: translateY(-200%);
 }

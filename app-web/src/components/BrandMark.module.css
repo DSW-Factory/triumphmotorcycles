@@ -22,10 +22,8 @@
   }
 }
 
-
 .fallback {
   font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.12em;
 }

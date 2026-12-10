@@ -14,15 +14,15 @@
 
 .heading {
   margin-bottom: var(--space-2);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
 }
 
 .pending {
   max-width: 36rem;
   font-size: var(--text-sm);
+  line-height: var(--line-height-copy);
   color: var(--color-ink-on-dark-muted);
 }
 
