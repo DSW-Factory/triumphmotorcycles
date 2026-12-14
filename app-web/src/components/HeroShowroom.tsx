@@ -1,24 +1,20 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  type CSSProperties,
-  type MouseEvent,
-} from "react";
-import { FORM_SECTION_ID, MODELS_SECTION_ID, withBasePath } from "@/config/site";
-import { campaign } from "@/content/campaign";
+import { useCallback, useEffect, useRef, type CSSProperties } from "react";
+import { withBasePath } from "@/config/site";
 import {
   HERO_CINEMATIC_BACKDROP_TITLE,
   HERO_CINEMATIC_CAPTIONS,
+  HERO_CINEMATIC_CHROME,
   HERO_CINEMATIC_HOTSPOTS,
   HERO_CINEMATIC_IMAGE,
   HERO_CINEMATIC_KEYFRAMES,
+  HERO_CINEMATIC_LINKS,
   HERO_CINEMATIC_REL,
   HERO_CINEMATIC_SCROLL_VH,
   HERO_CINEMATIC_STAGE_LABELS,
+  HERO_CINEMATIC_STATS,
 } from "@/content/heroCinematic";
 import type { CatalogModel } from "@/lib/catalog";
 import styles from "./HeroShowroom.module.css";
@@ -29,12 +25,11 @@ const FINAL_STAGE = STAGE_COUNT - 1;
 const CLASS_CAPTION_ON = styles.captionOn;
 const CLASS_PROGRESS_ON = styles.progressBarOn;
 const CLASS_HOTSPOT_ON = styles.hotspotOn;
-const CLASS_TAGLINE_ON = styles.taglineOn;
+const CLASS_STATS_ON = styles.statsOn;
 
 type HeroShowroomProps = {
   models: CatalogModel[];
   selectedModelId: string;
-  /** Lleva al formulario sin cambiar el modelo elegido. */
   onConsult: () => void;
 };
 
@@ -58,8 +53,8 @@ function toggleClass(element: Element | null | undefined, className: string | un
   }
 }
 
-export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroomProps) {
-  const content = campaign.hero;
+export function HeroShowroom(props: HeroShowroomProps) {
+  void props;
   const reducedMotion = useReducedMotion() ?? false;
 
   const trackRef = useRef<HTMLDivElement>(null);
@@ -68,15 +63,14 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
   const zoomRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const scanRef = useRef<HTMLDivElement>(null);
-  const taglineRef = useRef<HTMLParagraphElement>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
+  const statValueRefs = useRef<(HTMLElement | null)[]>([]);
 
   const captionRefs = useRef<(HTMLDivElement | null)[]>([]);
   const progressRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const hotspotRefs = useRef<(HTMLDivElement | null)[]>([]);
   const hotspotLineRefs = useRef<(HTMLElement | null)[]>([]);
   const hotspotLabelRefs = useRef<(HTMLSpanElement | null)[]>([]);
-
-  const selectedModel = models.find((model) => model.id === selectedModelId);
 
   const frame = useCallback(() => {
     const track = trackRef.current;
@@ -100,10 +94,13 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
       return;
     }
 
-    const baseWidth = Math.min(viewportWidth * 0.94, viewportHeight * 0.8 * HERO_CINEMATIC_IMAGE.aspectRatio);
+    const baseWidth = Math.min(
+      viewportWidth * 0.94,
+      viewportHeight * 0.8 * HERO_CINEMATIC_IMAGE.aspectRatio,
+    );
     const cap = Math.max(
       1.6,
-      (1.3 * (image.naturalWidth || 1024)) /
+      (1.3 * (image.naturalWidth || HERO_CINEMATIC_IMAGE.naturalWidth)) /
         (baseWidth * Math.min(window.devicePixelRatio || 1, 2)),
     );
     const scale = Math.min(from.scale + (to.scale - from.scale) * localT, cap);
@@ -142,30 +139,30 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
       if (!node || !line || !label) {
         return;
       }
-      const onStage =
-        spot.stage === activeStage || (activeStage === FINAL_STAGE && spot.stage === 9);
-      toggleClass(node, CLASS_HOTSPOT_ON, onStage);
+      const on = spot.stage === activeStage || activeStage === FINAL_STAGE;
+      toggleClass(node, CLASS_HOTSPOT_ON, on);
 
       const inFinal = activeStage === FINAL_STAGE && spot.final;
       const narrow = viewportWidth < 760 && spot.finalNarrow;
-      const angles = inFinal
+      const layout = inFinal
         ? narrow
           ? spot.finalNarrow
           : spot.final
         : ([spot.lineDeg, spot.labelOffsetX, spot.labelOffsetY] as const);
-      line.style.setProperty("--hotspot-rotate", `${angles?.[0] ?? spot.lineDeg}deg`);
-      label.style.left = `${angles?.[1] ?? spot.labelOffsetX}px`;
-      label.style.top = `${angles?.[2] ?? spot.labelOffsetY}px`;
+
+      line.style.setProperty("--hotspot-rotate", `${layout[0]}deg`);
+      label.style.left = `${layout[1]}px`;
+      label.style.top = `${layout[2]}px`;
 
       const rel = HERO_CINEMATIC_REL[spot.id];
       node.style.transform = `translate(${translateX + rel[0] * width * scale}px, ${translateY + rel[1] * height * scale}px)`;
 
-      if (onStage) {
+      if (on) {
         label.style.transform = "";
         const box = label.getBoundingClientRect();
-        const overflowLeft = box.left < 8 ? 8 - box.left : 0;
-        const overflowRight = box.right > viewportWidth - 8 ? viewportWidth - 8 - box.right : 0;
-        const shift = overflowLeft || overflowRight;
+        const shiftLeft = box.left < 8 ? 8 - box.left : 0;
+        const shiftRight = box.right > viewportWidth - 8 ? viewportWidth - 8 - box.right : 0;
+        const shift = shiftLeft || shiftRight;
         if (shift) {
           label.style.transform = `translateX(${shift}px)`;
         }
@@ -175,12 +172,23 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
     const scanPhase = smoothstep(0.83, 0.98, progress);
     const scan = scanRef.current;
     if (scan) {
-      const scanVisible = scanPhase > 0 && scanPhase < 1;
-      scan.style.opacity = scanVisible ? "1" : "0";
+      scan.style.opacity = scanPhase > 0 && scanPhase < 1 ? "1" : "0";
       scan.style.left = `${viewportWidth / 2 - width / 2 + scanPhase * width}px`;
     }
 
-    toggleClass(taglineRef.current, CLASS_TAGLINE_ON, activeStage === FINAL_STAGE);
+    toggleClass(statsRef.current, CLASS_STATS_ON, activeStage === FINAL_STAGE);
+
+    const statPhase = smoothstep(0.86, 0.99, progress);
+    const [n1, n2, n3] = statValueRefs.current;
+    if (n1) {
+      n1.textContent = String(Math.round(HERO_CINEMATIC_STATS.displacement * statPhase));
+    }
+    if (n2) {
+      n2.textContent = String(Math.round(HERO_CINEMATIC_STATS.cylinders * statPhase));
+    }
+    if (n3) {
+      n3.textContent = String(Math.round(HERO_CINEMATIC_STATS.technologies * statPhase));
+    }
 
     backdropRef.current?.style.setProperty("transform", `translate(${-progress * 70}vw, -50%)`);
     if (stageLabelRef.current) {
@@ -208,26 +216,51 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
     return () => window.removeEventListener("resize", onResize);
   }, [frame]);
 
-  function handleConsult(event: MouseEvent<HTMLAnchorElement>) {
-    event.preventDefault();
-    onConsult();
-  }
-
   const trackStyle = reducedMotion
     ? undefined
     : ({ height: `${HERO_CINEMATIC_SCROLL_VH}vh` } satisfies CSSProperties);
+
+  function renderActions() {
+    return (
+      <div className={styles.actions}>
+        <a
+          className={styles.btn}
+          href={HERO_CINEMATIC_LINKS.discover}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Descubrir más
+        </a>
+        <a
+          className={`${styles.btn} ${styles.btnOutline}`}
+          href={HERO_CINEMATIC_LINKS.configure}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Configurar
+        </a>
+      </div>
+    );
+  }
 
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
       <div ref={trackRef} className={styles.track} style={trackStyle}>
         <div className={styles.stage}>
+          <div className={styles.chromeNav} aria-hidden="true">
+            <span className={styles.chromeBrand}>{HERO_CINEMATIC_CHROME.brand}</span>
+            <span className={styles.chromeModel}>{HERO_CINEMATIC_CHROME.model}</span>
+          </div>
+
           <div className={styles.grid} aria-hidden="true" />
 
           <p ref={backdropRef} className={styles.backdropTitle} aria-hidden="true">
             {HERO_CINEMATIC_BACKDROP_TITLE}
           </p>
 
-          <p ref={stageLabelRef} className={styles.stageLabel} aria-hidden="true" />
+          <p ref={stageLabelRef} className={styles.stageLabel} aria-hidden="true">
+            {HERO_CINEMATIC_STAGE_LABELS[0]}
+          </p>
 
           <div ref={zoomRef} className={styles.zoom}>
             <div className={styles.shadow} aria-hidden="true" />
@@ -258,7 +291,6 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
                   hotspotLineRefs.current[index] = node;
                 }}
                 className={styles.hotspotLine}
-                style={{ transform: `rotate(var(--hotspot-rotate, ${spot.lineDeg}deg))` }}
               />
               <span
                 ref={(node) => {
@@ -273,13 +305,13 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
 
           {HERO_CINEMATIC_CAPTIONS.map((caption, index) => (
             <div
-              key={caption.title}
+              key={`${caption.eyebrow}-${caption.title}`}
               ref={(node) => {
                 captionRefs.current[index] = node;
               }}
               className={`${styles.caption} ${index === 0 ? styles.captionOn : ""}`}
             >
-              <p className={styles.captionEyebrow}>{caption.eyebrow}</p>
+              <small className={styles.captionEyebrow}>{caption.eyebrow}</small>
               {index === 0 ? (
                 <h1 id="hero-title" className={styles.captionTitle}>
                   {caption.title}
@@ -288,36 +320,14 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
                 <h2 className={styles.captionTitle}>{caption.title}</h2>
               )}
               <p className={styles.captionBody}>{caption.description}</p>
-              {caption.hasActions ? (
-                <div className={styles.actions}>
-                  <a
-                    className={`btnPrimary ${styles.cta}`}
-                    href={`#${FORM_SECTION_ID}`}
-                    onClick={handleConsult}
-                  >
-                    {content.cta}
-                    {selectedModel ? (
-                      <span className="visually-hidden">{content.ctaContext(selectedModel.name)}</span>
-                    ) : null}
-                    <span aria-hidden="true" className={styles.arrow}>
-                      →
-                    </span>
-                  </a>
-                  <a className={styles.secondary} href={`#${MODELS_SECTION_ID}`}>
-                    {content.secondary}
-                    <span aria-hidden="true" className={styles.arrow}>
-                      ↓
-                    </span>
-                  </a>
-                </div>
-              ) : null}
+              {caption.actions ? renderActions() : null}
             </div>
           ))}
 
           <div className={styles.progress} role="presentation" aria-hidden="true">
             {HERO_CINEMATIC_CAPTIONS.map((caption, index) => (
               <span
-                key={`progress-${caption.title}`}
+                key={`progress-${caption.eyebrow}`}
                 ref={(node) => {
                   progressRefs.current[index] = node;
                 }}
@@ -326,10 +336,26 @@ export function HeroShowroom({ models, selectedModelId, onConsult }: HeroShowroo
             ))}
           </div>
 
-          <p ref={taglineRef} className={styles.tagline}>
-            For the ride
-            <strong>FOR THE RIDE.</strong>
-          </p>
+          <div ref={statsRef} className={styles.stats} aria-hidden="true">
+            <p className={styles.statItem}>
+              <span ref={(node) => { statValueRefs.current[0] = node; }} className={styles.statValue}>
+                0
+              </span>
+              cc
+            </p>
+            <p className={styles.statItem}>
+              <span ref={(node) => { statValueRefs.current[1] = node; }} className={styles.statValue}>
+                0
+              </span>
+              cilindros
+            </p>
+            <p className={styles.statItem}>
+              <span ref={(node) => { statValueRefs.current[2] = node; }} className={styles.statValue}>
+                0
+              </span>
+              tecnologías
+            </p>
+          </div>
         </div>
       </div>
     </section>

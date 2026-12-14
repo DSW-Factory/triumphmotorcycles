@@ -1,16 +1,15 @@
 /**
- * Contenido y geometría del hero cinematográfico (referencia: triumph-hero HTML).
- * Etiquetas HUD genéricas: sin prestaciones, cilindrada ni cifras no confirmadas.
+ * Contenido y geometría del hero — fiel al HTML `triumph-hero-1y3.html`.
+ * Tipografía: se aplica DIN vía `var(--font-sans)` en los estilos del componente.
  */
 
 export const HERO_CINEMATIC_IMAGE = {
-  src: "/images/hero/tiger-660-sport-cinematic.jpg",
-  /** Relación de aspecto natural de la fotografía en portada. */
-  aspectRatio: 1024 / 683,
-  alt: "",
+  src: "/images/hero/tiger-sport-800-hero.webp",
+  aspectRatio: 1.396078431372549,
+  naturalWidth: 1424,
+  alt: "Triumph Tiger Sport 800",
 } as const;
 
-/** Puntos de interés en coordenadas relativas 0–1 sobre la imagen (calibración visual). */
 export const HERO_CINEMATIC_REL = {
   faro: [0.838, 0.365],
   tanque: [0.585, 0.46],
@@ -26,7 +25,6 @@ export type HeroCinematicKeyframe = {
   scale: number;
 };
 
-/** Etapas de zoom (índice 0 = vista completa inicial, 5 = vista completa final + HUD). */
 export const HERO_CINEMATIC_KEYFRAMES: HeroCinematicKeyframe[] = [
   { focal: [0.5, 0.5], scale: 1 },
   { focal: HERO_CINEMATIC_REL.faro, scale: 2.7 },
@@ -36,76 +34,71 @@ export const HERO_CINEMATIC_KEYFRAMES: HeroCinematicKeyframe[] = [
   { focal: [0.5, 0.5], scale: 1 },
 ];
 
-export type HeroCinematicHotspot = {
-  id: keyof typeof HERO_CINEMATIC_REL;
-  /** Etapa en la que aparece (1–4) o 9 solo en vista final. */
-  stage: number;
-  lineDeg: number;
-  labelOffsetX: number;
-  labelOffsetY: number;
-  label: string;
-  /** Posición alternativa en vista final [deg, lx, ly] */
-  final?: readonly [number, number, number];
-  /** Posición final en viewport estrecho, si difiere */
-  finalNarrow?: readonly [number, number, number];
-};
-
-export const HERO_CINEMATIC_HOTSPOTS: HeroCinematicHotspot[] = [
-  { id: "faro", stage: 1, lineDeg: -35, labelOffsetX: 60, labelOffsetY: -62, label: "Faro" },
+/** Misma tabla PT del script del HTML. */
+export const HERO_CINEMATIC_HOTSPOTS = [
   {
-    id: "tanque",
+    id: "faro" as const,
+    stage: 1,
+    lineDeg: -35,
+    labelOffsetX: 60,
+    labelOffsetY: -62,
+    label: "Óptica LED",
+    final: [20, 55, 12] as const,
+  },
+  {
+    id: "tanque" as const,
     stage: 2,
     lineDeg: -140,
     labelOffsetX: -215,
     labelOffsetY: -85,
-    label: "Tanque",
-    final: [-100, -60, -114],
+    label: "Tanque · 800",
+    final: [-100, -60, -114] as const,
   },
   {
-    id: "motor",
+    id: "motor" as const,
     stage: 3,
     lineDeg: 40,
     labelOffsetX: 60,
     labelOffsetY: 60,
-    label: "Motor",
-    final: [110, -235, 52],
+    label: "Motor tricilíndrico 798 cc",
+    final: [110, -235, 52] as const,
   },
   {
-    id: "rueda",
+    id: "rueda" as const,
     stage: 4,
     lineDeg: -40,
     labelOffsetX: -250,
     labelOffsetY: -60,
-    label: "Rueda delantera",
-    final: [60, -80, 78],
+    label: "Doble disco delantero",
+    final: [60, -80, 78] as const,
   },
   {
-    id: "parabrisas",
+    id: "parabrisas" as const,
     stage: 9,
     lineDeg: -30,
     labelOffsetX: 60,
     labelOffsetY: -58,
-    label: "Parabrisas",
-    final: [-150, -235, -52],
+    label: "Parabrisas regulable",
+    final: [-150, -235, -52] as const,
   },
   {
-    id: "escape",
+    id: "escape" as const,
     stage: 9,
     lineDeg: 60,
     labelOffsetX: -40,
     labelOffsetY: 72,
-    label: "Escape",
-    final: [-135, -215, -108],
-    finalNarrow: [100, -75, 60],
+    label: "Escape lateral",
+    final: [-135, -215, -108] as const,
+    finalNarrow: [100, -75, 60] as const,
   },
   {
-    id: "asiento",
+    id: "asiento" as const,
     stage: 9,
     lineDeg: -60,
     labelOffsetX: -20,
     labelOffsetY: -100,
-    label: "Asiento",
-    final: [-120, -150, -95],
+    label: "Asiento y cola",
+    final: [-120, -150, -95] as const,
   },
 ];
 
@@ -113,8 +106,7 @@ export type HeroCinematicCaption = {
   eyebrow: string;
   title: string;
   description: string;
-  /** Primera diapositiva incluye acciones en el componente. */
-  hasActions?: boolean;
+  actions?: "intro" | "finale";
 };
 
 export const HERO_CINEMATIC_STAGE_LABELS = [
@@ -123,44 +115,61 @@ export const HERO_CINEMATIC_STAGE_LABELS = [
   "Carácter",
   "Corazón",
   "Agarre",
-  "For the ride",
+  "Tiger Sport 800",
 ] as const;
 
-export const HERO_CINEMATIC_BACKDROP_TITLE = "TIGER 660 SPORT";
+export const HERO_CINEMATIC_BACKDROP_TITLE = "TIGER SPORT 800";
 
 export const HERO_CINEMATIC_CAPTIONS: HeroCinematicCaption[] = [
   {
-    eyebrow: "Triumph Argentina",
-    title: "ELEGÍ TU PRÓXIMA TRIUMPH.",
-    description: "Scrolleá y recorré cada detalle de la experiencia.",
-    hasActions: true,
+    eyebrow: "Nueva Tiger Sport 800",
+    title: "Escapá de todo.",
+    description: "Scrolleá y recorré cada detalle.",
+    actions: "intro",
   },
   {
     eyebrow: "Frente",
-    title: "MIRADA AFILADA.",
-    description: "Líneas precisas y presencia en ruta.",
+    title: "Mirada afilada.",
+    description: "Óptica LED y parabrisas alto para viajar sin cansancio.",
   },
   {
     eyebrow: "Carácter",
-    title: "IDENTIDAD EN CADA CURVA.",
-    description: "Diseño británico con actitud contemporánea.",
+    title: "El 800 en el tanque.",
+    description: "Líneas musculosas y colores que se ven desde lejos.",
   },
   {
     eyebrow: "Corazón",
-    title: "INGENIERÍA TRIUMPH.",
-    description: "Precisión mecánica pensada para la conducción.",
+    title: "Motor tricilíndrico.",
+    description: "Entrega suave abajo y con fuerza arriba.",
   },
   {
     eyebrow: "Agarre",
-    title: "CONFIANZA AL FRENAR.",
-    description: "Equilibrio y control en cada kilómetro.",
+    title: "Frenos y llantas.",
+    description: "Doble disco delantero para frenar con confianza.",
   },
   {
-    eyebrow: "For the ride",
-    title: "LISTA PARA TU PRÓXIMO VIAJE.",
-    description: "FOR THE RIDE.",
+    eyebrow: "Tiger Sport 800",
+    title: "Todo bajo control.",
+    description: "Una moto, cada detalle pensado.",
+    actions: "finale",
   },
 ];
 
-/** Alto del track de scroll en unidades vh (referencia HTML: 620). */
+export const HERO_CINEMATIC_LINKS = {
+  discover: "https://www.triumphmotorcycles.com.ar/bikes/adventure/tiger-sport/tiger-sport-800-2025",
+  configure:
+    "https://www.triumphmotorcycles.com.ar/configure/bike/30b541e4-4835-4357-900f-ac15cb4e4002/configure",
+} as const;
+
+export const HERO_CINEMATIC_STATS = {
+  displacement: 798,
+  cylinders: 3,
+  technologies: 5,
+} as const;
+
 export const HERO_CINEMATIC_SCROLL_VH = 620;
+
+export const HERO_CINEMATIC_CHROME = {
+  brand: "TRIUMPH",
+  model: "Tiger Sport 800",
+} as const;

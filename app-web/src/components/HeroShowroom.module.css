@@ -1,13 +1,17 @@
+/**
+ * Hero cinematográfico — paridad visual con triumph-hero-1y3.html.
+ * Única adaptación: familia tipográfica corporativa (`var(--font-sans)` / DIN).
+ */
+
 .hero {
-  --hero-accent: var(--color-red);
-  --hero-accent-glow: rgb(205 25 45 / 0.45);
-  --hero-muted: var(--color-silver);
-  --hero-grid-line: rgb(255 255 255 / 0.12);
+  --hero-a: #ffc400;
+  --hero-m: #a0a0a6;
+  --hero-l: rgb(255 255 255 / 0.12);
+  --hero-accent-glow: rgb(255 196 0 / 0.7);
   --hero-focus-color: var(--color-white);
   position: relative;
   width: 100%;
-  background: var(--color-black);
-  color: var(--color-white);
+  color: #f4f4f2;
 }
 
 .track {
@@ -18,19 +22,48 @@
 .stage {
   position: sticky;
   top: 0;
+  height: 100vh;
   height: 100svh;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 58%, #1a1a1a, var(--color-black) 72%);
+  background: radial-gradient(ellipse at 50% 58%, #1c1c20, #050506 72%);
+}
+
+.chromeNav {
+  position: absolute;
+  top: env(safe-area-inset-top, 0);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 5vw;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.chromeBrand {
+  letter-spacing: 0.5em;
+  font-size: 17px;
+}
+
+.chromeModel {
+  color: var(--hero-m);
+  font-weight: var(--font-weight-regular);
 }
 
 .grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(var(--hero-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--hero-grid-line) 1px, transparent 1px);
+    linear-gradient(var(--hero-l) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hero-l) 1px, transparent 1px);
   background-size: 64px 64px;
-  opacity: 0.28;
+  opacity: 0.3;
   mask-image: radial-gradient(ellipse at 50% 55%, #000, transparent 72%);
   pointer-events: none;
 }
@@ -43,28 +76,26 @@
   margin: 0;
   white-space: nowrap;
   font-family: var(--font-sans);
-  font-size: clamp(6rem, 26vw, 26.25rem);
+  font-size: clamp(120px, 26vw, 420px);
   font-weight: var(--font-weight-bold);
   line-height: 0.8;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: transparent;
-  -webkit-text-stroke: 1px rgb(255 255 255 / 0.14);
+  -webkit-text-stroke: 1px rgb(255 255 255 / 0.13);
   pointer-events: none;
   z-index: 1;
 }
 
 .stageLabel {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 4.5rem);
-  left: var(--gutter);
+  top: calc(env(safe-area-inset-top, 0px) + 70px);
+  left: 5vw;
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
+  font-size: 11px;
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--hero-muted);
+  color: var(--hero-a);
   z-index: 6;
 }
 
@@ -82,7 +113,7 @@
   right: 8%;
   bottom: -3%;
   height: 6%;
-  background: radial-gradient(ellipse, rgb(170 170 170 / 0.22), rgb(0 0 0 / 0.7) 45%, transparent 70%);
+  background: radial-gradient(ellipse, rgb(255 196 0 / 0.28), rgb(0 0 0 / 0.7) 45%, transparent 70%);
   filter: blur(6px);
   pointer-events: none;
 }
@@ -101,8 +132,8 @@
   bottom: 0;
   width: 2px;
   left: -10px;
-  background: var(--color-white);
-  box-shadow: 0 0 24px 6px rgb(255 255 255 / 0.35);
+  background: var(--hero-a);
+  box-shadow: 0 0 30px 8px rgb(255 196 0 / 0.5);
   z-index: 4;
   opacity: 0;
   pointer-events: none;
@@ -113,7 +144,7 @@
   left: 0;
   top: 0;
   opacity: 0;
-  transition: opacity 500ms ease;
+  transition: opacity 0.5s;
   z-index: 5;
   pointer-events: none;
 }
@@ -129,7 +160,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 2px solid var(--hero-accent);
+  border: 2px solid var(--hero-a);
   animation: heroHudPulse 1.6s infinite;
 }
 
@@ -137,7 +168,7 @@
   content: "";
   position: absolute;
   inset: 3px;
-  background: var(--hero-accent);
+  background: var(--hero-a);
   border-radius: 50%;
 }
 
@@ -147,34 +178,33 @@
   top: 0;
   width: 70px;
   height: 1px;
-  background: var(--hero-accent);
+  background: var(--hero-a);
   transform-origin: 0 0;
+  transform: rotate(var(--hotspot-rotate, 0deg));
+  text-decoration: none;
 }
 
 .hotspotLabel {
   position: absolute;
   white-space: nowrap;
   font-family: var(--font-sans);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  background: rgb(0 0 0 / 0.88);
-  border: 1px solid var(--hero-accent);
-  padding: 0.45rem 0.7rem;
+  background: rgb(8 8 10 / 0.88);
+  border: 1px solid var(--hero-a);
+  padding: 7px 11px;
 }
 
 .caption {
   position: absolute;
-  left: var(--gutter);
-  right: var(--gutter);
+  left: 5vw;
   bottom: 9vh;
-  max-width: 24rem;
+  max-width: 380px;
   opacity: 0;
   transform: translateY(24px);
-  transition:
-    opacity 600ms ease,
-    transform 600ms ease;
+  transition: 0.6s;
   z-index: 6;
   pointer-events: none;
   text-shadow:
@@ -189,143 +219,129 @@
 }
 
 .captionEyebrow {
-  margin: 0 0 0.5rem;
+  display: block;
+  margin: 0;
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
+  font-size: 11px;
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--hero-muted);
+  color: var(--hero-a);
 }
 
 .captionTitle {
-  margin: 0.35rem 0;
+  margin: 10px 0;
   font-family: var(--font-sans);
-  font-size: clamp(2rem, 5vw, 4.25rem);
+  font-size: clamp(32px, 5vw, 68px);
   font-weight: var(--font-weight-bold);
   line-height: 1;
-  letter-spacing: var(--tracking-display);
-  text-transform: uppercase;
-  text-wrap: balance;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .captionBody {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
+  font-size: 15px;
   font-weight: var(--font-weight-regular);
   line-height: 1.5;
-  color: var(--hero-muted);
+  color: #c8c8cc;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-top: 1.25rem;
+  gap: 10px;
+  margin-top: 20px;
 }
 
-.cta {
-  gap: var(--space-3);
-  min-height: 3rem;
-  padding-inline: var(--space-5);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-action);
-  text-transform: uppercase;
-}
-
-.secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  min-height: 3rem;
-  padding: var(--space-3) var(--space-5);
-  border: 1px solid rgb(255 255 255 / 0.45);
-  background: rgb(0 0 0 / 0.45);
-  color: var(--color-white);
+.btn {
+  display: inline-block;
+  padding: 13px 24px;
+  background: var(--hero-a);
+  color: #000;
   font-family: var(--font-sans);
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-action);
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   text-decoration: none;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+  border: 1px solid var(--hero-a);
+  text-shadow: none;
+  transition: filter 150ms ease;
 }
 
-.secondary:hover,
-.secondary:focus-visible {
-  border-color: var(--color-white);
-  background: var(--color-white);
-  color: var(--color-black);
+.btn:hover,
+.btn:focus-visible {
+  filter: brightness(1.12);
 }
 
-.arrow {
-  display: inline-block;
+.btnOutline {
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.4);
 }
 
 .progress {
   position: absolute;
-  right: var(--gutter);
+  right: 5vw;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 10px;
   z-index: 6;
 }
 
 .progressBar {
+  display: block;
   width: 3px;
-  height: 1.375rem;
+  height: 22px;
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--hero-grid-line);
-  transition:
-    height 400ms ease,
-    background-color 400ms ease;
+  background: var(--hero-l);
+  transition: 0.4s;
 }
 
 .progressBarOn {
-  height: 2.625rem;
-  background: var(--color-white);
+  background: var(--hero-a);
+  height: 42px;
 }
 
-.tagline {
+.stats {
   position: absolute;
-  right: var(--gutter);
+  right: 5vw;
   top: 12vh;
-  margin: 0;
-  max-width: 12rem;
-  font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.22em;
-  line-height: 1.4;
-  text-align: right;
-  text-transform: uppercase;
-  color: var(--hero-muted);
-  opacity: 0;
-  transition: opacity 600ms ease;
+  display: flex;
+  gap: 32px;
   z-index: 6;
+  text-align: right;
+  opacity: 0;
+  transition: opacity 0.6s;
+  font-family: var(--font-sans);
 }
 
-.taglineOn {
+.statsOn {
   opacity: 1;
 }
 
-.tagline strong {
+.statItem {
+  margin: 0;
+  font-size: 11px;
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--hero-m);
+}
+
+.statValue {
   display: block;
-  margin-top: 0.35rem;
-  font-size: 1rem;
+  font-size: 34px;
   font-weight: var(--font-weight-bold);
-  letter-spacing: 0.35em;
-  color: var(--color-white);
+  letter-spacing: 0;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 
 @keyframes heroHudPulse {
@@ -338,28 +354,26 @@
   }
 }
 
-@media (min-width: 561px) {
-  .caption {
-    right: auto;
-    max-width: 26rem;
-  }
-}
-
 @media (max-width: 760px) {
-  .progress {
+  .btn {
+    padding: 11px 16px;
+    font-size: 11px;
+  }
+
+  .stats {
     display: none;
   }
 
   .caption {
-    max-width: none;
+    right: 5vw;
   }
 
   .hotspotLabel {
-    font-size: 0.625rem;
-    padding: 0.35rem 0.5rem;
+    font-size: 10px;
+    padding: 5px 8px;
   }
 
-  .tagline {
+  .progress {
     display: none;
   }
 }
@@ -372,7 +386,7 @@
   .caption,
   .hotspot,
   .scan,
-  .tagline {
+  .stats {
     transition: none;
   }
 
