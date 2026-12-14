@@ -3,6 +3,9 @@
   --color-black: #000000;
   --color-white: #ffffff;
   --color-red: #cd192d;
+  --color-silver: #aaaaaa;
+  --color-blue: #0062c8;
+  --color-cream: #f6eede;
 
   /* Grises y estados funcionales de interfaz: no son colores corporativos. */
   --color-red-hover: #a8131f;

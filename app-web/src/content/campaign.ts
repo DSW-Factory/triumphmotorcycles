@@ -50,7 +50,7 @@ export const campaign = {
   /** Showroom interactivo de la portada. Textos propuestos, pendientes de aprobación comercial. */
   hero: {
     eyebrow: "Triumph Argentina",
-    title: "Elegí tu próxima Triumph.",
+    title: "ELEGÍ TU PRÓXIMA TRIUMPH.",
     description: "Explorá los modelos y conectá con el concesionario de tu preferencia.",
     cta: "Consultar este modelo",
     ctaContext: (modelName: string) => `: ${modelName}`,
