@@ -16,11 +16,6 @@ export const campaign = {
       "Elegí el modelo que te interesa y el concesionario donde querés recibir asesoramiento.",
   },
 
-  review: {
-    banner:
-      "Versión de revisión. Fotografías y textos legales pendientes de aprobación.",
-  },
-
   brand: {
     name: "Triumph",
     /** Lockup horizontal blanco para fondos oscuros (export PNG oficial adjunto). */
