@@ -28,34 +28,6 @@
   background: radial-gradient(ellipse at 50% 58%, #1c1c20, #050506 72%);
 }
 
-.chromeNav {
-  position: absolute;
-  top: env(safe-area-inset-top, 0);
-  left: 0;
-  right: 0;
-  z-index: 50;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 5vw;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-
-.chromeBrand {
-  letter-spacing: 0.5em;
-  font-size: 17px;
-}
-
-.chromeModel {
-  color: var(--hero-m);
-  font-weight: var(--font-weight-regular);
-}
-
 .grid {
   position: absolute;
   inset: 0;
@@ -83,20 +55,6 @@
   -webkit-text-stroke: 1px rgb(255 255 255 / 0.13);
   pointer-events: none;
   z-index: 1;
-}
-
-.stageLabel {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 70px);
-  left: 5vw;
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--hero-a);
-  z-index: 6;
 }
 
 .zoom {

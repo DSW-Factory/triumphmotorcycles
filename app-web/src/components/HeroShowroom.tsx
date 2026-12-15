@@ -6,14 +6,12 @@ import { withBasePath } from "@/config/site";
 import {
   HERO_CINEMATIC_BACKDROP_TITLE,
   HERO_CINEMATIC_CAPTIONS,
-  HERO_CINEMATIC_CHROME,
   HERO_CINEMATIC_HOTSPOTS,
   HERO_CINEMATIC_IMAGE,
   HERO_CINEMATIC_KEYFRAMES,
   HERO_CINEMATIC_LINKS,
   HERO_CINEMATIC_REL,
   HERO_CINEMATIC_SCROLL_VH,
-  HERO_CINEMATIC_STAGE_LABELS,
   HERO_CINEMATIC_STATS,
 } from "@/content/heroCinematic";
 import type { CatalogModel } from "@/lib/catalog";
@@ -59,7 +57,6 @@ export function HeroShowroom(props: HeroShowroomProps) {
 
   const trackRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLParagraphElement>(null);
-  const stageLabelRef = useRef<HTMLParagraphElement>(null);
   const zoomRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const scanRef = useRef<HTMLDivElement>(null);
@@ -191,9 +188,6 @@ export function HeroShowroom(props: HeroShowroomProps) {
     }
 
     backdropRef.current?.style.setProperty("transform", `translate(${-progress * 70}vw, -50%)`);
-    if (stageLabelRef.current) {
-      stageLabelRef.current.textContent = HERO_CINEMATIC_STAGE_LABELS[activeStage] ?? "";
-    }
   }, [reducedMotion]);
 
   useEffect(() => {
@@ -247,19 +241,10 @@ export function HeroShowroom(props: HeroShowroomProps) {
     <section className={styles.hero} aria-labelledby="hero-title">
       <div ref={trackRef} className={styles.track} style={trackStyle}>
         <div className={styles.stage}>
-          <div className={styles.chromeNav} aria-hidden="true">
-            <span className={styles.chromeBrand}>{HERO_CINEMATIC_CHROME.brand}</span>
-            <span className={styles.chromeModel}>{HERO_CINEMATIC_CHROME.model}</span>
-          </div>
-
           <div className={styles.grid} aria-hidden="true" />
 
           <p ref={backdropRef} className={styles.backdropTitle} aria-hidden="true">
             {HERO_CINEMATIC_BACKDROP_TITLE}
-          </p>
-
-          <p ref={stageLabelRef} className={styles.stageLabel} aria-hidden="true">
-            {HERO_CINEMATIC_STAGE_LABELS[0]}
           </p>
 
           <div ref={zoomRef} className={styles.zoom}>

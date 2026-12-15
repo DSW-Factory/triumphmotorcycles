@@ -109,15 +109,6 @@ export type HeroCinematicCaption = {
   actions?: "intro" | "finale";
 };
 
-export const HERO_CINEMATIC_STAGE_LABELS = [
-  "Diseño",
-  "Frente",
-  "Carácter",
-  "Corazón",
-  "Agarre",
-  "Tiger Sport 800",
-] as const;
-
 export const HERO_CINEMATIC_BACKDROP_TITLE = "TIGER SPORT 800";
 
 export const HERO_CINEMATIC_CAPTIONS: HeroCinematicCaption[] = [
@@ -168,8 +159,3 @@ export const HERO_CINEMATIC_STATS = {
 } as const;
 
 export const HERO_CINEMATIC_SCROLL_VH = 620;
-
-export const HERO_CINEMATIC_CHROME = {
-  brand: "TRIUMPH",
-  model: "Tiger Sport 800",
-} as const;
