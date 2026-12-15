@@ -1,6 +1,6 @@
 # app-web — Landing Triumph Argentina (Etapa 1)
 
-Landing comercial con catálogo de modelos, formulario de consulta **sin recepción real** y maqueta de agradecimiento. Next.js con App Router, TypeScript estricto y CSS Modules, servida en la raíz del host (`/`).
+Landing comercial minimalista centrada en el formulario de consulta (**sin recepción real**) y maqueta de agradecimiento. Next.js con App Router, TypeScript estricto y CSS Modules, servida en la raíz del host (`/`). Ruta espejo prevista para producción: `/contacto`.
 
 > Versión de revisión. El envío de consultas todavía no está habilitado: `POST /api/leads` siempre responde `503`.
 
@@ -58,7 +58,8 @@ npm run build
 
 | URL pública | Archivo | Comportamiento |
 |---|---|---|
-| `/` | `src/app/page.tsx` | Landing |
+| `/` | `src/app/page.tsx` | Landing (formulario protagonista) |
+| `/contacto` | `src/app/contacto/page.tsx` | Misma landing para publicación en el sitio oficial |
 | `/gracias` | `src/app/gracias/page.tsx` | Maqueta de agradecimiento, `noindex`. No confirma ninguna consulta. |
 | `/api/leads` | `src/app/api/leads/route.ts` | `POST` → `503 LEADS_NOT_ENABLED`. No lee, guarda ni registra el cuerpo. Otros métodos → `405`. |
 
@@ -70,14 +71,16 @@ Toda la landing se marca `noindex` mientras sea una versión de revisión (`src/
 
 | Qué | Dónde |
 |---|---|
-| **Catálogo operativo** (modelos y concesionarios) | `src/content/catalog.json` — única fuente que leen tarjetas y desplegables |
+| **Catálogo operativo** (modelos y concesionarios) | `src/content/catalog.json` — única fuente de los desplegables |
 | Lectura y validación del catálogo | `src/lib/catalog.ts` |
-| Textos de campaña (hero, modelos, formulario, gracias, pie, avisos de revisión) | `src/content/campaign.ts` |
+| Textos de campaña (formulario, gracias, pie, privacidad, avisos de revisión) | `src/content/campaign.ts` |
 | Reglas del formulario | `src/lib/lead/validation.ts` |
+| Payload e integración Salesforce (preparada) | `src/lib/lead/payload.ts`, `src/lib/lead/integration.ts` |
 | Contrato del endpoint y envío desde el navegador | `src/lib/lead/contract.ts`, `src/lib/lead/submit.ts` |
+| Fondo opcional del formulario | `src/config/formBackground.ts`, `public/images/README-form-background.md` |
+| Publicación en dominio oficial | `src/config/deployment.ts`, `docs/landing-form-first.md` |
 | Tokens de diseño y estilos base | `src/styles/tokens.css`, `src/app/globals.css` |
 | Componentes | `src/components/` (cada uno con su `.module.css`) |
-| Portada / showroom interactivo | `src/components/HeroShowroom.tsx`, `useStageParallax.ts`, `src/lib/showroom.ts` — ver `docs/hero-interactivo-triumph.md` |
 | Recursos estáticos | `public/brand/` (lockup y badge oficiales) |
 
 ### Catálogo
@@ -86,7 +89,7 @@ Toda la landing se marca `noindex` mientras sea una versión de revisión (`src/
 - IDs de modelos conservados del catálogo suministrado (`data/catalogo-inicial.json`).
 - Concesionarios: se conservaron los IDs existentes que coinciden con el brief (`triumph-leloir`, `triumph-rosario`, `triumph-cordoba`, `triumph-tucuman`, `triumph-mendoza`, `triumph-catamarca`, `triumph-chaco`) y se crearon `triumph-martinez`, `triumph-pilar` y `triumph-puerto-madero`.
 - `active: false` oculta un elemento sin borrar su ID.
-- `image: null` muestra el espacio reservado. Para cargar una foto aprobada: copiarla a `public/` y completar `{ "src": "/modelos/archivo.jpg", "alt": "...", "width": 1600, "height": 1000 }`.
+- Campos opcionales: `salesforceId` en modelos; `province`, `city`, `salesforceId` en concesionarios (pendientes de datos oficiales).
 - `data/catalogo-inicial.json` en la raíz del repositorio queda como **referencia histórica**: la app no lo lee y su lista de concesionarios no coincide con el brief vigente.
 
 ### Logo
@@ -95,7 +98,7 @@ Versiones web en `public/brand/` (lockup blanco para fondos oscuros y badge para
 
 ## Reglas provisionales del formulario (pendientes de aprobación)
 
-- Nombre, Apellido, Teléfono, Mail, Modelo de interés y Elegir concesionario: obligatorios.
+- Nombre, Apellido, Teléfono, Correo electrónico, Modelo de interés y Concesionario: obligatorios.
 - Mensaje: opcional, máximo 2000 caracteres.
 - Sin modelo ni concesionario preseleccionado.
 - Nombres: letras Unicode (tildes, ñ, diéresis), espacios, apóstrofes (`'` y `’`), guiones y puntos; hasta 100 caracteres.
@@ -120,7 +123,7 @@ En Vercel la landing queda en `https://<preview>.vercel.app/`. Si más adelante 
 ## Materiales pendientes
 
 - Lockup para fondo claro (`lockupOnLight`).
-- Fotografía oficial de campaña (hero) y una por modelo, a color, desde DAM o entrega del cliente.
+- Fotografía institucional opcional de fondo del formulario (ver `public/images/README-form-background.md`).
 - Tipografía DIN con licencia web (hoy Arial del sistema).
 - Aviso de privacidad y enlaces legales aprobados.
 - Aprobación comercial de textos y de las reglas del formulario.

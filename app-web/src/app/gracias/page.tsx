@@ -21,7 +21,7 @@ export default function ThanksPage() {
   return (
     <>
       <ReviewBanner message={content.mockNotice} />
-      <SiteHeader formOnPage={false} />
+      <SiteHeader />
       <main className={styles.main}>
         <div className={styles.inner}>
           <h1 className={styles.title}>{content.title}</h1>

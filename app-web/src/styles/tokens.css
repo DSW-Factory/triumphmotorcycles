@@ -67,6 +67,6 @@
   --control-height: 3rem;
   --focus-width: 3px;
   --focus-color: var(--color-black);
-  --header-height: 4.25rem;
-  --logo-lockup-height: 2.25rem;
+  --header-height: 3.25rem;
+  --logo-lockup-height: 1.75rem;
 }
