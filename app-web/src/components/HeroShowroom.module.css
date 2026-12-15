@@ -10,7 +10,10 @@
   --hero-accent-glow: rgb(255 196 0 / 0.7);
   --hero-focus-color: var(--color-white);
   position: relative;
+  z-index: 1;
   width: 100%;
+  /* Igualar la vista inicial al stage sticky a pantalla completa (como tras el primer scroll). */
+  margin-top: calc(-1 * var(--header-height));
   color: #f4f4f2;
 }
 
