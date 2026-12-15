@@ -1,5 +1,4 @@
 import { LeadExperience } from "@/components/LeadExperience";
-import { ReviewBanner } from "@/components/ReviewBanner";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SkipLink } from "@/components/SkipLink";
@@ -11,7 +10,6 @@ export default function LandingPage() {
   return (
     <>
       <SkipLink href={`#${FORM_SECTION_ID}`} label={campaign.header.skipToForm} />
-      <ReviewBanner message={campaign.review.banner} />
       <SiteHeader formOnPage />
       <main>
         {/* La portada vive dentro de LeadExperience porque su CTA comparte estado con el formulario. */}
