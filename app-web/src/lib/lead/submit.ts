@@ -2,6 +2,12 @@ import { withBasePath } from "@/config/site";
 import { isLeadsErrorBody, LEADS_API_PATH } from "./contract";
 import type { LeadValues } from "./validation";
 
+export type LeadSubmission = {
+  values: LeadValues;
+  privacyConsent: boolean;
+  privacyTextVersion: string | null;
+};
+
 export type SubmitResult = {
   ok: false;
   message: string;
@@ -17,7 +23,7 @@ const UNEXPECTED_RESPONSE_MESSAGE =
  * 2xx, no hay persistencia confirmada y no se redirige a la página de gracias.
  */
 export async function submitLead(
-  values: LeadValues,
+  submission: LeadSubmission,
   fetchImpl: typeof fetch = fetch,
 ): Promise<SubmitResult> {
   let response: Response;
@@ -25,7 +31,7 @@ export async function submitLead(
     response = await fetchImpl(withBasePath(LEADS_API_PATH), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(values),
+      body: JSON.stringify(submission),
       cache: "no-store",
     });
   } catch (error) {

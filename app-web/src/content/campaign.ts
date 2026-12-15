@@ -5,29 +5,31 @@ export type BrandAsset = {
   height: number;
 };
 
+export type LegalLink = {
+  label: string;
+  href: string;
+};
+
 /**
  * Textos de campaña y referencias a recursos visuales.
- * Los textos comerciales son provisionales y están pendientes de aprobación.
+ * Los textos comerciales y legales marcados como pendientes requieren aprobación.
  */
 export const campaign = {
   meta: {
     title: "Triumph Argentina | Tu próxima Triumph empieza acá",
     description:
-      "Elegí el modelo que te interesa y el concesionario donde querés recibir asesoramiento.",
+      "Completá tus datos, elegí tu modelo y seleccioná tu concesionario. Nos pondremos en contacto con vos.",
   },
 
   brand: {
     name: "Triumph",
-    /** Lockup horizontal blanco para fondos oscuros (export PNG oficial adjunto). */
     lockupOnDark: {
       src: "/brand/triumph-lockup-white.png",
       alt: "Triumph",
       width: 1084,
       height: 231,
     } satisfies BrandAsset,
-    /** Variante para fondo claro: no suministrada en este kit. */
     lockupOnLight: null as BrandAsset | null,
-    /** Emblema / badge triangular (Iso Triumph Pua, export PNG oficial adjunto). */
     badge: {
       src: "/brand/triumph-badge.png",
       alt: "",
@@ -37,44 +39,13 @@ export const campaign = {
   },
 
   header: {
-    navModels: "Modelos",
-    navConsult: "Consultar",
     skipToForm: "Ir al formulario de consulta",
   },
 
-  /** Showroom interactivo de la portada. Textos propuestos, pendientes de aprobación comercial. */
-  hero: {
-    eyebrow: "Triumph Argentina",
-    title: "ELEGÍ TU PRÓXIMA TRIUMPH.",
-    description: "Explorá los modelos y conectá con el concesionario de tu preferencia.",
-    cta: "Consultar este modelo",
-    ctaContext: (modelName: string) => `: ${modelName}`,
-    secondary: "Ver todos los modelos",
-    /** Controles del carrusel fotográfico (portada). */
-    slideshow: {
-      previous: "Fotografía anterior",
-      next: "Fotografía siguiente",
-      goto: (index: number) => `Ir a la fotografía ${index}`,
-    },
-  },
-
-  models: {
-    eyebrow: "Modelos",
-    title: "Todos los modelos.",
-    description:
-      "Seleccioná un modelo para completar tu consulta. También podés elegirlo directamente en el formulario.",
-    cardCta: "Consultar este modelo",
-    selectedLabel: "Seleccionado",
-    imagePendingLabel: "Fotografía oficial pendiente",
-    selectionAnnouncement: (modelName: string) =>
-      `${modelName} seleccionado en el formulario de consulta.`,
-  },
-
   form: {
-    eyebrow: "Consulta",
-    title: "Hablemos de tu próxima Triumph.",
+    title: "Tu próxima Triumph empieza acá.",
     description:
-      "Dejanos tus datos, elegí el modelo y el concesionario de tu preferencia.",
+      "Completá tus datos, elegí tu modelo y seleccioná tu concesionario. Nos pondremos en contacto con vos.",
     reviewNotice:
       "Versión de revisión. El envío de consultas todavía no está habilitado. No ingreses datos personales reales.",
     requiredHint: "Los campos marcados con * son obligatorios.",
@@ -82,9 +53,9 @@ export const campaign = {
       firstName: "Nombre",
       lastName: "Apellido",
       phone: "Teléfono",
-      email: "Mail",
+      email: "Correo electrónico",
       modelId: "Modelo de interés",
-      dealerId: "Elegir concesionario",
+      dealerId: "Concesionario",
       message: "Mensaje",
     },
     optionalSuffix: "(opcional)",
@@ -96,6 +67,17 @@ export const campaign = {
     errorSummaryTitle: "Revisá los siguientes campos:",
     submitErrorTitle: "No pudimos enviar tu consulta.",
     submitErrorKeepData: "Tus datos siguen en el formulario.",
+    privacy: {
+      version: "pendiente-1",
+      /** Hasta aprobar el texto legal definitivo, el checkbox es visible pero no bloquea el envío en revisión. */
+      requireConsent: false,
+      consentLabel:
+        "Leí y acepto la política de privacidad y el tratamiento de mis datos para esta consulta.",
+      consentError: "Necesitamos tu consentimiento para gestionar la consulta.",
+      links: [] as LegalLink[],
+      linksPending:
+        "Enlaces a política de privacidad y textos legales pendientes de aprobación por Triumph Argentina.",
+    },
   },
 
   thanks: {
@@ -111,5 +93,6 @@ export const campaign = {
     legalHeading: "Información legal",
     legalPending:
       "Aviso de privacidad y enlaces legales pendientes de aprobación. Se publicarán cuando estén disponibles.",
+    copyright: (year: number) => `© ${year} Triumph Motorcycles Argentina. Todos los derechos reservados.`,
   },
 } as const;

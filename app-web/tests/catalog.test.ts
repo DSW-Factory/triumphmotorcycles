@@ -8,7 +8,7 @@ const EXPECTED_MODELS = [
   "Scrambler 400 XC",
   "Tracker 400",
   "Thruxton 400",
-  "Tiger sport 660",
+  "Tiger Sport 660",
   "Tiger 900 Desert Edition",
 ];
 

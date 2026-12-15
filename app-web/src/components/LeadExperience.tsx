@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { FORM_SECTION_ID } from "@/config/site";
 import { campaign } from "@/content/campaign";
 import type { CatalogDealer, CatalogModel } from "@/lib/catalog";
+import { buildLeadPayload } from "@/lib/lead/payload";
 import { submitLead } from "@/lib/lead/submit";
 import {
   EMPTY_LEAD,
@@ -15,37 +16,34 @@ import {
   type LeadField,
   type LeadValues,
 } from "@/lib/lead/validation";
-import { HeroShowroom } from "./HeroShowroom";
 import { LeadForm, type FieldRefs, type SubmitStatus } from "./LeadForm";
-import { ModelGrid } from "./ModelGrid";
 
 type LeadExperienceProps = {
   models: CatalogModel[];
   dealers: CatalogDealer[];
+  initialModelId?: string;
 };
 
-/** Orden en que se ofrece el foco después de elegir un modelo desde la portada o una tarjeta. */
-const FOCUS_AFTER_MODEL_PICK: LeadField[] = [
-  "firstName",
-  "lastName",
-  "phone",
-  "email",
-  "dealerId",
-  "message",
-];
-
-export function LeadExperience({ models, dealers }: LeadExperienceProps) {
-  const [values, setValues] = useState<LeadValues>(EMPTY_LEAD);
+export function LeadExperience({
+  models,
+  dealers,
+  initialModelId = "",
+}: LeadExperienceProps) {
+  const [values, setValues] = useState<LeadValues>(() =>
+    initialModelId ? { ...EMPTY_LEAD, modelId: initialModelId } : EMPTY_LEAD,
+  );
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [privacyError, setPrivacyError] = useState<string | undefined>();
   const [errors, setErrors] = useState<LeadErrors>({});
   const [attempted, setAttempted] = useState(false);
   const [status, setStatus] = useState<SubmitStatus>({ state: "idle" });
-  const [announcement, setAnnouncement] = useState("");
 
   const inFlight = useRef(false);
   const sectionRef = useRef<HTMLElement>(null);
   const fieldRefs: FieldRefs = useRef({});
   const summaryRef = useRef<HTMLDivElement>(null);
   const submitErrorRef = useRef<HTMLDivElement>(null);
+  const privacyRef = useRef<HTMLInputElement>(null);
 
   const options = useMemo(
     () => ({
@@ -66,31 +64,14 @@ export function LeadExperience({ models, dealers }: LeadExperienceProps) {
     updateValues({ ...values, [field]: value });
   }
 
-  function scrollToForm(next: LeadValues) {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    sectionRef.current?.scrollIntoView({
-      behavior: reduceMotion ? "auto" : "smooth",
-      block: "start",
-    });
-
-    const firstEmpty = FOCUS_AFTER_MODEL_PICK.find((field) => next[field].trim() === "");
-    fieldRefs.current[firstEmpty ?? "submit"]?.focus({ preventScroll: true });
-  }
-
-  function handleModelPick(modelId: string) {
-    const next = { ...values, modelId };
-    updateValues(next);
-
-    const model = models.find((item) => item.id === modelId);
-    if (model) {
-      setAnnouncement(campaign.models.selectionAnnouncement(model.name));
+  function validatePrivacy(): string | undefined {
+    if (!campaign.form.privacy.requireConsent) {
+      return undefined;
     }
-
-    scrollToForm(next);
-  }
-
-  function handleHeroConsult() {
-    scrollToForm(values);
+    if (!privacyConsent) {
+      return campaign.form.privacy.consentError;
+    }
+    return undefined;
   }
 
   async function handleSubmit() {
@@ -99,22 +80,55 @@ export function LeadExperience({ models, dealers }: LeadExperienceProps) {
     }
 
     const validation = validateLead(values, options);
-    if (hasErrors(validation)) {
+    const nextPrivacyError = validatePrivacy();
+
+    if (hasErrors(validation) || nextPrivacyError) {
       flushSync(() => {
         setAttempted(true);
         setErrors(validation);
+        setPrivacyError(nextPrivacyError);
         setStatus({ state: "idle" });
       });
-      summaryRef.current?.focus();
+      if (hasErrors(validation)) {
+        summaryRef.current?.focus();
+      } else {
+        privacyRef.current?.focus();
+      }
       return;
     }
 
     setAttempted(true);
     setErrors({});
+    setPrivacyError(undefined);
     inFlight.current = true;
     setStatus({ state: "submitting" });
+
+    const normalized = normalizeLead(values);
     try {
-      const result = await submitLead(normalizeLead(values));
+      buildLeadPayload({
+        values: normalized,
+        privacyConsent,
+        privacyTextVersion: campaign.form.privacy.version,
+      });
+    } catch {
+      flushSync(() => {
+        setStatus({
+          state: "failed",
+          message:
+            "El modelo o concesionario seleccionado ya no está disponible. Actualizá tu selección.",
+        });
+      });
+      submitErrorRef.current?.focus();
+      inFlight.current = false;
+      return;
+    }
+
+    try {
+      const result = await submitLead({
+        values: normalized,
+        privacyConsent,
+        privacyTextVersion: campaign.form.privacy.version,
+      });
       flushSync(() => {
         setStatus({ state: "failed", message: result.message });
       });
@@ -125,34 +139,28 @@ export function LeadExperience({ models, dealers }: LeadExperienceProps) {
   }
 
   return (
-    <>
-      <HeroShowroom
-        models={models}
-        selectedModelId={values.modelId}
-        onConsult={handleHeroConsult}
-      />
-      <ModelGrid
-        models={models}
-        selectedModelId={values.modelId}
-        onSelect={handleModelPick}
-      />
-      <LeadForm
-        sectionId={FORM_SECTION_ID}
-        sectionRef={sectionRef}
-        models={models}
-        dealers={dealers}
-        values={values}
-        errors={attempted ? errors : {}}
-        status={status}
-        fieldRefs={fieldRefs}
-        summaryRef={summaryRef}
-        submitErrorRef={submitErrorRef}
-        onFieldChange={handleFieldChange}
-        onSubmit={handleSubmit}
-      />
-      <p className="visually-hidden" role="status" aria-live="polite">
-        {announcement}
-      </p>
-    </>
+    <LeadForm
+      sectionId={FORM_SECTION_ID}
+      sectionRef={sectionRef}
+      models={models}
+      dealers={dealers}
+      values={values}
+      errors={attempted ? errors : {}}
+      status={status}
+      fieldRefs={fieldRefs}
+      summaryRef={summaryRef}
+      submitErrorRef={submitErrorRef}
+      privacyRef={privacyRef}
+      privacyConsent={privacyConsent}
+      privacyError={attempted ? privacyError : undefined}
+      onPrivacyChange={(checked) => {
+        setPrivacyConsent(checked);
+        if (attempted) {
+          setPrivacyError(validatePrivacy());
+        }
+      }}
+      onFieldChange={handleFieldChange}
+      onSubmit={handleSubmit}
+    />
   );
 }

@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode, RefObject } from "react";
+import { formBackgroundCssVars } from "@/config/formBackground";
 import { campaign } from "@/content/campaign";
 import type { CatalogDealer, CatalogModel } from "@/lib/catalog";
 import {
@@ -28,6 +29,10 @@ type LeadFormProps = {
   fieldRefs: FieldRefs;
   summaryRef: RefObject<HTMLDivElement | null>;
   submitErrorRef: RefObject<HTMLDivElement | null>;
+  privacyRef: RefObject<HTMLInputElement | null>;
+  privacyConsent: boolean;
+  privacyError?: string;
+  onPrivacyChange: (checked: boolean) => void;
   onFieldChange: (field: LeadField, value: string) => void;
   onSubmit: () => void;
 };
@@ -56,12 +61,18 @@ export function LeadForm({
   fieldRefs,
   summaryRef,
   submitErrorRef,
+  privacyRef,
+  privacyConsent,
+  privacyError,
+  onPrivacyChange,
   onFieldChange,
   onSubmit,
 }: LeadFormProps) {
   const content = campaign.form;
+  const privacy = content.privacy;
   const submitting = status.state === "submitting";
   const errorFields = LEAD_FIELDS.filter((field) => errors[field]);
+  const bgStyle = formBackgroundCssVars();
 
   function register(field: LeadField | "submit") {
     return (element: HTMLElement | null) => {
@@ -102,167 +113,210 @@ export function LeadForm({
     );
   }
 
+  function renderSelect(
+    field: "modelId" | "dealerId",
+    options: { id: string; label: string }[],
+    placeholder: string,
+  ) {
+    return (
+      <Field field={field} label={content.labels[field]} required error={errors[field]}>
+        <select
+          ref={register(field)}
+          id={fieldId(field)}
+          name={field}
+          className={`${styles.control} ${styles.select}`}
+          required
+          aria-required="true"
+          aria-invalid={errors[field] ? true : undefined}
+          aria-describedby={describedBy(field)}
+          value={values[field]}
+          onChange={(event) => onFieldChange(field, event.target.value)}
+        >
+          <option value="">{placeholder}</option>
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+    );
+  }
+
   return (
     <section
       ref={sectionRef}
       id={sectionId}
       className={styles.section}
+      style={bgStyle}
       aria-labelledby="form-title"
     >
-      <div className={styles.inner}>
-        <div className={styles.intro}>
-          <p className={styles.eyebrow}>{content.eyebrow}</p>
-          <h2 id="form-title" className={styles.title}>
-            {content.title}
-          </h2>
-          <p className={styles.description}>{content.description}</p>
-        </div>
+      <div className={styles.shell}>
+        <div className={styles.inner}>
+          <header className={styles.intro}>
+            <h1 id="form-title" className={styles.title}>
+              {content.title}
+            </h1>
+            <p className={styles.description}>{content.description}</p>
+          </header>
 
-        <div className={styles.panel}>
-          <p className={styles.notice} id="lead-review-notice">
-            {content.reviewNotice}
-          </p>
-
-          <form
-            className={styles.form}
-            noValidate
-            aria-describedby="lead-review-notice"
-            aria-busy={submitting}
-            onSubmit={handleSubmit}
-          >
-            {errorFields.length > 0 ? (
-              <div
-                ref={summaryRef}
-                className={styles.summary}
-                tabIndex={-1}
-                role="group"
-                aria-labelledby="lead-summary-title"
-              >
-                <p id="lead-summary-title" className={styles.summaryTitle}>
-                  {content.errorSummaryTitle}
-                </p>
-                <ul className={styles.summaryList}>
-                  {errorFields.map((field) => (
-                    <li key={field}>
-                      <a
-                        href={`#${fieldId(field)}`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          fieldRefs.current[field]?.focus();
-                        }}
-                      >
-                        {content.labels[field]}: {errors[field]}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            <p className={styles.requiredHint}>{content.requiredHint}</p>
-
-            <div className={styles.pair}>
-              {renderTextInput("firstName")}
-              {renderTextInput("lastName")}
-            </div>
-            <div className={styles.pair}>
-              {renderTextInput("phone")}
-              {renderTextInput("email")}
-            </div>
-
-            <Field field="modelId" label={content.labels.modelId} required error={errors.modelId}>
-              <select
-                ref={register("modelId")}
-                id={fieldId("modelId")}
-                name="modelId"
-                className={`${styles.control} ${styles.select}`}
-                required
-                aria-required="true"
-                aria-invalid={errors.modelId ? true : undefined}
-                aria-describedby={describedBy("modelId")}
-                value={values.modelId}
-                onChange={(event) => onFieldChange("modelId", event.target.value)}
-              >
-                <option value="">{content.modelPlaceholder}</option>
-                {models.map((model) => (
-                  <option key={model.id} value={model.id}>
-                    {model.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field field="dealerId" label={content.labels.dealerId} required error={errors.dealerId}>
-              <select
-                ref={register("dealerId")}
-                id={fieldId("dealerId")}
-                name="dealerId"
-                className={`${styles.control} ${styles.select}`}
-                required
-                aria-required="true"
-                aria-invalid={errors.dealerId ? true : undefined}
-                aria-describedby={describedBy("dealerId")}
-                value={values.dealerId}
-                onChange={(event) => onFieldChange("dealerId", event.target.value)}
-              >
-                <option value="">{content.dealerPlaceholder}</option>
-                {dealers.map((dealer) => (
-                  <option key={dealer.id} value={dealer.id}>
-                    {dealer.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field
-              field="message"
-              label={content.labels.message}
-              optionalSuffix={content.optionalSuffix}
-              error={errors.message}
-            >
-              <textarea
-                ref={register("message")}
-                id={fieldId("message")}
-                name="message"
-                className={`${styles.control} ${styles.textarea}`}
-                rows={5}
-                maxLength={MESSAGE_MAX_LENGTH}
-                placeholder={content.messagePlaceholder}
-                aria-invalid={errors.message ? true : undefined}
-                aria-describedby={describedBy("message", "lead-message-count")}
-                value={values.message}
-                onChange={(event) => onFieldChange("message", event.target.value)}
-              />
-              <p id="lead-message-count" className={styles.counter}>
-                {values.message.length} / {MESSAGE_MAX_LENGTH}
-              </p>
-            </Field>
-
-            {status.state === "failed" ? (
-              <div
-                ref={submitErrorRef}
-                className={styles.submitError}
-                role="alert"
-                tabIndex={-1}
-              >
-                <p className={styles.submitErrorTitle}>{content.submitErrorTitle}</p>
-                <p>{status.message}</p>
-                <p>{content.submitErrorKeepData}</p>
-              </div>
-            ) : null}
-
-            <button
-              ref={register("submit")}
-              type="submit"
-              className={`btnPrimary ${styles.submit}`}
-              aria-disabled={submitting ? true : undefined}
-            >
-              {submitting ? content.submitting : content.submit}
-            </button>
-            <p className="visually-hidden" role="status" aria-live="polite">
-              {submitting ? content.submitting : ""}
+          <div className={styles.panel}>
+            <p className={styles.notice} id="lead-review-notice">
+              {content.reviewNotice}
             </p>
-          </form>
+
+            <form
+              className={styles.form}
+              noValidate
+              aria-describedby="lead-review-notice"
+              aria-busy={submitting}
+              onSubmit={handleSubmit}
+            >
+              {errorFields.length > 0 ? (
+                <div
+                  ref={summaryRef}
+                  className={styles.summary}
+                  tabIndex={-1}
+                  role="group"
+                  aria-labelledby="lead-summary-title"
+                >
+                  <p id="lead-summary-title" className={styles.summaryTitle}>
+                    {content.errorSummaryTitle}
+                  </p>
+                  <ul className={styles.summaryList}>
+                    {errorFields.map((field) => (
+                      <li key={field}>
+                        <a
+                          href={`#${fieldId(field)}`}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            fieldRefs.current[field]?.focus();
+                          }}
+                        >
+                          {content.labels[field]}: {errors[field]}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              <p className={styles.requiredHint}>{content.requiredHint}</p>
+
+              <div className={styles.pair}>
+                {renderTextInput("firstName")}
+                {renderTextInput("lastName")}
+              </div>
+              <div className={styles.pair}>
+                {renderTextInput("phone")}
+                {renderTextInput("email")}
+              </div>
+              <div className={styles.pair}>
+                {renderSelect(
+                  "modelId",
+                  models.map((model) => ({ id: model.id, label: model.name })),
+                  content.modelPlaceholder,
+                )}
+                {renderSelect(
+                  "dealerId",
+                  dealers.map((dealer) => ({ id: dealer.id, label: dealer.name })),
+                  content.dealerPlaceholder,
+                )}
+              </div>
+
+              <Field
+                field="message"
+                label={content.labels.message}
+                optionalSuffix={content.optionalSuffix}
+                error={errors.message}
+              >
+                <textarea
+                  ref={register("message")}
+                  id={fieldId("message")}
+                  name="message"
+                  className={`${styles.control} ${styles.textarea}`}
+                  rows={3}
+                  maxLength={MESSAGE_MAX_LENGTH}
+                  placeholder={content.messagePlaceholder}
+                  aria-invalid={errors.message ? true : undefined}
+                  aria-describedby={describedBy("message", "lead-message-count")}
+                  value={values.message}
+                  onChange={(event) => onFieldChange("message", event.target.value)}
+                />
+                <p id="lead-message-count" className={styles.counter}>
+                  {values.message.length} / {MESSAGE_MAX_LENGTH}
+                </p>
+              </Field>
+
+              {status.state === "failed" ? (
+                <div
+                  ref={submitErrorRef}
+                  className={styles.submitError}
+                  role="alert"
+                  tabIndex={-1}
+                >
+                  <p className={styles.submitErrorTitle}>{content.submitErrorTitle}</p>
+                  <p>{status.message}</p>
+                  <p>{content.submitErrorKeepData}</p>
+                </div>
+              ) : null}
+
+              <div
+                className={`${styles.privacy} ${privacyError ? styles.privacyInvalid : ""}`}
+              >
+                <label className={styles.privacyLabel}>
+                  <input
+                    ref={privacyRef}
+                    type="checkbox"
+                    className={styles.privacyInput}
+                    name="privacyConsent"
+                    checked={privacyConsent}
+                    onChange={(event) => onPrivacyChange(event.target.checked)}
+                    aria-invalid={privacyError ? true : undefined}
+                    aria-describedby={
+                      privacyError
+                        ? "lead-privacy-error"
+                        : privacy.linksPending
+                          ? "lead-privacy-links-pending"
+                          : undefined
+                    }
+                    required={privacy.requireConsent}
+                  />
+                  <span>{privacy.consentLabel}</span>
+                </label>
+                {privacy.links.length > 0 ? (
+                  <ul className={styles.privacyLinks}>
+                    {privacy.links.map((link) => (
+                      <li key={link.href}>
+                        <a href={link.href}>{link.label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p id="lead-privacy-links-pending" className={styles.privacyPending}>
+                    {privacy.linksPending}
+                  </p>
+                )}
+                {privacyError ? (
+                  <p id="lead-privacy-error" className={styles.error}>
+                    {privacyError}
+                  </p>
+                ) : null}
+              </div>
+
+              <button
+                ref={register("submit")}
+                type="submit"
+                className={`btnPrimary ${styles.submit}`}
+                aria-disabled={submitting ? true : undefined}
+              >
+                {submitting ? content.submitting : content.submit}
+              </button>
+              <p className="visually-hidden" role="status" aria-live="polite">
+                {submitting ? content.submitting : ""}
+              </p>
+            </form>
+          </div>
         </div>
       </div>
     </section>

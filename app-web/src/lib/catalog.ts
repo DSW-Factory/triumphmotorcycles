@@ -13,12 +13,17 @@ export type CatalogModel = {
   name: string;
   active: boolean;
   image: ApprovedImage | null;
+  /** ID en Salesforce u otro CRM; pendiente de datos oficiales. */
+  salesforceId: string | null;
 };
 
 export type CatalogDealer = {
   id: string;
   name: string;
   active: boolean;
+  province: string | null;
+  city: string | null;
+  salesforceId: string | null;
 };
 
 export type Catalog = {
@@ -54,6 +59,16 @@ function parseImage(value: unknown, where: string): ApprovedImage | null {
     width: value.width,
     height: value.height,
   };
+}
+
+function optionalString(value: unknown, where: string): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new Error(`Catálogo inválido: ${where} debe ser texto o null.`);
+  }
+  return value.trim();
 }
 
 function parseEntries<T>(
@@ -99,11 +114,15 @@ export function parseCatalog(input: unknown): Catalog {
       name,
       active: entry.active === true,
       image: parseImage(entry.image ?? null, `models.${id}`),
+      salesforceId: optionalString(entry.salesforceId, `models.${id}.salesforceId`),
     })),
     dealers: parseEntries(input.dealers, "dealers", (entry, id, name) => ({
       id,
       name,
       active: entry.active === true,
+      province: optionalString(entry.province, `dealers.${id}.province`),
+      city: optionalString(entry.city, `dealers.${id}.city`),
+      salesforceId: optionalString(entry.salesforceId, `dealers.${id}.salesforceId`),
     })),
   };
 }

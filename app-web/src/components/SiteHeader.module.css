@@ -12,69 +12,7 @@
   max-width: var(--content-max);
   min-height: var(--header-height);
   margin: 0 auto;
-  padding: var(--space-3) var(--gutter);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.nav {
+  padding: var(--space-2) var(--gutter);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: clamp(0.75rem, 2.5vw, 2rem);
-}
-
-/**
- * Nav principal (equivalente a header__primary-nav-link del sitio AR).
- * Oficial: DIN2014-Demi @ CSS 400 — la variante Demi ya se percibe negrita.
- * Sin archivos DIN locales usamos peso 700 provisional sobre Arial (ver brand/fonts/README.md).
- */
-.navLink,
-.navPrimary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.5rem;
-  padding: 0.2rem 0;
-  color: var(--color-white);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: color 150ms ease;
-}
-
-.navLink:hover {
-  color: var(--color-ink-on-dark-muted);
-}
-
-.navPrimary {
-  color: var(--color-white);
-  box-shadow: inset 0 -2px 0 0 var(--color-red);
-}
-
-.navPrimary:hover {
-  color: #ffffff;
-  box-shadow: inset 0 -2px 0 0 var(--color-red-hover);
-}
-
-@media (max-width: 420px) {
-  .inner {
-    padding-inline: var(--space-3);
-    gap: var(--space-2);
-  }
-
-  .nav {
-    gap: var(--space-3);
-  }
-
-  .navLink,
-  .navPrimary {
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: normal;
-  }
 }

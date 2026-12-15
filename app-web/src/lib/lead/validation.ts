@@ -77,10 +77,10 @@ function validatePhone(value: string): string | undefined {
 function validateEmail(value: string): string | undefined {
   const trimmed = value.trim();
   if (trimmed === "") {
-    return "Ingresá tu mail.";
+    return "Ingresá tu correo electrónico.";
   }
   if (trimmed.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(trimmed)) {
-    return "Ingresá un mail válido. Ejemplo: nombre@dominio.com.";
+    return "Ingresá un correo electrónico válido. Ejemplo: nombre@dominio.com.";
   }
   return undefined;
 }

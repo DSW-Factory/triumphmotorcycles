@@ -14,6 +14,12 @@ const sample: LeadValues = {
   message: "Mensaje de prueba",
 };
 
+const sampleSubmission = {
+  values: sample,
+  privacyConsent: false,
+  privacyTextVersion: "pendiente-1",
+};
+
 describe("POST /api/leads (etapa 1)", () => {
   it("responde 503 con un mensaje controlado y sin caché", async () => {
     const response = POST();
@@ -39,7 +45,7 @@ describe("POST /api/leads (etapa 1)", () => {
 describe("submitLead (cliente)", () => {
   it("envía a /api/leads y devuelve el error controlado del servidor", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => POST());
-    const result = await submitLead(sample, fetchMock);
+    const result = await submitLead(sampleSubmission, fetchMock);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] ?? [];
@@ -53,19 +59,19 @@ describe("submitLead (cliente)", () => {
     const fetchMock = vi.fn<typeof fetch>(async () => {
       throw new TypeError("Failed to fetch");
     });
-    const result = await submitLead(sample, fetchMock);
+    const result = await submitLead(sampleSubmission, fetchMock);
     expect(result).toEqual({ ok: false, message: expect.stringMatching(/conectarnos/) });
   });
 
   it("nunca considera exitosa una respuesta 2xx en esta etapa", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => Response.json({ ok: true }, { status: 200 }));
-    const result = await submitLead(sample, fetchMock);
+    const result = await submitLead(sampleSubmission, fetchMock);
     expect(result.ok).toBe(false);
   });
 
   it("maneja respuestas de error que no son JSON", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response("<html>", { status: 502 }));
-    const result = await submitLead(sample, fetchMock);
+    const result = await submitLead(sampleSubmission, fetchMock);
     expect(result).toEqual({ ok: false, message: expect.stringMatching(/inesperada/) });
   });
 });
