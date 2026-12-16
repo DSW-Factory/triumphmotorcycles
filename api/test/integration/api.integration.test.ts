@@ -1,0 +1,271 @@
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { INestApplication } from "@nestjs/common";
+import { PrismaClient } from "@prisma/client";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createTestApp } from "./create-test-app";
+import { cookieHeader, mergeCookies, parseSetCookies } from "./http-helpers";
+
+const integrationUrl = process.env.INTEGRATION_DATABASE_URL;
+const describeIntegration = integrationUrl ? describe : describe.skip;
+
+const ADMIN_EMAIL = "integration-admin@triumph.test";
+const ADMIN_PASSWORD = "integration-test-password-32chars";
+
+describeIntegration("API + PostgreSQL (integración)", () => {
+  let app: INestApplication;
+  let prisma: PrismaClient;
+  let cookies: Record<string, string> = {};
+  let csrfToken = "";
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = integrationUrl;
+    process.env.NODE_ENV = "test";
+    process.env.CORS_ORIGINS = "http://localhost:3000";
+    process.env.PORT = "0";
+
+    const apiRoot = resolve(__dirname, "../..");
+    execSync("npx prisma migrate deploy", {
+      cwd: apiRoot,
+      env: { ...process.env, DATABASE_URL: integrationUrl },
+      stdio: "pipe",
+    });
+    execSync("npm run seed:form", {
+      cwd: apiRoot,
+      env: { ...process.env, DATABASE_URL: integrationUrl },
+      stdio: "pipe",
+    });
+    execSync("npm run bootstrap", {
+      cwd: apiRoot,
+      env: {
+        ...process.env,
+        DATABASE_URL: integrationUrl,
+        ADMIN_BOOTSTRAP_EMAIL: ADMIN_EMAIL,
+        ADMIN_BOOTSTRAP_PASSWORD: ADMIN_PASSWORD,
+        ADMIN_BOOTSTRAP_NAME: "Integración",
+      },
+      stdio: "pipe",
+    });
+
+    prisma = new PrismaClient({ datasources: { db: { url: integrationUrl } } });
+    app = await createTestApp();
+  }, 120_000);
+
+  afterAll(async () => {
+    await app?.close();
+    await prisma?.$disconnect();
+  });
+
+  async function login() {
+    const res = await request(app.getHttpServer())
+      .post("/api/admin/auth/login")
+      .send({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD })
+      .expect(200);
+    cookies = mergeCookies({}, res);
+    csrfToken = (res.body as { csrfToken?: string }).csrfToken ?? cookies.triumph_csrf ?? "";
+    return res;
+  }
+
+  function authed() {
+    return request(app.getHttpServer())
+      .set("Cookie", cookieHeader(cookies))
+      .set("x-csrf-token", csrfToken);
+  }
+
+  it("GET /health responde ok", async () => {
+    const res = await request(app.getHttpServer()).get("/health").expect(200);
+    expect(res.body).toMatchObject({ ok: true });
+  });
+
+  it("migraciones dejan tablas admin y leads accesibles", async () => {
+    const users = await prisma.adminUser.count();
+    expect(users).toBeGreaterThanOrEqual(1);
+    const drafts = await prisma.formDraft.count();
+    expect(drafts).toBe(1);
+  });
+
+  it("bootstrap es idempotente (sin duplicar admin)", async () => {
+    const before = await prisma.adminUser.count({ where: { email: ADMIN_EMAIL } });
+    execSync("npm run bootstrap", {
+      cwd: resolve(__dirname, "../.."),
+      env: {
+        ...process.env,
+        DATABASE_URL: integrationUrl,
+        ADMIN_BOOTSTRAP_EMAIL: ADMIN_EMAIL,
+        ADMIN_BOOTSTRAP_PASSWORD: ADMIN_PASSWORD,
+      },
+      stdio: "pipe",
+    });
+    const after = await prisma.adminUser.count({ where: { email: ADMIN_EMAIL } });
+    expect(after).toBe(before);
+    expect(after).toBe(1);
+  });
+
+  it("login crea sesión; logout la elimina de PostgreSQL", async () => {
+    await login();
+    const before = await prisma.adminSession.count();
+    expect(before).toBeGreaterThan(0);
+
+    await authed().post("/api/admin/auth/logout").expect(200);
+
+    const after = await prisma.adminSession.count();
+    expect(after).toBe(before - 1);
+
+    await authed().get("/api/admin/auth/me").expect(401);
+    await login();
+  });
+
+  it("rechaza mutaciones admin sin CSRF", async () => {
+    await request(app.getHttpServer())
+      .put("/api/admin/form/draft")
+      .set("Cookie", cookieHeader(cookies))
+      .send({
+        title: "T",
+        description: "D",
+        submitButtonText: "Enviar",
+        successMessage: "Ok",
+        errorMessage: "Err",
+        consentRequired: false,
+        requiredFieldsHint: "Hint",
+      })
+      .expect(403);
+  });
+
+  it("protege rutas admin sin sesión", async () => {
+    await request(app.getHttpServer()).get("/api/admin/leads").expect(401);
+    await request(app.getHttpServer()).get("/api/admin/dashboard/metrics").expect(401);
+  });
+
+  it("guardar borrador y publicar formulario", async () => {
+    const draftRes = await authed().get("/api/admin/form/draft").expect(200);
+    type DraftPayload = {
+      title: string;
+      description: string;
+      submitButtonText: string;
+      successMessage: string;
+      errorMessage: string;
+      consentLabel?: string | null;
+      consentRequired: boolean;
+      consentHelperText?: string | null;
+      requiredFieldsHint: string;
+    };
+    const draft = (draftRes.body as { draft: DraftPayload }).draft;
+    expect(draft.title.length).toBeGreaterThan(0);
+
+    await authed()
+      .put("/api/admin/form/draft")
+      .send({
+        title: "Formulario integración",
+        description: draft.description,
+        submitButtonText: draft.submitButtonText,
+        successMessage: draft.successMessage,
+        errorMessage: draft.errorMessage,
+        consentLabel: draft.consentLabel ?? undefined,
+        consentRequired: draft.consentRequired,
+        consentHelperText: draft.consentHelperText ?? undefined,
+        requiredFieldsHint: draft.requiredFieldsHint,
+      })
+      .expect(200);
+
+    const pub = await authed().post("/api/admin/form/publish").send({}).expect(200);
+    expect((pub.body as { publication: { version: number } }).publication.version).toBeGreaterThan(0);
+  });
+
+  it("GET /api/public/form devuelve publicación activa", async () => {
+    const res = await request(app.getHttpServer()).get("/api/public/form").expect(200);
+    const body = res.body as { publication: { version: number; fields: unknown[] } };
+    expect(body.publication.fields.length).toBeGreaterThan(0);
+  });
+
+  it("POST /api/leads valida y persiste con snapshots", async () => {
+    const form = await request(app.getHttpServer()).get("/api/public/form").expect(200);
+    const version = (form.body as { publication: { version: number } }).publication.version;
+
+    const invalid = await request(app.getHttpServer())
+      .post("/api/leads")
+      .send({ values: {}, consentAccepted: false })
+      .expect(400);
+    expect(invalid.body).toMatchObject({ code: "VALIDATION_ERROR" });
+
+    const catalogPath = resolve(__dirname, "../../../app-web/src/content/catalog.json");
+    const catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as {
+      models: { id: string; active: boolean }[];
+      dealers: { id: string; active: boolean }[];
+    };
+    const modelId = catalog.models.find((m) => m.active)!.id;
+    const dealerId = catalog.dealers.find((d) => d.active)!.id;
+
+    const submit = await request(app.getHttpServer())
+      .post("/api/leads")
+      .send({
+        values: {
+          firstName: "Ana",
+          lastName: "Test",
+          phone: "+54 11 5555-1234",
+          email: "ana.test@example.com",
+          modelId,
+          dealerId,
+          message: "Consulta integración",
+        },
+        consentAccepted: true,
+      })
+      .expect(200);
+
+    const submissionId = (submit.body as { submissionId: string }).submissionId;
+    const detail = await authed().get(`/api/admin/leads/${submissionId}`).expect(200);
+    const submission = (detail.body as { submission: { publication: { version: number }; answers: unknown[] } })
+      .submission;
+    expect(submission.publication.version).toBe(version);
+    expect(submission.answers.length).toBeGreaterThan(0);
+  });
+
+  it("listado admin filtra en servidor con paginación", async () => {
+    const list = await authed()
+      .get("/api/admin/leads")
+      .query({ page: 1, pageSize: 5, firstName: "Ana" })
+      .expect(200);
+    const body = list.body as { items: unknown[]; total: number; page: number };
+    expect(body.page).toBe(1);
+    expect(body.total).toBeGreaterThanOrEqual(1);
+    expect(body.items.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("métricas dashboard requieren sesión admin", async () => {
+    const metrics = await authed().get("/api/admin/dashboard/metrics").expect(200);
+    expect(metrics.body).toMatchObject({ ok: true, metrics: { totalSubmissions: expect.any(Number) } });
+  });
+
+  it("publicación nueva no altera snapshots de solicitudes previas", async () => {
+    const first = await prisma.leadSubmission.findFirst({
+      orderBy: { submittedAt: "asc" },
+      include: { answers: true },
+    });
+    expect(first).toBeTruthy();
+    const oldLabel = first!.answers.find((a) => a.fieldKey === "firstName")?.fieldLabelSnapshot;
+
+    await authed()
+      .post("/api/admin/form/fields")
+      .send({
+        key: "firstName",
+        label: "Nombre actualizado snapshot",
+        type: "TEXT",
+        required: true,
+        enabled: true,
+        position: 0,
+        validationConfig: { maxLength: 100 },
+      })
+      .expect(200);
+
+    await authed().post("/api/admin/form/publish").send({}).expect(200);
+
+    const again = await prisma.leadSubmission.findUnique({
+      where: { id: first!.id },
+      include: { answers: true },
+    });
+    const stillOld = again!.answers.find((a) => a.fieldKey === "firstName")?.fieldLabelSnapshot;
+    expect(stillOld).toBe(oldLabel);
+    expect(stillOld).not.toBe("Nombre actualizado snapshot");
+  });
+});

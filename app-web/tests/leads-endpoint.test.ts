@@ -22,7 +22,7 @@ const sampleSubmission = {
 
 describe("POST /api/leads (etapa 1)", () => {
   it("responde 503 con un mensaje controlado y sin caché", async () => {
-    const response = POST();
+    const response = await POST(new Request("http://localhost/api/leads", { method: "POST", body: "{}" }));
     expect(response.status).toBe(503);
     expect(response.headers.get("cache-control")).toBe("no-store");
     const body: unknown = await response.json();
@@ -33,7 +33,9 @@ describe("POST /api/leads (etapa 1)", () => {
   it("no devuelve ni registra los datos recibidos", async () => {
     const log = vi.spyOn(console, "log");
     const error = vi.spyOn(console, "error");
-    const body = JSON.stringify(await POST().json());
+    const body = JSON.stringify(
+      await (await POST(new Request("http://localhost/api/leads", { method: "POST", body: "{}" }))).json(),
+    );
     expect(body).not.toContain(sample.email);
     expect(log).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
@@ -44,7 +46,9 @@ describe("POST /api/leads (etapa 1)", () => {
 
 describe("submitLead (cliente)", () => {
   it("envía a /api/leads y devuelve el error controlado del servidor", async () => {
-    const fetchMock = vi.fn<typeof fetch>(async () => POST());
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      POST(new Request("http://localhost/api/leads", { method: "POST", body: "{}" })),
+    );
     const result = await submitLead(sampleSubmission, fetchMock);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);

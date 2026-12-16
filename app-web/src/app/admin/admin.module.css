@@ -1,0 +1,232 @@
+.shell {
+  min-height: 100vh;
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--gutter);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-line);
+  margin-bottom: var(--space-5);
+}
+
+.brand {
+  font-size: var(--text-lg);
+  letter-spacing: var(--tracking-action);
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.nav a {
+  color: var(--color-ink-muted);
+  text-decoration: none;
+}
+
+.nav a:hover,
+.nav a[aria-current="page"] {
+  color: var(--color-black);
+  text-decoration: underline;
+}
+
+.cardGrid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.card {
+  border: 1px solid var(--color-line);
+  padding: var(--space-4);
+  background: var(--color-white);
+}
+
+.metric {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: var(--font-weight-medium);
+}
+
+.label {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-black);
+  background: var(--color-black);
+  color: var(--color-white);
+  cursor: pointer;
+}
+
+.buttonSecondary {
+  background: var(--color-white);
+  color: var(--color-black);
+}
+
+.formStack {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+.input {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--color-black);
+  padding: var(--space-2) var(--space-3);
+}
+
+.error {
+  color: var(--color-error);
+  font-size: var(--text-sm);
+}
+
+.builderGrid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  align-items: start;
+}
+
+.panelCard {
+  border: 1px solid var(--color-line);
+  padding: var(--space-4);
+  background: var(--color-white);
+}
+
+.rowBetween {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.fieldList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fieldItem {
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+}
+
+.fieldItemActive {
+  border-color: var(--color-black);
+  box-shadow: inset 0 0 0 1px var(--color-black);
+}
+
+.fieldItemDisabled {
+  opacity: 0.55;
+}
+
+.fieldPick {
+  display: flex;
+  width: 100%;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dragHandle {
+  color: var(--color-ink-muted);
+  letter-spacing: -0.15em;
+  user-select: none;
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.optionRow {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.subheading {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.buttonDanger {
+  border-color: var(--color-red);
+  background: var(--color-red);
+}
+
+.statusOk {
+  margin-top: var(--space-4);
+  color: var(--color-ink-muted);
+}
+
+.filters {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin-bottom: var(--space-4);
+}
+
+.detailGrid {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 40rem;
+}
+
+.detailRow {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--color-line);
+  padding-bottom: var(--space-2);
+}
