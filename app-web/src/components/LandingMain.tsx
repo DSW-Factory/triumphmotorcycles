@@ -1,9 +1,9 @@
+import styles from "@/components/LandingMain.module.css";
 import { DynamicLeadExperience } from "@/components/DynamicLeadExperience";
 import { LeadExperience } from "@/components/LeadExperience";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SkipLink } from "@/components/SkipLink";
-import { formSplitVisualEnabled } from "@/config/formSplitVisual";
 import { FORM_SECTION_ID } from "@/config/site";
 import { campaign } from "@/content/campaign";
 import { fetchPublishedForm } from "@/lib/form/fetch-public-form";
@@ -15,13 +15,12 @@ type LandingMainProps = {
 
 export async function LandingMain({ initialModelId = "" }: LandingMainProps) {
   const publishedForm = await fetchPublishedForm();
-  const splitLayout = formSplitVisualEnabled();
 
   return (
-    <>
+    <div className={styles.shell}>
       <SkipLink href={`#${FORM_SECTION_ID}`} label={campaign.header.skipToForm} />
       <SiteHeader />
-      <main>
+      <main className={styles.main}>
         {publishedForm ? (
           <DynamicLeadExperience form={publishedForm} initialModelId={initialModelId} />
         ) : (
@@ -32,7 +31,7 @@ export async function LandingMain({ initialModelId = "" }: LandingMainProps) {
           />
         )}
       </main>
-      {splitLayout ? null : <SiteFooter />}
-    </>
+      <SiteFooter />
+    </div>
   );
 }

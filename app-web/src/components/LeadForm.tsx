@@ -1,5 +1,6 @@
 import type { FormEvent, ReactNode, RefObject } from "react";
 import { FormSplitVisual } from "@/components/FormSplitVisual";
+import { LeadSplitFormIntro } from "@/components/LeadSplitFormIntro";
 import { formBackgroundCssVars } from "@/config/formBackground";
 import { formSplitVisualEnabled } from "@/config/formSplitVisual";
 import { campaign } from "@/content/campaign";
@@ -146,25 +147,28 @@ export function LeadForm({
     );
   }
 
-  return (
-    <section
-      ref={sectionRef}
-      id={sectionId}
-      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
-      style={bgStyle}
-      aria-labelledby="form-title"
-    >
-      {split ? <FormSplitVisual /> : null}
-      <div className={styles.formColumn}>
-        <div className={styles.shell}>
-          <div className={styles.inner}>
-            <div className={styles.panel}>
-            <header className={styles.intro}>
-              <h1 id="form-title" className={styles.title}>
-                {content.title}
-              </h1>
-              <p className={styles.description}>{content.description}</p>
-            </header>
+  const selectedModelName = models.find((model) => model.id === values.modelId)?.name ?? "";
+
+  const formColumn = (
+    <div className={styles.formColumn}>
+      <div className={styles.shell}>
+        <div className={styles.inner}>
+          <div className={styles.panel}>
+            {split ? (
+              <LeadSplitFormIntro
+                titleLines={content.titleLines}
+                description={content.description}
+                reviewNotice={content.reviewNotice}
+                requiredHint={content.requiredHint}
+              />
+            ) : (
+              <header className={styles.intro}>
+                <h1 id="form-title" className={styles.title}>
+                  {content.title}
+                </h1>
+                <p className={styles.description}>{content.description}</p>
+              </header>
+            )}
 
             <form
               className={styles.form}
@@ -201,7 +205,9 @@ export function LeadForm({
                 </div>
               ) : null}
 
-              <p className={`${styles.requiredHint} ${styles.fullWidth}`}>{content.requiredHint}</p>
+              {!split ? (
+                <p className={`${styles.requiredHint} ${styles.fullWidth}`}>{content.requiredHint}</p>
+              ) : null}
 
               {renderTextInput("firstName")}
               {renderTextInput("lastName")}
@@ -311,10 +317,30 @@ export function LeadForm({
                 {submitting ? content.submitting : ""}
               </p>
             </form>
-            </div>
           </div>
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      id={sectionId}
+      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
+      style={bgStyle}
+      aria-labelledby="form-title"
+    >
+      {split ? (
+        <div className={styles.splitContainer}>
+          <div className={styles.splitCluster}>
+            <FormSplitVisual modelName={selectedModelName} />
+            {formColumn}
+          </div>
+        </div>
+      ) : (
+        formColumn
+      )}
     </section>
   );
 }

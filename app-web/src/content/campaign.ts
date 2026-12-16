@@ -52,6 +52,7 @@ export const campaign = {
 
   form: {
     title: "Tu próxima Triumph empieza acá.",
+    titleLines: ["Tu próxima Triumph", "empieza acá."] as const,
     description:
       "Completá tus datos, elegí tu modelo y seleccioná tu concesionario. Nos pondremos en contacto con vos.",
     reviewNotice:

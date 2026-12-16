@@ -7,8 +7,10 @@ import { FORM_SECTION_ID } from "@/config/site";
 import type { PublicFormConfig, PublicFormField } from "@/lib/form/types";
 import { validateDynamicForm } from "@/lib/form/dynamic-validation";
 import { submitDynamicLead } from "@/lib/lead/submit-dynamic";
-import { formSplitVisualEnabled } from "@/config/formSplitVisual";
 import { FormSplitVisual } from "@/components/FormSplitVisual";
+import { LeadSplitFormIntro } from "@/components/LeadSplitFormIntro";
+import { campaign } from "@/content/campaign";
+import { formSplitVisualEnabled } from "@/config/formSplitVisual";
 import styles from "./LeadForm.module.css";
 
 type DynamicLeadExperienceProps = {
@@ -79,24 +81,34 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
 
   const split = formSplitVisualEnabled();
 
-  return (
-    <section
-      ref={sectionRef}
-      id={FORM_SECTION_ID}
-      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
-      aria-labelledby="form-title"
-    >
-      {split ? <FormSplitVisual /> : null}
-      <div className={styles.formColumn}>
-        <div className={styles.shell}>
-          <div className={styles.inner}>
-            <div className={styles.panel}>
-            <header className={styles.intro}>
-              <h1 id="form-title" className={styles.title}>
-                {form.title}
-              </h1>
-              <p className={styles.description}>{form.description}</p>
-            </header>
+  const selectedModelName = useMemo(() => {
+    const modelField = orderedFields.find((field) => field.key === "modelId");
+    if (!modelField || modelField.type !== "SELECT") return "";
+    const modelId = values.modelId ?? "";
+    if (!modelId) return "";
+    return modelField.options.find((option) => option.value === modelId)?.label ?? "";
+  }, [orderedFields, values.modelId]);
+
+  const formColumn = (
+    <div className={styles.formColumn}>
+      <div className={styles.shell}>
+        <div className={styles.inner}>
+          <div className={styles.panel}>
+            {split ? (
+              <LeadSplitFormIntro
+                titleLines={campaign.form.titleLines}
+                description={form.description}
+                reviewNotice={campaign.form.reviewNotice}
+                requiredHint={form.requiredFieldsHint}
+              />
+            ) : (
+              <header className={styles.intro}>
+                <h1 id="form-title" className={styles.title}>
+                  {form.title}
+                </h1>
+                <p className={styles.description}>{form.description}</p>
+              </header>
+            )}
 
             <form
               className={styles.form}
@@ -106,7 +118,9 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
                 void handleSubmit();
               }}
             >
-              <p className={`${styles.requiredHint} ${styles.fullWidth}`}>{form.requiredFieldsHint}</p>
+              {!split ? (
+                <p className={`${styles.requiredHint} ${styles.fullWidth}`}>{form.requiredFieldsHint}</p>
+              ) : null}
 
               {orderedFields.map((field) => (
                 <FieldBlock
@@ -149,10 +163,29 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
                 {status === "submitting" ? "Enviando…" : form.submitButtonText}
               </button>
             </form>
-            </div>
           </div>
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      id={FORM_SECTION_ID}
+      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
+      aria-labelledby="form-title"
+    >
+      {split ? (
+        <div className={styles.splitContainer}>
+          <div className={styles.splitCluster}>
+            <FormSplitVisual modelName={selectedModelName} />
+            {formColumn}
+          </div>
+        </div>
+      ) : (
+        formColumn
+      )}
     </section>
   );
 }

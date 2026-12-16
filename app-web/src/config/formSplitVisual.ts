@@ -8,8 +8,8 @@ export const formSplitVisual = {
   enabled: true,
   image: {
     src: "/images/form-split-tiger-1200-action.webp",
-    width: 1200,
-    height: 1678,
+    width: 731,
+    height: 1024,
     alt: "Motocicleta Triumph Tiger 1200 en ruta de tierra",
   },
 } as const;
