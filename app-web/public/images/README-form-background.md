@@ -13,7 +13,8 @@ Activar en `src/config/formBackground.ts` (`enabled: true`). Si faltan los archi
 
 | Archivo | Uso |
 |---|---|
-| `form-split-tiger-1200-action.webp` | Columna izquierda en escritorio (~731×1024) |
-| `form-split-tiger-1200-action@2x.webp` | Fuente retina opcional (respaldar re-export si se reemplaza el 1x) |
+| `../video/form-split-tierra.mp4` | Video en loop en la columna izquierda (~800×1120) |
+| `form-split-tiger-1200-action.webp` | Póster del video y fallback si `prefers-reduced-motion` |
+| `form-split-tiger-1200-action@2x.webp` | Fuente retina opcional para el póster |
 
 Configuración: `src/config/formSplitVisual.ts` (`enabled: true`).
