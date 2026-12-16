@@ -153,14 +153,14 @@ export function LeadForm({
     >
       <div className={styles.shell}>
         <div className={styles.inner}>
-          <header className={styles.intro}>
-            <h1 id="form-title" className={styles.title}>
-              {content.title}
-            </h1>
-            <p className={styles.description}>{content.description}</p>
-          </header>
-
           <div className={styles.panel}>
+            <header className={styles.intro}>
+              <h1 id="form-title" className={styles.title}>
+                {content.title}
+              </h1>
+              <p className={styles.description}>{content.description}</p>
+            </header>
+
             <p className={styles.notice} id="lead-review-notice">
               {content.reviewNotice}
             </p>
@@ -307,7 +307,7 @@ export function LeadForm({
               <button
                 ref={register("submit")}
                 type="submit"
-                className={`btnPrimary ${styles.submit}`}
+                className={styles.submit}
                 aria-disabled={submitting ? true : undefined}
               >
                 {submitting ? content.submitting : content.submit}
