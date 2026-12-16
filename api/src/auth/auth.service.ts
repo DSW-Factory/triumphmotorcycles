@@ -6,7 +6,7 @@ import { ApiError } from "../common/errors";
 import { hashIp, hashToken, randomToken } from "../common/crypto";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { SESSION_COOKIE } from "./auth.constants";
+import { CSRF_COOKIE, SESSION_COOKIE } from "./auth.constants";
 
 @Injectable()
 export class AuthService {
@@ -21,9 +21,19 @@ export class AuthService {
     return hours * 60 * 60 * 1000;
   }
 
-  private cookieOptions(secure: boolean) {
+  private sessionCookieOptions(secure: boolean) {
     return {
       httpOnly: true,
+      secure,
+      sameSite: "none" as const,
+      path: "/",
+      maxAge: this.sessionTtlMs(),
+    };
+  }
+
+  private csrfCookieOptions(secure: boolean) {
+    return {
+      httpOnly: false,
       secure,
       sameSite: "none" as const,
       path: "/",
@@ -58,27 +68,33 @@ export class AuthService {
     });
 
     const secure = this.config.get<string>("NODE_ENV") === "production";
-    res.cookie(SESSION_COOKIE, token, this.cookieOptions(secure));
+    const csrfToken = randomToken(16);
+    res.cookie(SESSION_COOKIE, token, this.sessionCookieOptions(secure));
+    res.cookie(CSRF_COOKIE, csrfToken, this.csrfCookieOptions(secure));
     await this.audit.log({ userId: user.id, action: "auth.login", entityType: "AdminUser", entityId: user.id });
 
     return {
       ok: true,
       user: { id: user.id, email: user.email, name: user.name, role: user.role },
+      csrfToken,
     };
   }
 
-  async logout(req: AuthedRequestLike, res: Response) {
+  async logout(req: Request, res: Response) {
+    const session = await this.resolveSession(req);
     const token = this.readSessionCookie(req);
     if (token) {
       await this.prisma.adminSession.deleteMany({ where: { tokenHash: hashToken(token) } });
     }
-    res.clearCookie(SESSION_COOKIE, { path: "/" });
-    if (req.adminUser?.id) {
+    const secure = this.config.get<string>("NODE_ENV") === "production";
+    res.clearCookie(SESSION_COOKIE, { path: "/", secure, sameSite: "none" });
+    res.clearCookie(CSRF_COOKIE, { path: "/", secure, sameSite: "none", httpOnly: false });
+    if (session?.user.id) {
       await this.audit.log({
-        userId: req.adminUser.id,
+        userId: session.user.id,
         action: "auth.logout",
         entityType: "AdminUser",
-        entityId: req.adminUser.id,
+        entityId: session.user.id,
       });
     }
     return { ok: true };
@@ -118,5 +134,3 @@ export class AuthService {
     return { ok: true, user: session.user };
   }
 }
-
-type AuthedRequestLike = Request & { adminUser?: { id: string } };

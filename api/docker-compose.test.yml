@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: triumph_test
+      POSTGRES_PASSWORD: triumph_test
+      POSTGRES_DB: triumph_test
+    ports:
+      - "54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U triumph_test -d triumph_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 15

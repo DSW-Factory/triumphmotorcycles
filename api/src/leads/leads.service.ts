@@ -1,15 +1,18 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
-
-class HttpValidationError extends HttpException {
-  constructor(errors: Record<string, string>) {
-    super({ ok: false, code: "VALIDATION_ERROR", message: "Revisá los campos del formulario.", errors }, HttpStatus.BAD_REQUEST);
-  }
-}
 import { Prisma } from "@prisma/client";
 import { ApiError } from "../common/errors";
 import { FormService } from "../form/form.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { LeadValidationService } from "./lead-validation.service";
+
+class HttpValidationError extends HttpException {
+  constructor(errors: Record<string, string>) {
+    super(
+      { ok: false, code: "VALIDATION_ERROR", message: "Revisá los campos del formulario.", errors },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
 
 @Injectable()
 export class LeadsService {
@@ -71,40 +74,72 @@ export class LeadsService {
     page: number;
     pageSize: number;
     q?: string;
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
     status?: string;
     from?: string;
     to?: string;
   }) {
-    const where: Prisma.LeadSubmissionWhereInput = {};
+    const where: Prisma.LeadSubmissionWhereInput = { AND: [] };
+    const and = where.AND as Prisma.LeadSubmissionWhereInput[];
+
     if (params.status) {
-      where.status = params.status as Prisma.EnumLeadSubmissionStatusFilter["equals"];
+      and.push({ status: params.status as Prisma.EnumLeadSubmissionStatusFilter["equals"] });
     }
     if (params.from || params.to) {
-      where.submittedAt = {};
-      if (params.from) where.submittedAt.gte = new Date(params.from);
-      if (params.to) where.submittedAt.lte = new Date(params.to);
+      const submittedAt: Prisma.DateTimeFilter = {};
+      if (params.from) submittedAt.gte = new Date(params.from);
+      if (params.to) submittedAt.lte = new Date(params.to);
+      and.push({ submittedAt });
     }
 
-    const skip = (params.page - 1) * params.pageSize;
-    let items = await this.prisma.leadSubmission.findMany({
-      where,
-      orderBy: { submittedAt: "desc" },
-      skip,
-      take: params.pageSize,
-      include: {
-        publication: { select: { version: true } },
-        answers: true,
+    const fieldFilter = (fieldKey: string, value: string) => ({
+      answers: {
+        some: {
+          fieldKey,
+          value: { contains: value, mode: "insensitive" as const },
+        },
       },
     });
 
-    if (params.q) {
-      const needle = params.q.toLowerCase();
-      items = items.filter((item) =>
-        item.answers.some((a) => a.value.toLowerCase().includes(needle)),
-      );
+    if (params.firstName?.trim()) and.push(fieldFilter("firstName", params.firstName.trim()));
+    if (params.lastName?.trim()) and.push(fieldFilter("lastName", params.lastName.trim()));
+    if (params.email?.trim()) and.push(fieldFilter("email", params.email.trim()));
+    if (params.phone?.trim()) and.push(fieldFilter("phone", params.phone.trim()));
+
+    if (params.q?.trim()) {
+      const needle = params.q.trim();
+      const or: Prisma.LeadSubmissionWhereInput[] = [
+        { answers: { some: { value: { contains: needle, mode: "insensitive" } } } },
+      ];
+      const asNum = Number(needle);
+      if (Number.isInteger(asNum) && asNum > 0) {
+        or.push({ submissionNumber: asNum });
+      }
+      and.push({ OR: or });
     }
 
-    const total = await this.prisma.leadSubmission.count({ where });
+    if (and.length === 0) {
+      delete where.AND;
+    }
+
+    const skip = (params.page - 1) * params.pageSize;
+    const [items, total] = await Promise.all([
+      this.prisma.leadSubmission.findMany({
+        where,
+        orderBy: { submittedAt: "desc" },
+        skip,
+        take: params.pageSize,
+        include: {
+          publication: { select: { version: true } },
+          answers: true,
+        },
+      }),
+      this.prisma.leadSubmission.count({ where }),
+    ]);
+
     return {
       ok: true,
       items: items.map((item) => ({

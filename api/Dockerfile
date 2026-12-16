@@ -20,4 +20,6 @@ COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/prisma ./prisma
 USER triumph
 EXPOSE 3001
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:${PORT:-3001}/health || exit 1
+CMD ["node", "dist/main.js"]

@@ -71,9 +71,14 @@ No ejecutar migraciones contra producción desde este repositorio sin coordinaci
 ```bash
 npm test
 npm run build
+npm run test:integration:docker   # PostgreSQL aislado vía docker-compose.test.yml
 ```
 
-Las pruebas actuales cubren validación de leads (unitarias). Integración con PostgreSQL requiere `DATABASE_URL` de test aislada.
+Las pruebas unitarias cubren validación de leads. Las de integración (`test/integration/`) requieren `INTEGRATION_DATABASE_URL` (ver `test:integration:docker`). No usar credenciales de producción.
+
+### CSRF (admin)
+
+Operaciones mutantes con cookie de sesión exigen doble envío: cookie `triumph_csrf` + header `X-CSRF-Token` con el mismo valor (se establece en el login). Login y lecturas `GET` quedan exentas.
 
 ## Docker / EasyPanel
 
@@ -82,7 +87,7 @@ docker build -t triumph-api .
 docker run --env-file .env -p 3001:3001 triumph-api
 ```
 
-El contenedor ejecuta `prisma migrate deploy` al iniciar y luego `node dist/main.js`.
+El contenedor **no** ejecuta migraciones al arrancar (`RUN_MIGRATIONS=false` por defecto). Correr `npx prisma migrate deploy` en un job one-shot antes o después del despliegue, no en cada réplica concurrente.
 
 Health check: `GET /health`
 

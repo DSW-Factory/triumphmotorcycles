@@ -25,12 +25,14 @@ Este documento describe los pasos **manuales** posteriores al merge del código.
 
 ## 3. Migraciones iniciales
 
-En el contenedor o job one-shot de EasyPanel:
+**No** configurar migraciones automáticas en el `CMD` de cada réplica (riesgo de carreras al escalar). Usar un **job one-shot** en EasyPanel:
 
 ```bash
 npx prisma migrate deploy
 npm run seed:form
 ```
+
+El `Dockerfile` arranca solo `node dist/main.js`. `RUN_MIGRATIONS=false` en `.env.example`.
 
 ## 4. Primer administrador
 
@@ -59,11 +61,12 @@ npm run bootstrap
 4. `/admin/login` → login → dashboard con métricas
 5. CORS: solo orígenes Vercel/corporativos listados en `CORS_ORIGINS`
 
-## 7. Cookies entre orígenes
+## 7. Cookies y CSRF entre orígenes
 
 - Login admin: el navegador llama a la API con `credentials: 'include'`
 - La API debe enviar `Set-Cookie` con `Secure` y `SameSite=None` en producción cross-site
 - Ambos lados HTTPS obligatorios
+- Tras el login, el panel envía `X-CSRF-Token` (mismo valor que la cookie `triumph_csrf`) en `PUT`/`POST`/`DELETE` admin
 
 ## 8. Pendiente operativo
 

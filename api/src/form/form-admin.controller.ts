@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { AdminAuthGuard, AuthedRequest } from "../auth/auth.guard";
+import { CsrfGuard } from "../auth/csrf.guard";
 import { FormService } from "./form.service";
 import { UpdateDraftDto } from "./dto/update-draft.dto";
 import { UpsertDraftFieldDto } from "./dto/upsert-draft-field.dto";
@@ -8,7 +9,7 @@ import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
 
 @ApiTags("admin-form")
 @Controller("api/admin/form")
-@UseGuards(AdminAuthGuard)
+@UseGuards(AdminAuthGuard, CsrfGuard)
 export class FormAdminController {
   constructor(private readonly form: FormService) {}
 

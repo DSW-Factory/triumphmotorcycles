@@ -12,6 +12,8 @@
     "start:prod": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\" --max-warnings=0",
     "test": "vitest run",
+    "test:integration": "vitest run test/integration/api.integration.test.ts",
+    "test:integration:docker": "docker compose -f docker-compose.test.yml up -d --wait && INTEGRATION_DATABASE_URL=postgresql://triumph_test:triumph_test@127.0.0.1:54329/triumph_test?schema=public npm run test:integration; code=$?; docker compose -f docker-compose.test.yml down; exit $code",
     "test:watch": "vitest",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",

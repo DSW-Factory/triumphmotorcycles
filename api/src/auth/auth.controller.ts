@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { CsrfGuard } from "./csrf.guard";
 import { ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { Request, Response } from "express";
@@ -18,7 +19,7 @@ export class AuthController {
   }
 
   @Post("logout")
-  @UseGuards(AdminAuthGuard)
+  @UseGuards(CsrfGuard, AdminAuthGuard)
   logout(@Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     return this.auth.logout(req, res);
   }
