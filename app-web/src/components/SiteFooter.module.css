@@ -1,62 +1,79 @@
 .footer {
-  --focus-color: var(--color-white);
-  background: var(--color-black);
-  color: var(--color-white);
+  --focus-color: var(--color-black);
+  background: var(--color-white);
+  color: var(--color-black);
+  border-top: 0;
 }
 
 .inner {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--space-5) var(--gutter);
+  padding: var(--space-5) var(--gutter) var(--space-6);
   display: grid;
   gap: var(--space-4);
 }
 
-.heading {
-  margin-bottom: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-body);
-}
-
-.linkList {
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
 }
 
-.link {
-  color: var(--color-white);
+.socialLink {
+  display: inline-flex;
+  color: var(--color-black);
+  line-height: 0;
+}
+
+.rule {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-black);
+  opacity: 1;
+}
+
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navLink {
+  color: var(--color-ink-muted);
   font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.navLink:hover {
+  color: var(--color-black);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-.pending {
-  max-width: 40rem;
-  font-size: var(--text-sm);
-  line-height: var(--line-height-copy);
-  color: var(--color-ink-on-dark-muted);
-}
-
 .copy {
   margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-ink-on-dark-muted);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
 }
 
 @media (min-width: 768px) {
-  .inner {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: var(--space-6);
-  }
-
   .copy {
-    justify-self: end;
+    margin-left: auto;
     text-align: right;
   }
 }

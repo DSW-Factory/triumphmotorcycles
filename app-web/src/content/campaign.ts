@@ -10,6 +10,14 @@ export type LegalLink = {
   href: string;
 };
 
+export type SocialNetwork = "facebook" | "x" | "youtube";
+
+export type SocialLink = {
+  label: string;
+  href: string;
+  network: SocialNetwork;
+};
+
 /**
  * Textos de campaña y referencias a recursos visuales.
  * Los textos comerciales y legales marcados como pendientes requieren aprobación.
@@ -90,9 +98,37 @@ export const campaign = {
   },
 
   footer: {
-    legalHeading: "Información legal",
-    legalPending:
-      "Aviso de privacidad y enlaces legales pendientes de aprobación. Se publicarán cuando estén disponibles.",
-    copyright: (year: number) => `© ${year} Triumph Motorcycles Argentina. Todos los derechos reservados.`,
+    navLinks: [
+      {
+        label: "Contacto",
+        href: "https://www.triumphmotorcycles.com.ar/global-content/contact-us",
+      },
+      {
+        label: "Legal",
+        href: "https://www.triumphmotorcycles.com.ar/global-content/terms-and-conditions",
+      },
+      {
+        label: "Mapa del sitio",
+        href: "https://www.triumphmotorcycles.com.ar/global-content/sitemap",
+      },
+    ] satisfies LegalLink[],
+    social: [
+      {
+        label: "Facebook",
+        href: "https://www.facebook.com/triumphmotorcyclesargentina",
+        network: "facebook",
+      },
+      {
+        label: "X",
+        href: "https://x.com/OfficialTriumph",
+        network: "x",
+      },
+      {
+        label: "YouTube",
+        href: "https://youtube.com/OfficialTriumph/",
+        network: "youtube",
+      },
+    ] satisfies SocialLink[],
+    copyright: (year: number) => `© ${year} Triumph Motorcycles`,
   },
 } as const;
