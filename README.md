@@ -10,7 +10,9 @@ Kit de especificación e implementación para una landing comercial bajo `www.tr
 | `data/catalogo-inicial.json` | Catálogo inicial suministrado (referencia histórica; la app no lo lee) |
 | `brand/` | Reglas de marca; assets oficiales pendientes |
 | `prototype/` | Referencia UX no productiva |
-| `app-web/` | Aplicación Next.js (etapa 1) |
+| `app-web/` | Aplicación Next.js (landing + panel `/admin`) |
+| `api/` | API NestJS + Prisma (PostgreSQL, EasyPanel) |
+| `DEPLOYMENT.md` | Guía de despliegue API + Vercel |
 
 ## Estado
 

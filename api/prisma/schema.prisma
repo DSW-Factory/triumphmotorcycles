@@ -1,0 +1,236 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  ADMIN
+}
+
+enum FormPublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum FormFieldType {
+  TEXT
+  EMAIL
+  PHONE
+  NUMBER
+  TEXTAREA
+  SELECT
+  RADIO
+  CHECKBOX
+  DATE
+}
+
+enum LeadSubmissionStatus {
+  RECEIVED
+  PROCESSING
+  CLOSED
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  role         AdminRole @default(ADMIN)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  lastLoginAt  DateTime? @map("last_login_at")
+
+  sessions     AdminSession[]
+  publications FormPublication[] @relation("PublicationCreatedBy")
+  auditLogs    AuditLog[]
+
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  ipHash    String?  @map("ip_hash")
+  userAgent String?  @map("user_agent")
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model FormDraft {
+  id                 String   @id @default("singleton")
+  title              String
+  description        String
+  submitButtonText   String   @map("submit_button_text")
+  successMessage     String   @map("success_message")
+  errorMessage       String   @default("No pudimos enviar tu consulta.") @map("error_message")
+  consentLabel       String?  @map("consent_label")
+  consentRequired    Boolean  @default(false) @map("consent_required")
+  consentHelperText  String?  @map("consent_helper_text")
+  requiredFieldsHint String   @default("Los campos marcados con * son obligatorios.") @map("required_fields_hint")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  fields FormDraftField[]
+
+  @@map("form_drafts")
+}
+
+model FormDraftField {
+  id               String        @id @default(cuid())
+  draftId          String        @default("singleton") @map("draft_id")
+  key              String
+  label            String
+  placeholder      String?
+  description      String?
+  type             FormFieldType
+  required         Boolean       @default(false)
+  enabled          Boolean       @default(true)
+  position         Int
+  validationConfig Json?         @map("validation_config")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  draft   FormDraft              @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  options FormDraftFieldOption[]
+
+  @@unique([draftId, key])
+  @@index([draftId, position])
+  @@map("form_draft_fields")
+}
+
+model FormDraftFieldOption {
+  id       String  @id @default(cuid())
+  fieldId  String  @map("field_id")
+  label    String
+  value    String
+  position Int
+  enabled  Boolean @default(true)
+
+  field FormDraftField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@unique([fieldId, value])
+  @@index([fieldId, position])
+  @@map("form_draft_field_options")
+}
+
+model FormPublication {
+  id               String                @id @default(cuid())
+  version          Int                   @unique
+  title            String
+  description      String
+  submitButtonText String                @map("submit_button_text")
+  successMessage   String                @map("success_message")
+  errorMessage     String                @map("error_message")
+  consentLabel     String?               @map("consent_label")
+  consentRequired  Boolean               @default(false) @map("consent_required")
+  consentHelperText String?              @map("consent_helper_text")
+  requiredFieldsHint String               @map("required_fields_hint")
+  status           FormPublicationStatus @default(PUBLISHED)
+  publishedAt      DateTime              @map("published_at")
+  createdAt        DateTime              @default(now()) @map("created_at")
+  createdById      String?               @map("created_by_id")
+
+  createdBy   AdminUser?              @relation("PublicationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  fields      FormPublicationField[]
+  submissions LeadSubmission[]
+
+  @@map("form_publications")
+}
+
+model FormPublicationField {
+  id               String        @id @default(cuid())
+  publicationId    String        @map("publication_id")
+  key              String
+  label            String
+  placeholder      String?
+  description      String?
+  type             FormFieldType
+  required         Boolean       @default(false)
+  enabled          Boolean       @default(true)
+  position         Int
+  validationConfig Json?         @map("validation_config")
+
+  publication FormPublication              @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  options     FormPublicationFieldOption[]
+
+  @@unique([publicationId, key])
+  @@index([publicationId, position])
+  @@map("form_publication_fields")
+}
+
+model FormPublicationFieldOption {
+  id       String  @id @default(cuid())
+  fieldId  String  @map("field_id")
+  label    String
+  value    String
+  position Int
+  enabled  Boolean @default(true)
+
+  field FormPublicationField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@unique([fieldId, value])
+  @@index([fieldId, position])
+  @@map("form_publication_field_options")
+}
+
+model LeadSubmission {
+  id               String               @id @default(cuid())
+  submissionNumber Int                  @unique @default(autoincrement()) @map("submission_number")
+  publicationId    String               @map("publication_id")
+  submittedAt      DateTime             @default(now()) @map("submitted_at")
+  consentAccepted  Boolean              @default(false) @map("consent_accepted")
+  consentText      String?              @map("consent_text")
+  source           String?
+  status           LeadSubmissionStatus @default(RECEIVED)
+
+  publication FormPublication @relation(fields: [publicationId], references: [id], onDelete: Restrict)
+  answers     LeadAnswer[]
+
+  @@index([submittedAt])
+  @@index([status])
+  @@map("lead_submissions")
+}
+
+model LeadAnswer {
+  id                String @id @default(cuid())
+  submissionId      String @map("submission_id")
+  fieldKey          String @map("field_key")
+  fieldLabelSnapshot String @map("field_label_snapshot")
+  fieldTypeSnapshot FormFieldType @map("field_type_snapshot")
+  value             String
+
+  submission LeadSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+  @@index([fieldKey])
+  @@map("lead_answers")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
