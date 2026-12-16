@@ -1,8 +1,8 @@
 .section {
   --form-bg-opacity: 0;
   --form-rojo: #e4122f;
-  --font-display: var(--font-form-display), "DIN Condensed", "Arial Narrow", sans-serif;
-  --font-texto: var(--font-form-sans), "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-texto: var(--font-sans);
   position: relative;
   isolation: isolate;
   color: var(--color-black);
@@ -110,16 +110,6 @@
   font-size: 17px;
   line-height: 1.45;
   color: #4a4a4a;
-}
-
-.notice {
-  margin-bottom: 22px;
-  padding: 10px 14px;
-  border-left: 3px solid var(--form-rojo);
-  background: #f3f3f3;
-  color: var(--color-black);
-  font-size: 14px;
-  line-height: 1.4;
 }
 
 .form {

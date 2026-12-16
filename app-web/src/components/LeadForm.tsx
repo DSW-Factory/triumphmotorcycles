@@ -9,7 +9,6 @@ import {
   type LeadField,
   type LeadValues,
 } from "@/lib/lead/validation";
-import { formReferenceFontClassName } from "@/styles/formReferenceFonts";
 import styles from "./LeadForm.module.css";
 
 export type SubmitStatus =
@@ -148,7 +147,7 @@ export function LeadForm({
     <section
       ref={sectionRef}
       id={sectionId}
-      className={`${styles.section} ${formReferenceFontClassName}`}
+      className={styles.section}
       style={bgStyle}
       aria-labelledby="form-title"
     >
@@ -162,14 +161,9 @@ export function LeadForm({
               <p className={styles.description}>{content.description}</p>
             </header>
 
-            <p className={styles.notice} id="lead-review-notice">
-              {content.reviewNotice}
-            </p>
-
             <form
               className={styles.form}
               noValidate
-              aria-describedby="lead-review-notice"
               aria-busy={submitting}
               onSubmit={handleSubmit}
             >
