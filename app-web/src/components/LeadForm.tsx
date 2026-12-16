@@ -9,6 +9,7 @@ import {
   type LeadField,
   type LeadValues,
 } from "@/lib/lead/validation";
+import { formReferenceFontClassName } from "@/styles/formReferenceFonts";
 import styles from "./LeadForm.module.css";
 
 export type SubmitStatus =
@@ -147,7 +148,7 @@ export function LeadForm({
     <section
       ref={sectionRef}
       id={sectionId}
-      className={styles.section}
+      className={`${styles.section} ${formReferenceFontClassName}`}
       style={bgStyle}
       aria-labelledby="form-title"
     >
@@ -175,7 +176,7 @@ export function LeadForm({
               {errorFields.length > 0 ? (
                 <div
                   ref={summaryRef}
-                  className={styles.summary}
+                  className={`${styles.summary} ${styles.fullWidth}`}
                   tabIndex={-1}
                   role="group"
                   aria-labelledby="lead-summary-title"
@@ -201,34 +202,29 @@ export function LeadForm({
                 </div>
               ) : null}
 
-              <p className={styles.requiredHint}>{content.requiredHint}</p>
+              <p className={`${styles.requiredHint} ${styles.fullWidth}`}>{content.requiredHint}</p>
 
-              <div className={styles.pair}>
-                {renderTextInput("firstName")}
-                {renderTextInput("lastName")}
-              </div>
-              <div className={styles.pair}>
-                {renderTextInput("phone")}
-                {renderTextInput("email")}
-              </div>
-              <div className={styles.pair}>
-                {renderSelect(
-                  "modelId",
-                  models.map((model) => ({ id: model.id, label: model.name })),
-                  content.modelPlaceholder,
-                )}
-                {renderSelect(
-                  "dealerId",
-                  dealers.map((dealer) => ({ id: dealer.id, label: dealer.name })),
-                  content.dealerPlaceholder,
-                )}
-              </div>
+              {renderTextInput("firstName")}
+              {renderTextInput("lastName")}
+              {renderTextInput("phone")}
+              {renderTextInput("email")}
+              {renderSelect(
+                "modelId",
+                models.map((model) => ({ id: model.id, label: model.name })),
+                content.modelPlaceholder,
+              )}
+              {renderSelect(
+                "dealerId",
+                dealers.map((dealer) => ({ id: dealer.id, label: dealer.name })),
+                content.dealerPlaceholder,
+              )}
 
               <Field
                 field="message"
                 label={content.labels.message}
                 optionalSuffix={content.optionalSuffix}
                 error={errors.message}
+                fullWidth
               >
                 <textarea
                   ref={register("message")}
@@ -251,7 +247,7 @@ export function LeadForm({
               {status.state === "failed" ? (
                 <div
                   ref={submitErrorRef}
-                  className={styles.submitError}
+                  className={`${styles.submitError} ${styles.fullWidth}`}
                   role="alert"
                   tabIndex={-1}
                 >
@@ -262,7 +258,7 @@ export function LeadForm({
               ) : null}
 
               <div
-                className={`${styles.privacy} ${privacyError ? styles.privacyInvalid : ""}`}
+                className={`${styles.privacy} ${styles.fullWidth} ${privacyError ? styles.privacyInvalid : ""}`}
               >
                 <label className={styles.privacyLabel}>
                   <input
@@ -307,7 +303,7 @@ export function LeadForm({
               <button
                 ref={register("submit")}
                 type="submit"
-                className={styles.submit}
+                className={`${styles.submit} ${styles.fullWidth}`}
                 aria-disabled={submitting ? true : undefined}
               >
                 {submitting ? content.submitting : content.submit}
@@ -329,12 +325,23 @@ type FieldProps = {
   required?: boolean;
   optionalSuffix?: string;
   error?: string;
+  fullWidth?: boolean;
   children: ReactNode;
 };
 
-function Field({ field, label, required, optionalSuffix, error, children }: FieldProps) {
+function Field({
+  field,
+  label,
+  required,
+  optionalSuffix,
+  error,
+  fullWidth,
+  children,
+}: FieldProps) {
   return (
-    <div className={`${styles.field} ${error ? styles.fieldInvalid : ""}`}>
+    <div
+      className={`${styles.field} ${fullWidth ? styles.fullWidth : ""} ${error ? styles.fieldInvalid : ""}`}
+    >
       <label className={styles.label} htmlFor={fieldId(field)}>
         {label}
         {required ? (
