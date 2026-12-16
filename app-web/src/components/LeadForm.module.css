@@ -13,12 +13,11 @@
 
 .section.splitLayout {
   --form-bg-opacity: 0;
-  --split-max-width: min(1240px, 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  --split-inner: 1120px;
+  --split-gutter: clamp(20px, 4vw, 40px);
+  display: block;
   min-height: auto;
-  padding: var(--space-6) var(--gutter);
+  padding: 24px 0 36px;
   background: var(--color-black);
 }
 
@@ -27,36 +26,80 @@
   content: none;
 }
 
+.splitContainer {
+  width: 100%;
+  max-width: calc(var(--split-inner) + 2 * var(--split-gutter));
+  margin: 0 auto;
+  padding: 0 var(--split-gutter);
+}
+
 .splitCluster {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   align-items: stretch;
   gap: 0;
-  width: var(--split-max-width);
   min-width: 0;
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
+  background: linear-gradient(90deg, #000 41.666%, #fff 41.666%);
 }
 
 .visualPanel {
   position: relative;
-  height: 100%;
-  min-height: 0;
+  align-self: stretch;
+  min-height: 480px;
   min-width: 0;
-  background: var(--color-black);
+  overflow: hidden;
+  background: #2a2018;
+}
+
+.visualPanel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0) 55%, rgb(0 0 0 / 0.85));
 }
 
 .visualImage {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
-  object-position: center center;
+  object-position: center;
+  z-index: 0;
+}
+
+.visualCaption {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 26px;
+  z-index: 2;
+  color: var(--color-white);
+}
+
+.visualKicker {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.75);
+}
+
+.visualModel {
+  margin: 6px 0 0;
+  min-height: 1em;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(34px, 4vw, 56px);
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 .formColumn {
   display: flex;
   min-height: 0;
   min-width: 0;
-  background: var(--color-white);
+  background: transparent;
 }
 
 .section.splitLayout .formColumn {
@@ -67,10 +110,8 @@
   flex: 1;
   max-width: none;
   margin: 0;
-  padding: clamp(14px, 2vh, 26px) clamp(16px, 2.6vw, 32px);
-  display: flex;
-  align-items: stretch;
-  justify-content: stretch;
+  padding: 0;
+  display: block;
 }
 
 .section.splitLayout .inner {
@@ -80,50 +121,110 @@
 }
 
 .section.splitLayout .panel {
-  padding: clamp(16px, 2.2vh, 28px);
+  padding: clamp(24px, 3vw, 40px) clamp(24px, 3.4vw, 44px);
   border: 0;
+  background: transparent;
   box-shadow: none;
 }
 
+.section.splitLayout .panel::before,
+.section.splitLayout .panel::after {
+  content: none;
+}
+
+.section.splitLayout .intro {
+  text-align: left;
+}
+
+.titleAccent {
+  display: block;
+  width: 44px;
+  height: 3px;
+  background: var(--form-rojo);
+  margin-bottom: 14px;
+}
+
 .section.splitLayout .title {
-  font-size: clamp(28px, 4.2vh, 48px);
+  font-size: clamp(30px, 3.2vw, 42px);
+  line-height: 1;
+}
+
+.section.splitLayout .title span {
+  display: block;
 }
 
 .section.splitLayout .description {
-  margin: 8px 0 12px;
-  font-size: clamp(14px, 1.8vh, 16px);
+  margin: 10px 0 0;
+  max-width: 52ch;
+  margin-left: 0;
+  margin-right: 0;
+  font-size: 15.5px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.reviewNotice {
+  margin: 14px 0 0;
+  font-size: 13px;
   line-height: 1.35;
+  padding: 8px 12px;
+  border-left: 3px solid var(--form-rojo);
+  background: #f3f3f3;
+  color: var(--color-black);
+}
+
+.requiredHintStandalone {
+  margin: 14px 0 10px;
+  font-size: 13px;
+  color: #4a4a4a;
 }
 
 .section.splitLayout .form {
-  gap: clamp(8px, 1.4vh, 14px) 16px;
+  gap: 12px 16px;
 }
 
-.section.splitLayout .requiredHint {
-  margin-bottom: 8px;
-  font-size: 12px;
+.section.splitLayout .field {
+  gap: 5px;
 }
 
 .section.splitLayout .label {
-  font-size: clamp(13px, 1.7vh, 15px);
+  font-size: 16px;
+  letter-spacing: 0.05em;
+}
+
+.section.splitLayout .optional {
+  font-size: 14px;
 }
 
 .section.splitLayout .control {
-  padding: clamp(9px, 1.2vh, 11px) 12px;
-  font-size: clamp(14px, 1.7vh, 16px);
+  min-height: 46px;
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.section.splitLayout .select {
+  padding-right: 44px;
 }
 
 .section.splitLayout .textarea {
-  min-height: clamp(64px, 9vh, 88px);
-  resize: none;
+  min-height: 76px;
+  padding: 11px 14px;
+  resize: vertical;
+}
+
+.section.splitLayout .counter {
+  font-size: 12px;
+  line-height: 1;
 }
 
 .section.splitLayout .privacy {
-  padding: 10px 12px;
+  padding: 11px 14px;
+  gap: 6px 12px;
 }
 
 .section.splitLayout .privacyLabel > span {
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.35;
 }
 
@@ -132,8 +233,9 @@
 }
 
 .section.splitLayout .submit {
-  padding: clamp(12px, 1.8vh, 16px);
-  font-size: clamp(17px, 2.2vh, 19px);
+  min-height: 52px;
+  padding: 0 19px;
+  font-size: 19px;
 }
 
 .section::before {
@@ -479,28 +581,27 @@
   opacity: 0.75;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 860px) {
   .section.splitLayout {
-    padding: var(--space-5) var(--gutter) var(--space-6);
-    background: var(--color-black);
+    padding: 0 0 36px;
+  }
+
+  .splitContainer {
+    padding: 0;
   }
 
   .splitCluster {
     grid-template-columns: 1fr;
-  }
-
-  .splitCluster {
-    grid-template-columns: 1fr;
-    width: 100%;
-    height: auto;
-    max-height: none;
-    box-shadow: none;
+    background: var(--color-white);
   }
 
   .visualPanel {
-    aspect-ratio: 731 / 1024;
-    max-height: min(42vh, 420px);
-    height: auto;
+    height: 42vh;
+    min-height: 280px;
+  }
+
+  .section.splitLayout .panel {
+    padding: clamp(20px, 5vw, 32px) var(--gutter);
   }
 
   .section.splitLayout .formColumn {

@@ -1,3 +1,4 @@
+import styles from "@/components/LandingMain.module.css";
 import { DynamicLeadExperience } from "@/components/DynamicLeadExperience";
 import { LeadExperience } from "@/components/LeadExperience";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -16,10 +17,10 @@ export async function LandingMain({ initialModelId = "" }: LandingMainProps) {
   const publishedForm = await fetchPublishedForm();
 
   return (
-    <>
+    <div className={styles.shell}>
       <SkipLink href={`#${FORM_SECTION_ID}`} label={campaign.header.skipToForm} />
       <SiteHeader />
-      <main>
+      <main className={styles.main}>
         {publishedForm ? (
           <DynamicLeadExperience form={publishedForm} initialModelId={initialModelId} />
         ) : (
@@ -31,6 +32,6 @@ export async function LandingMain({ initialModelId = "" }: LandingMainProps) {
         )}
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }
