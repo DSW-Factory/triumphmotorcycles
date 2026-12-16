@@ -146,19 +146,11 @@ export function LeadForm({
     );
   }
 
-  return (
-    <section
-      ref={sectionRef}
-      id={sectionId}
-      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
-      style={bgStyle}
-      aria-labelledby="form-title"
-    >
-      {split ? <FormSplitVisual /> : null}
-      <div className={styles.formColumn}>
-        <div className={styles.shell}>
-          <div className={styles.inner}>
-            <div className={styles.panel}>
+  const formColumn = (
+    <div className={styles.formColumn}>
+      <div className={styles.shell}>
+        <div className={styles.inner}>
+          <div className={styles.panel}>
             <header className={styles.intro}>
               <h1 id="form-title" className={styles.title}>
                 {content.title}
@@ -311,10 +303,28 @@ export function LeadForm({
                 {submitting ? content.submitting : ""}
               </p>
             </form>
-            </div>
           </div>
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      id={sectionId}
+      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
+      style={bgStyle}
+      aria-labelledby="form-title"
+    >
+      {split ? (
+        <div className={styles.splitCluster}>
+          <FormSplitVisual />
+          {formColumn}
+        </div>
+      ) : (
+        formColumn
+      )}
     </section>
   );
 }

@@ -79,18 +79,11 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
 
   const split = formSplitVisualEnabled();
 
-  return (
-    <section
-      ref={sectionRef}
-      id={FORM_SECTION_ID}
-      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
-      aria-labelledby="form-title"
-    >
-      {split ? <FormSplitVisual /> : null}
-      <div className={styles.formColumn}>
-        <div className={styles.shell}>
-          <div className={styles.inner}>
-            <div className={styles.panel}>
+  const formColumn = (
+    <div className={styles.formColumn}>
+      <div className={styles.shell}>
+        <div className={styles.inner}>
+          <div className={styles.panel}>
             <header className={styles.intro}>
               <h1 id="form-title" className={styles.title}>
                 {form.title}
@@ -149,10 +142,27 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
                 {status === "submitting" ? "Enviando…" : form.submitButtonText}
               </button>
             </form>
-            </div>
           </div>
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      id={FORM_SECTION_ID}
+      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
+      aria-labelledby="form-title"
+    >
+      {split ? (
+        <div className={styles.splitCluster}>
+          <FormSplitVisual />
+          {formColumn}
+        </div>
+      ) : (
+        formColumn
+      )}
     </section>
   );
 }

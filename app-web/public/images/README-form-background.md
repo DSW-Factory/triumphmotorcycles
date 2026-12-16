@@ -13,7 +13,7 @@ Activar en `src/config/formBackground.ts` (`enabled: true`). Si faltan los archi
 
 | Archivo | Uso |
 |---|---|
-| `form-split-tiger-1200-action.webp` | Columna izquierda en escritorio (~1200×1678) |
+| `form-split-tiger-1200-action.webp` | Columna izquierda en escritorio (~731×1024) |
 | `form-split-tiger-1200-action@2x.webp` | Fuente retina opcional (respaldar re-export si se reemplaza el 1x) |
 
 Configuración: `src/config/formSplitVisual.ts` (`enabled: true`).
