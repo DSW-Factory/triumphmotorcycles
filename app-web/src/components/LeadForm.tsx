@@ -1,5 +1,7 @@
 import type { FormEvent, ReactNode, RefObject } from "react";
+import { FormSplitVisual } from "@/components/FormSplitVisual";
 import { formBackgroundCssVars } from "@/config/formBackground";
+import { formSplitVisualEnabled } from "@/config/formSplitVisual";
 import { campaign } from "@/content/campaign";
 import type { CatalogDealer, CatalogModel } from "@/lib/catalog";
 import {
@@ -72,7 +74,8 @@ export function LeadForm({
   const privacy = content.privacy;
   const submitting = status.state === "submitting";
   const errorFields = LEAD_FIELDS.filter((field) => errors[field]);
-  const bgStyle = formBackgroundCssVars();
+  const split = formSplitVisualEnabled();
+  const bgStyle = split ? undefined : formBackgroundCssVars();
 
   function register(field: LeadField | "submit") {
     return (element: HTMLElement | null) => {
@@ -147,13 +150,15 @@ export function LeadForm({
     <section
       ref={sectionRef}
       id={sectionId}
-      className={styles.section}
+      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
       style={bgStyle}
       aria-labelledby="form-title"
     >
-      <div className={styles.shell}>
-        <div className={styles.inner}>
-          <div className={styles.panel}>
+      {split ? <FormSplitVisual /> : null}
+      <div className={styles.formColumn}>
+        <div className={styles.shell}>
+          <div className={styles.inner}>
+            <div className={styles.panel}>
             <header className={styles.intro}>
               <h1 id="form-title" className={styles.title}>
                 {content.title}
@@ -225,7 +230,7 @@ export function LeadForm({
                   id={fieldId("message")}
                   name="message"
                   className={`${styles.control} ${styles.textarea}`}
-                  rows={3}
+                  rows={split ? 2 : 3}
                   maxLength={MESSAGE_MAX_LENGTH}
                   placeholder={content.messagePlaceholder}
                   aria-invalid={errors.message ? true : undefined}
@@ -306,6 +311,7 @@ export function LeadForm({
                 {submitting ? content.submitting : ""}
               </p>
             </form>
+            </div>
           </div>
         </div>
       </div>

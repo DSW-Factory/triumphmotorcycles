@@ -7,6 +7,8 @@ import { FORM_SECTION_ID } from "@/config/site";
 import type { PublicFormConfig, PublicFormField } from "@/lib/form/types";
 import { validateDynamicForm } from "@/lib/form/dynamic-validation";
 import { submitDynamicLead } from "@/lib/lead/submit-dynamic";
+import { formSplitVisualEnabled } from "@/config/formSplitVisual";
+import { FormSplitVisual } from "@/components/FormSplitVisual";
 import styles from "./LeadForm.module.css";
 
 type DynamicLeadExperienceProps = {
@@ -75,11 +77,20 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
     setStatus("idle");
   }
 
+  const split = formSplitVisualEnabled();
+
   return (
-    <section ref={sectionRef} id={FORM_SECTION_ID} className={styles.section} aria-labelledby="form-title">
-      <div className={styles.shell}>
-        <div className={styles.inner}>
-          <div className={styles.panel}>
+    <section
+      ref={sectionRef}
+      id={FORM_SECTION_ID}
+      className={`${styles.section}${split ? ` ${styles.splitLayout}` : ""}`}
+      aria-labelledby="form-title"
+    >
+      {split ? <FormSplitVisual /> : null}
+      <div className={styles.formColumn}>
+        <div className={styles.shell}>
+          <div className={styles.inner}>
+            <div className={styles.panel}>
             <header className={styles.intro}>
               <h1 id="form-title" className={styles.title}>
                 {form.title}
@@ -103,6 +114,7 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
                   field={field}
                   value={values[field.key] ?? ""}
                   error={errors[field.key]}
+                  compact={split}
                   onChange={(next) => setValues((prev) => ({ ...prev, [field.key]: next }))}
                 />
               ))}
@@ -137,6 +149,7 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
                 {status === "submitting" ? "Enviando…" : form.submitButtonText}
               </button>
             </form>
+            </div>
           </div>
         </div>
       </div>
@@ -148,11 +161,13 @@ function FieldBlock({
   field,
   value,
   error,
+  compact,
   onChange,
 }: {
   field: PublicFormField;
   value: string;
   error?: string;
+  compact?: boolean;
   onChange: (value: string) => void;
 }) {
   const id = `lead-${field.key}`;
@@ -175,7 +190,7 @@ function FieldBlock({
         <textarea
           id={id}
           className={`${styles.control} ${styles.textarea}`}
-          rows={3}
+          rows={compact ? 2 : 3}
           maxLength={maxLength}
           placeholder={field.placeholder ?? undefined}
           value={value}

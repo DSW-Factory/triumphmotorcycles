@@ -3,6 +3,7 @@ import { LeadExperience } from "@/components/LeadExperience";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SkipLink } from "@/components/SkipLink";
+import { formSplitVisualEnabled } from "@/config/formSplitVisual";
 import { FORM_SECTION_ID } from "@/config/site";
 import { campaign } from "@/content/campaign";
 import { fetchPublishedForm } from "@/lib/form/fetch-public-form";
@@ -14,6 +15,7 @@ type LandingMainProps = {
 
 export async function LandingMain({ initialModelId = "" }: LandingMainProps) {
   const publishedForm = await fetchPublishedForm();
+  const splitLayout = formSplitVisualEnabled();
 
   return (
     <>
@@ -30,7 +32,7 @@ export async function LandingMain({ initialModelId = "" }: LandingMainProps) {
           />
         )}
       </main>
-      <SiteFooter />
+      {splitLayout ? null : <SiteFooter />}
     </>
   );
 }
