@@ -1,171 +1,74 @@
 .page {
-  --form-rojo: #e4122f;
-  --login-form-max: 27.5rem; /* 440px — mock acceso administrativo */
-  --login-gauge-size: min(780px, 100vw);
-  --login-shift-y: 3.25rem;
-  --font-display: var(--font-sans);
-  --font-texto: var(--font-sans);
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  min-height: 100dvh;
-  min-width: 0;
-  background: #0d0d0f;
-}
-
-.dinScope,
-.dinScope input,
-.dinScope button,
-.dinScope a {
-  font-family: var(--font-sans);
+  background: var(--color-black);
 }
 
 .main {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 auto;
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-/* Mock: main centrado; solo navbar del sitio arriba (sin footer) */
 .section {
-  position: relative;
-  overflow: hidden;
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  padding: 32px 16px;
-}
-
-.gaugeWrap {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + var(--login-shift-y));
-  width: var(--login-gauge-size);
-  height: var(--login-gauge-size);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.gaugeWrap svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.gaugeWrap :global(.aguja) {
-  transform: rotate(-108deg);
-  animation: arranque 2.2s ease-in-out both, ralenti 0.5s 2.2s ease-in-out infinite alternate;
-  transform-origin: center;
-}
-
-@keyframes arranque {
-  0% {
-    transform: rotate(-135deg);
-  }
-  45% {
-    transform: rotate(135deg);
-  }
-  100% {
-    transform: rotate(-108deg);
-  }
-}
-
-@keyframes ralenti {
-  from {
-    transform: rotate(-108deg);
-  }
-  to {
-    transform: rotate(-105deg);
-  }
-}
-
-@keyframes linea {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+  padding: clamp(28px, 6vw, 56px) var(--gutter);
+  background: var(--color-black);
 }
 
 .centerWrap {
-  position: relative;
-  z-index: 1;
   width: 100%;
-  max-width: var(--login-form-max);
+  max-width: 26rem;
   min-width: 0;
-  transform: translateY(var(--login-shift-y));
+  margin: 0 auto;
 }
 
 .panel {
   position: relative;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  padding: 32px 40px;
   background: var(--color-white);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  padding: clamp(28px, 5vw, 40px) clamp(22px, 4vw, 36px);
 }
 
 .intro {
-  margin: 0;
-  text-align: left;
+  text-align: center;
+  margin-bottom: clamp(20px, 4vw, 28px);
 }
 
-.titleAccent {
+.titleRule {
   display: block;
-  width: 64px;
-  height: 4px;
-  margin: 0;
-  background: var(--form-rojo);
-  transform-origin: left center;
-  animation: linea 0.6s ease-out both;
+  width: 44px;
+  height: 3px;
+  margin: 0 auto 14px;
+  background: #4a4a4a;
 }
 
-.loginTitle {
+.title {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 36px;
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: normal;
-  text-transform: none;
+  font-size: clamp(22px, 4.5vw, 30px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-black);
 }
 
+.description {
+  margin: 12px 0 0;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: #4a4a4a;
+}
+
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 0;
-}
-
-.field {
-  gap: 8px;
-}
-
-.label {
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.control {
-  padding: 16px;
-  font-size: 16px;
+  grid-template-columns: 1fr;
+  gap: 14px;
 }
 
 .passwordField {
@@ -175,22 +78,25 @@
 }
 
 .passwordControl {
-  padding-right: 3rem;
+  padding-right: 5.5rem;
 }
 
 .passwordToggle {
   position: absolute;
   top: 0;
   right: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
   min-height: 46px;
-  padding: 0;
+  padding: 0 14px;
   border: 0;
   background: transparent;
   color: #4a4a4a;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
 }
 
@@ -204,94 +110,45 @@
 }
 
 .actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin: 0;
+  display: grid;
+  gap: 12px;
 }
 
-.submit {
+.backButton {
+  display: inline-flex;
   width: 100%;
-  padding: 18px;
-  border: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 19px;
+  border: 1px solid #2a2a2a;
+  background: #1a1a1a;
+  color: var(--color-white);
   font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
   transition:
     background-color 200ms ease,
-    color 200ms ease;
+    border-color 200ms ease;
 }
 
-.submit:hover:not([aria-disabled="true"]) {
-  background: var(--form-rojo);
+.backButton:hover {
+  background: #2e2e2e;
+  border-color: #3a3a3a;
   color: var(--color-white);
 }
 
-.submit:active:not([aria-disabled="true"]) {
-  background: var(--form-rojo);
-  color: var(--color-white);
-}
-
-.submit:focus-visible {
-  outline: 3px solid var(--form-rojo);
+.backButton:focus-visible {
+  outline: 3px solid #6b6b6b;
   outline-offset: 3px;
-}
-
-.submit[aria-disabled="true"] {
-  cursor: progress;
-  opacity: 0.75;
-}
-
-.backLink {
-  display: block;
-  padding: 12px;
-  text-align: center;
-  color: var(--color-black);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 400;
-  text-decoration: none;
-  transition: color 200ms ease;
-}
-
-.backLink:hover {
-  color: var(--form-rojo);
-}
-
-.backLink:focus-visible {
-  outline: 2px solid var(--form-rojo);
-  outline-offset: 3px;
-}
-
-@media (max-width: 760px) {
-  .section {
-    justify-content: flex-start;
-    padding-top: clamp(16px, 4vw, 32px);
-  }
-
-  .panel {
-    padding: 28px 24px;
-  }
-
-  .loginTitle {
-    font-size: clamp(28px, 7vw, 36px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gaugeWrap :global(.aguja),
-  .titleAccent {
-    animation: none;
-  }
-
-  .gaugeWrap :global(.aguja) {
-    transform: rotate(-108deg);
-  }
-
-  .submit,
-  .backLink {
+  .backButton {
     transition: none;
   }
 }

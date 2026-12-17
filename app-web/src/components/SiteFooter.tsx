@@ -6,16 +6,14 @@ import styles from "./SiteFooter.module.css";
 type SiteFooterProps = {
   /** Ocultar el acceso discreto (p. ej. en la propia pantalla de login). */
   showAdminDot?: boolean;
-  /** Fondo transparente para ver imagen de fondo (p. ej. login admin). */
-  overlay?: boolean;
 };
 
-export function SiteFooter({ showAdminDot = true, overlay = false }: SiteFooterProps) {
+export function SiteFooter({ showAdminDot = true }: SiteFooterProps) {
   const { navLinks, social, copyright } = campaign.footer;
   const year = new Date().getFullYear();
 
   return (
-    <footer className={`${styles.footer} ${overlay ? styles.footerOverlay : ""}`}>
+    <footer className={styles.footer}>
       <div className={styles.inner}>
         <ul className={styles.social} aria-label="Redes sociales">
           {social.map((item) => (
