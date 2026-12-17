@@ -1,6 +1,7 @@
 .page {
   --form-rojo: #e4122f;
-  --login-form-max: 27.5rem; /* 440px — ancho del panel (mock acceso administrativo) */
+  --login-form-max: 27.5rem; /* 440px — mock acceso administrativo */
+  --login-gauge-size: min(780px, 100vw);
   --font-display: var(--font-sans);
   --font-texto: var(--font-sans);
   position: relative;
@@ -29,32 +30,25 @@
   flex-direction: column;
 }
 
+/* Mock: main centrado, tachómetro absoluto al 50% del viewport útil */
 .section {
   position: relative;
-  overflow: visible;
+  overflow: hidden;
   flex: 1 1 auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: clamp(8px, 1.5vw, 16px) var(--gutter);
-}
-
-.centerWrap {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: var(--login-form-max);
-  min-width: 0;
-  margin: 0 auto;
-  overflow: visible;
+  gap: 24px;
+  padding: 32px 16px;
 }
 
 .gaugeWrap {
   position: absolute;
   left: 50%;
-  top: 0;
-  width: 100%;
-  aspect-ratio: 1;
+  top: 50%;
+  width: var(--login-gauge-size);
+  height: var(--login-gauge-size);
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 0;
@@ -93,50 +87,82 @@
   }
 }
 
-.panel {
+@keyframes linea {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.centerWrap {
   position: relative;
   z-index: 1;
   width: 100%;
+  max-width: var(--login-form-max);
+  min-width: 0;
+}
+
+.panel {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  padding: 32px 40px;
   background: var(--color-white);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  padding: clamp(18px, 2.5vw, 26px) clamp(20px, 3.5vw, 28px);
 }
 
 .intro {
-  margin-bottom: 14px;
-  text-align: center;
+  margin: 0;
+  text-align: left;
 }
 
 .titleAccent {
   display: block;
-  width: 44px;
-  height: 3px;
-  margin: 0 auto 14px;
-  background: #e4122f;
+  width: 64px;
+  height: 4px;
+  margin: 0;
+  background: var(--form-rojo);
+  transform-origin: left center;
+  animation: linea 0.6s ease-out both;
 }
 
 .loginTitle {
+  margin: 0;
   font-family: var(--font-sans);
-  font-weight: var(--font-weight-bold);
-  font-size: clamp(22px, 3.8vw, 30px);
-  line-height: 1.14;
-  letter-spacing: 0.06em;
-  word-spacing: 0.14em;
-  white-space: normal;
-  text-wrap: balance;
-  max-width: 100%;
-  margin-inline: auto;
-}
-
-.description {
-  margin: 8px 0 0;
-  font-family: var(--font-sans);
-  font-weight: var(--font-weight-regular);
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-black);
 }
 
 .form {
-  grid-template-columns: 1fr;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+}
+
+.field {
+  gap: 8px;
+}
+
+.label {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.control {
+  padding: 16px;
+  font-size: 16px;
 }
 
 .passwordField {
@@ -175,18 +201,21 @@
 }
 
 .actions {
-  display: grid;
-  gap: 8px;
-  margin-top: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
 }
 
 .submit {
-  min-height: 46px;
-  padding: 11px 18px;
+  width: 100%;
+  padding: 18px;
+  border: 0;
   font-family: var(--font-sans);
-  font-weight: var(--font-weight-medium);
-  font-size: 17px;
-  letter-spacing: 0.07em;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
   transition:
     background-color 200ms ease,
     color 200ms ease;
@@ -213,22 +242,14 @@
 }
 
 .backLink {
-  display: inline-flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: auto;
-  padding: 4px 4px 2px;
-  border: 0;
-  background: transparent;
+  display: block;
+  padding: 12px;
+  text-align: center;
   color: var(--color-black);
   font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.02em;
+  font-size: 16px;
+  font-weight: 400;
   text-decoration: none;
-  text-transform: none;
   transition: color 200ms ease;
 }
 
@@ -243,15 +264,26 @@
 
 @media (max-width: 760px) {
   .section {
-    align-items: flex-start;
-    padding-top: clamp(12px, 3vw, 20px);
-    padding-bottom: clamp(16px, 4vw, 24px);
+    justify-content: flex-start;
+    padding-top: clamp(16px, 4vw, 32px);
+  }
+
+  .panel {
+    padding: 28px 24px;
+  }
+
+  .loginTitle {
+    font-size: clamp(28px, 7vw, 36px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gaugeWrap :global(.aguja) {
+  .gaugeWrap :global(.aguja),
+  .titleAccent {
     animation: none;
+  }
+
+  .gaugeWrap :global(.aguja) {
     transform: rotate(-108deg);
   }
 

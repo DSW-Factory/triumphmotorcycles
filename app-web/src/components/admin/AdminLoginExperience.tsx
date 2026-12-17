@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { adminFetch } from "@/lib/api/admin-client";
 import formStyles from "@/components/LeadForm.module.css";
 import { AdminLoginGauge } from "./AdminLoginGauge";
-import { IconArrowLeft, IconEye, IconEyeOff } from "./AdminLoginIcons";
+import { IconEye, IconEyeOff } from "./AdminLoginIcons";
 import loginStyles from "./AdminLogin.module.css";
 
 export function AdminLoginExperience() {
@@ -46,17 +46,14 @@ export function AdminLoginExperience() {
       <SiteHeader overlay />
       <main className={loginStyles.main}>
         <section className={loginStyles.section} aria-labelledby="admin-login-title">
+          <AdminLoginGauge />
           <div className={loginStyles.centerWrap}>
-            <AdminLoginGauge />
             <div className={loginStyles.panel}>
-              <header className={`${formStyles.intro} ${loginStyles.intro}`}>
+              <header className={loginStyles.intro}>
                 <span className={loginStyles.titleAccent} aria-hidden="true" />
-                <h1 id="admin-login-title" className={`${formStyles.title} ${loginStyles.loginTitle}`}>
-                  ACCESO ADMINISTRATIVO
+                <h1 id="admin-login-title" className={loginStyles.loginTitle}>
+                  Acceso administrativo
                 </h1>
-                <p className={`${formStyles.description} ${loginStyles.description}`}>
-                  Ingresá tus credenciales para acceder al panel.
-                </p>
               </header>
 
               <form
@@ -77,8 +74,8 @@ export function AdminLoginExperience() {
                   </div>
                 ) : null}
 
-                <div className={`${formStyles.field} ${formStyles.fullWidth}`}>
-                  <label className={formStyles.label} htmlFor={emailId}>
+                <div className={`${formStyles.field} ${formStyles.fullWidth} ${loginStyles.field}`}>
+                  <label className={`${formStyles.label} ${loginStyles.label}`} htmlFor={emailId}>
                     Correo electrónico
                     <span className={formStyles.required} aria-hidden="true">
                       {" "}
@@ -88,7 +85,7 @@ export function AdminLoginExperience() {
                   <input
                     id={emailId}
                     name="email"
-                    className={formStyles.control}
+                    className={`${formStyles.control} ${loginStyles.control}`}
                     type="email"
                     autoComplete="username"
                     inputMode="email"
@@ -101,8 +98,8 @@ export function AdminLoginExperience() {
                   />
                 </div>
 
-                <div className={`${formStyles.field} ${formStyles.fullWidth}`}>
-                  <label className={formStyles.label} htmlFor={passwordId}>
+                <div className={`${formStyles.field} ${formStyles.fullWidth} ${loginStyles.field}`}>
+                  <label className={`${formStyles.label} ${loginStyles.label}`} htmlFor={passwordId}>
                     Contraseña
                     <span className={formStyles.required} aria-hidden="true">
                       {" "}
@@ -113,7 +110,7 @@ export function AdminLoginExperience() {
                     <input
                       id={passwordId}
                       name="password"
-                      className={`${formStyles.control} ${loginStyles.passwordControl}`}
+                      className={`${formStyles.control} ${loginStyles.control} ${loginStyles.passwordControl}`}
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
                       value={password}
@@ -142,10 +139,9 @@ export function AdminLoginExperience() {
                     className={`${formStyles.submit} ${loginStyles.submit}`}
                     aria-disabled={loading ? true : undefined}
                   >
-                    {loading ? "INICIANDO SESIÓN…" : "INICIAR SESIÓN"}
+                    {loading ? "Iniciando sesión…" : "Iniciar sesión"}
                   </button>
                   <Link href="/" className={loginStyles.backLink}>
-                    <IconArrowLeft />
                     Volver al sitio
                   </Link>
                 </div>
