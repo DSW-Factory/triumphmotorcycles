@@ -2,6 +2,7 @@
   --form-rojo: #e4122f;
   --login-form-max: 27.5rem; /* 440px — mock acceso administrativo */
   --login-gauge-size: min(780px, 100vw);
+  --login-shift-y: 3.25rem;
   --font-display: var(--font-sans);
   --font-texto: var(--font-sans);
   position: relative;
@@ -47,7 +48,7 @@
 .gaugeWrap {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: calc(50% + var(--login-shift-y));
   width: var(--login-gauge-size);
   height: var(--login-gauge-size);
   transform: translate(-50%, -50%);
@@ -103,6 +104,7 @@
   width: 100%;
   max-width: var(--login-form-max);
   min-width: 0;
+  transform: translateY(var(--login-shift-y));
 }
 
 .panel {
