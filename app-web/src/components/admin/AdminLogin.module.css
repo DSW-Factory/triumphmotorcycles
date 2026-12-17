@@ -25,13 +25,13 @@
   height: 100%;
   max-width: none;
   object-fit: cover;
-  object-position: center;
+  object-position: center 42%;
 }
 
 .bgScrim {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 0.45);
+  background: rgb(0 0 0 / 0.22);
 }
 
 .main {

@@ -1,20 +1,12 @@
 # Fondo login administrativo
 
-Archivo actual: `admin-login-bg.jpg`
+Archivo en uso: **`motos_2560x1707.webp`**
 
-| Propiedad | Valor en repo |
-|-----------|----------------|
-| Dimensiones | **1024 × 682 px** |
-| Proporción | **≈ 3:2** (1.502:1) |
-| Peso | ~300 KB (JPEG; actualizar si reemplazás el archivo) |
+| Propiedad | Valor actual en repo |
+|-----------|----------------------|
+| Dimensiones | Verificar con el archivo en disco (objetivo **2048 × 1365** o **2560 × 1707**, proporción **3:2**) |
+| Formato | WebP calidad ~92, sin blur CSS |
 
-En monitores ≥1920 px de ancho, `object-fit: cover` **amplía** la imagen por encima de su resolución nativa y se ve suave o pixelada. Eso no se corrige con CSS sin recortar o dejar bandas.
+El login referencia este path en `AdminLoginExperience.tsx`. Si reemplazás el WebP por una versión de mayor resolución, actualizá `LOGIN_BG_WIDTH` y `LOGIN_BG_HEIGHT` en ese componente.
 
-## Recomendación para buena nitidez
-
-- **Ancho mínimo:** 2560 px (mejor 3840 px para 4K).
-- **Alto:** mantener proporción **3:2** (ej. 2560 × 1707 o 3840 × 2560).
-- **Formato:** WebP calidad 85–90 (o JPEG progresivo calidad 85).
-- **Peso objetivo:** 400 KB – 1,2 MB según ancho.
-
-Reemplazar solo el archivo (mismo nombre) sin cambiar el layout.
+La imagen legacy `admin-login-bg.jpg` ya no se utiliza.

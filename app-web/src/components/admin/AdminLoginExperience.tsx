@@ -11,8 +11,8 @@ import formStyles from "@/components/LeadForm.module.css";
 import { IconArrowLeft, IconEye, IconEyeOff } from "./AdminLoginIcons";
 import loginStyles from "./AdminLogin.module.css";
 
-const LOGIN_BG = "/images/admin-login-bg.jpg";
-/** Dimensiones del archivo en repo (no upscalar por encima de esto en CSS). */
+const LOGIN_BG = "/images/motos_2560x1707.webp";
+/** Dimensiones reales del WebP en `public/images/` (actualizar si reemplazás el archivo). */
 const LOGIN_BG_WIDTH = 1024;
 const LOGIN_BG_HEIGHT = 682;
 
