@@ -70,8 +70,14 @@
 }
 
 .loginTitle {
-  font-size: clamp(24px, 3.6vw, 32px);
-  line-height: 1.02;
+  font-size: clamp(21px, 3.4vw, 28px);
+  line-height: 1.14;
+  letter-spacing: 0.06em;
+  word-spacing: 0.14em;
+  white-space: normal;
+  text-wrap: balance;
+  max-width: 100%;
+  margin-inline: auto;
 }
 
 .description {

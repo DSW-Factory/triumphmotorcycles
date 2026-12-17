@@ -69,8 +69,7 @@ export function AdminLoginExperience() {
               <header className={`${formStyles.intro} ${loginStyles.intro}`}>
                 <span className={formStyles.titleAccent} aria-hidden="true" />
                 <h1 id="admin-login-title" className={`${formStyles.title} ${loginStyles.loginTitle}`}>
-                  <span>ACCESO</span>
-                  <span>ADMINISTRATIVO</span>
+                  ACCESO ADMINISTRATIVO
                 </h1>
                 <p className={`${formStyles.description} ${loginStyles.description}`}>
                   Ingresá tus credenciales para acceder al panel.

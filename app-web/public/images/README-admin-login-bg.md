@@ -6,7 +6,7 @@ Archivo actual: `admin-login-bg.jpg`
 |-----------|----------------|
 | Dimensiones | **1024 × 682 px** |
 | Proporción | **≈ 3:2** (1.502:1) |
-| Peso | ~325 KB (JPEG) |
+| Peso | ~300 KB (JPEG; actualizar si reemplazás el archivo) |
 
 En monitores ≥1920 px de ancho, `object-fit: cover` **amplía** la imagen por encima de su resolución nativa y se ve suave o pixelada. Eso no se corrige con CSS sin recortar o dejar bandas.
 
