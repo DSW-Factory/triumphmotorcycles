@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { campaign } from "@/content/campaign";
 import { SocialIcon } from "@/components/SocialIcon";
 import styles from "./SiteFooter.module.css";
@@ -41,6 +42,11 @@ export function SiteFooter() {
           </nav>
           <p className={styles.copy}>{copyright(year)}</p>
         </div>
+        <Link
+          href="/admin/login"
+          className={styles.adminDot}
+          aria-label="Ingreso administrativo"
+        />
       </div>
     </footer>
   );
