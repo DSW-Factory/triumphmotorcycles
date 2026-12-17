@@ -3,7 +3,12 @@ import { campaign } from "@/content/campaign";
 import { SocialIcon } from "@/components/SocialIcon";
 import styles from "./SiteFooter.module.css";
 
-export function SiteFooter() {
+type SiteFooterProps = {
+  /** Ocultar el acceso discreto (p. ej. en la propia pantalla de login). */
+  showAdminDot?: boolean;
+};
+
+export function SiteFooter({ showAdminDot = true }: SiteFooterProps) {
   const { navLinks, social, copyright } = campaign.footer;
   const year = new Date().getFullYear();
 
@@ -42,11 +47,13 @@ export function SiteFooter() {
           </nav>
           <p className={styles.copy}>{copyright(year)}</p>
         </div>
-        <Link
-          href="/admin/login"
-          className={styles.adminDot}
-          aria-label="Ingreso administrativo"
-        />
+        {showAdminDot ? (
+          <Link
+            href="/admin/login"
+            className={styles.adminDot}
+            aria-label="Ingreso administrativo"
+          />
+        ) : null}
       </div>
     </footer>
   );
