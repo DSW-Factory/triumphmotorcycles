@@ -18,26 +18,26 @@ export function AdminChrome({ children }: { children: React.ReactNode }) {
     <div className={styles.shell}>
       <div className={styles.inner}>
         <header className={styles.header}>
-            <p className={styles.brand}>Triumph Admin</p>
-            <nav className={styles.nav} aria-label="Administración">
-              <Link href="/admin" aria-current={pathname === "/admin" ? "page" : undefined}>
-                Dashboard
-              </Link>
-              <Link href="/admin/form" aria-current={pathname === "/admin/form" ? "page" : undefined}>
-                Formulario
-              </Link>
-              <Link href="/admin/leads" aria-current={pathname.startsWith("/admin/leads") ? "page" : undefined}>
-                Solicitudes
-              </Link>
-              <button
-                type="button"
-                className={`${styles.button} ${styles.buttonSecondary}`}
-                onClick={() => void adminLogout().then(() => window.location.assign("/admin/login"))}
-              >
-                Cerrar sesión
-              </button>
-            </nav>
-          </header>
+          <p className={styles.brand}>Triumph Admin</p>
+          <nav className={styles.nav} aria-label="Administración">
+            <Link href="/admin" aria-current={pathname === "/admin" ? "page" : undefined}>
+              Dashboard
+            </Link>
+            <Link href="/admin/form" aria-current={pathname === "/admin/form" ? "page" : undefined}>
+              Formulario
+            </Link>
+            <Link href="/admin/leads" aria-current={pathname.startsWith("/admin/leads") ? "page" : undefined}>
+              Solicitudes
+            </Link>
+            <button
+              type="button"
+              className={`${styles.button} ${styles.buttonSecondary}`}
+              onClick={() => void adminLogout().then(() => window.location.assign("/admin/login"))}
+            >
+              Cerrar sesión
+            </button>
+          </nav>
+        </header>
         <AdminAuthGate>{children}</AdminAuthGate>
       </div>
     </div>
