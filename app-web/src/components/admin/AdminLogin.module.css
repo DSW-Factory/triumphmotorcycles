@@ -1,24 +1,19 @@
 .page {
   --form-rojo: #e4122f;
-  --login-form-max: 27.5rem; /* 440px — mock acceso administrativo */
-  --login-gauge-size: min(780px, 100vw);
   --login-shift-y: 3.25rem;
-  --font-display: var(--font-sans);
-  --font-texto: var(--font-sans);
-  position: relative;
-  isolation: isolate;
+  --login-gauge-size: min(780px, 100vw);
+  --login-desktop-min: 64.0625rem; /* >1024px: tablet y mobile sin tacómetro */
+  --login-desktop-min-height: 42rem; /* ocultar si falta altura (p. ej. 1366×768 ajustado) */
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
   min-width: 0;
-  background: #0d0d0f;
+  background: #000000;
 }
 
 .dinScope,
-.dinScope input,
-.dinScope button,
-.dinScope a {
+.dinScope :where(h1, p, label, input, button, a, span, div) {
   font-family: var(--font-sans);
 }
 
@@ -26,146 +21,101 @@
   position: relative;
   z-index: 1;
   flex: 1 1 auto;
+  min-height: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  background: #000000;
 }
 
-/* Mock: main centrado; solo navbar del sitio arriba (sin footer) */
 .section {
   position: relative;
-  overflow: hidden;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  padding: 32px 16px;
+  padding: clamp(28px, 6vw, 56px) var(--gutter);
+  background: #000000;
 }
 
+/* Tacómetro oculto por defecto (tablet / mobile / intermedios) */
 .gaugeWrap {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + var(--login-shift-y));
-  width: var(--login-gauge-size);
-  height: var(--login-gauge-size);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.gaugeWrap svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.gaugeWrap :global(.aguja) {
-  transform: rotate(-108deg);
-  animation: arranque 2.2s ease-in-out both, ralenti 0.5s 2.2s ease-in-out infinite alternate;
-  transform-origin: center;
-}
-
-@keyframes arranque {
-  0% {
-    transform: rotate(-135deg);
-  }
-  45% {
-    transform: rotate(135deg);
-  }
-  100% {
-    transform: rotate(-108deg);
-  }
-}
-
-@keyframes ralenti {
-  from {
-    transform: rotate(-108deg);
-  }
-  to {
-    transform: rotate(-105deg);
-  }
-}
-
-@keyframes linea {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+  display: none;
 }
 
 .centerWrap {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: var(--login-form-max);
+  max-width: 26rem;
   min-width: 0;
-  transform: translateY(var(--login-shift-y));
+  margin: 0 auto;
 }
 
 .panel {
   position: relative;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  padding: 32px 40px;
   background: var(--color-white);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  padding: clamp(28px, 5vw, 40px) clamp(22px, 4vw, 36px);
 }
 
 .intro {
-  margin: 0;
-  text-align: left;
+  text-align: center;
+  margin-bottom: clamp(20px, 4vw, 28px);
 }
 
-.titleAccent {
-  display: block;
-  width: 64px;
-  height: 4px;
-  margin: 0;
-  background: var(--form-rojo);
-  transform-origin: left center;
-  animation: linea 0.6s ease-out both;
-}
-
-.loginTitle {
+.title {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 36px;
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: normal;
-  text-transform: none;
+  font-size: clamp(22px, 4.5vw, 30px);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-black);
 }
 
+.description {
+  margin: 12px 0 0;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: var(--font-weight-regular);
+  line-height: 1.45;
+  color: #4a4a4a;
+}
+
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 0;
+  grid-template-columns: 1fr;
+  gap: 14px;
 }
 
 .field {
-  gap: 8px;
+  gap: 6px;
 }
 
 .label {
   font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
+  font-size: 17px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .control {
-  padding: 16px;
-  font-size: 16px;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: var(--font-weight-regular);
+}
+
+.control::placeholder {
+  font-family: var(--font-sans);
+  color: #6b6b6b;
+}
+
+.alert,
+.alert p {
+  font-family: var(--font-sans);
 }
 
 .passwordField {
@@ -192,6 +142,7 @@
   background: transparent;
   color: #4a4a4a;
   cursor: pointer;
+  font-family: var(--font-sans);
 }
 
 .passwordToggle:hover {
@@ -204,21 +155,15 @@
 }
 
 .actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin: 0;
+  display: grid;
+  gap: 10px;
 }
 
 .submit {
-  width: 100%;
-  padding: 18px;
-  border: 0;
+  min-height: 40px;
+  padding: 7px 18px;
   font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
+  font-weight: var(--font-weight-medium);
   transition:
     background-color 200ms ease,
     color 200ms ease;
@@ -245,14 +190,21 @@
 }
 
 .backLink {
-  display: block;
-  padding: 12px;
-  text-align: center;
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
   color: var(--color-black);
   font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 400;
+  font-size: 15px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
   text-decoration: none;
+  text-transform: uppercase;
   transition: color 200ms ease;
 }
 
@@ -265,28 +217,77 @@
   outline-offset: 3px;
 }
 
-@media (max-width: 760px) {
+/* Desktop: tacómetro d056e2e (solo con ancho y alto suficientes) */
+@media (min-width: 64.0625rem) and (min-height: 42rem) {
+  .page {
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
   .section {
-    justify-content: flex-start;
-    padding-top: clamp(16px, 4vw, 32px);
+    overflow: hidden;
+    padding: clamp(12px, 2vh, 28px) var(--gutter);
   }
 
-  .panel {
-    padding: 28px 24px;
+  .gaugeWrap {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: calc(50% + var(--login-shift-y));
+    width: var(--login-gauge-size);
+    height: var(--login-gauge-size);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 0;
   }
 
-  .loginTitle {
-    font-size: clamp(28px, 7vw, 36px);
+  .gaugeWrap svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .gaugeWrap :global(.aguja) {
+    transform: rotate(-108deg);
+    animation: arranque 2.2s ease-in-out both, ralenti 0.5s 2.2s ease-in-out infinite alternate;
+    transform-origin: center;
+  }
+
+  .centerWrap {
+    transform: translateY(var(--login-shift-y));
+  }
+}
+
+@keyframes arranque {
+  0% {
+    transform: rotate(-135deg);
+  }
+  45% {
+    transform: rotate(135deg);
+  }
+  100% {
+    transform: rotate(-108deg);
+  }
+}
+
+@keyframes ralenti {
+  from {
+    transform: rotate(-108deg);
+  }
+  to {
+    transform: rotate(-105deg);
+  }
+}
+
+@media (max-width: 64.0625rem) {
+  .section {
+    justify-content: center;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gaugeWrap :global(.aguja),
-  .titleAccent {
-    animation: none;
-  }
-
   .gaugeWrap :global(.aguja) {
+    animation: none;
     transform: rotate(-108deg);
   }
 

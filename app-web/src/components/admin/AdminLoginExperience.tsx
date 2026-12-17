@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { adminFetch } from "@/lib/api/admin-client";
 import formStyles from "@/components/LeadForm.module.css";
 import { AdminLoginGauge } from "./AdminLoginGauge";
-import { IconEye, IconEyeOff } from "./AdminLoginIcons";
+import { IconArrowLeft, IconEye, IconEyeOff } from "./AdminLoginIcons";
 import loginStyles from "./AdminLogin.module.css";
 
 export function AdminLoginExperience() {
@@ -49,10 +49,12 @@ export function AdminLoginExperience() {
           <div className={loginStyles.centerWrap}>
             <div className={loginStyles.panel}>
               <header className={loginStyles.intro}>
-                <span className={loginStyles.titleAccent} aria-hidden="true" />
-                <h1 id="admin-login-title" className={loginStyles.loginTitle}>
-                  Acceso administrativo
+                <h1 id="admin-login-title" className={loginStyles.title}>
+                  ACCESO ADMINISTRATIVO
                 </h1>
+                <p className={loginStyles.description}>
+                  Ingresá tus credenciales para acceder al panel.
+                </p>
               </header>
 
               <form
@@ -64,7 +66,7 @@ export function AdminLoginExperience() {
                 {error ? (
                   <div
                     id={errorId}
-                    className={`${formStyles.submitError} ${formStyles.fullWidth}`}
+                    className={`${formStyles.submitError} ${formStyles.fullWidth} ${loginStyles.alert}`}
                     role="alert"
                     tabIndex={-1}
                   >
@@ -138,10 +140,11 @@ export function AdminLoginExperience() {
                     className={`${formStyles.submit} ${loginStyles.submit}`}
                     aria-disabled={loading ? true : undefined}
                   >
-                    {loading ? "Iniciando sesión…" : "Iniciar sesión"}
+                    {loading ? "INICIANDO SESIÓN…" : "INICIAR SESIÓN"}
                   </button>
                   <Link href="/" className={loginStyles.backLink}>
-                    Volver al sitio
+                    <IconArrowLeft />
+                    VOLVER AL SITIO
                   </Link>
                 </div>
                 <p className="visually-hidden" role="status" aria-live="polite">
