@@ -6,6 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { UpdateDraftDto } from "./dto/update-draft.dto";
 import { UpsertDraftFieldDto } from "./dto/upsert-draft-field.dto";
 import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
+import { ensureDraftInitialized } from "./form-draft.bootstrap";
 
 @Injectable()
 export class FormService {
@@ -15,22 +16,16 @@ export class FormService {
   ) {}
 
   async getDraft() {
-    const draft = await this.prisma.formDraft.findUnique({
-      where: { id: "singleton" },
-      include: {
-        fields: {
-          orderBy: { position: "asc" },
-          include: { options: { orderBy: { position: "asc" } } },
-        },
-      },
-    });
-    if (!draft) {
-      throw new ApiError(404, "DRAFT_NOT_FOUND", "No existe borrador del formulario.");
-    }
-    return { ok: true, draft };
+    const { draft, source } = await ensureDraftInitialized(this.prisma);
+    return {
+      ok: true,
+      draft,
+      ...(source !== "existing" ? { bootstrap: { source } } : {}),
+    };
   }
 
   async updateDraft(dto: UpdateDraftDto, userId: string) {
+    await ensureDraftInitialized(this.prisma);
     const draft = await this.prisma.formDraft.update({
       where: { id: "singleton" },
       data: {
@@ -55,6 +50,7 @@ export class FormService {
   }
 
   async upsertField(dto: UpsertDraftFieldDto, userId: string) {
+    await ensureDraftInitialized(this.prisma);
     const field = await this.prisma.$transaction(async (tx) => {
       const saved = await tx.formDraftField.upsert({
         where: { draftId_key: { draftId: "singleton", key: dto.key } },
@@ -130,6 +126,7 @@ export class FormService {
   }
 
   async reorderFields(dto: ReorderFieldsDto, userId: string) {
+    await ensureDraftInitialized(this.prisma);
     await this.prisma.$transaction(
       dto.orderedFieldIds.map((id, index) =>
         this.prisma.formDraftField.update({
@@ -149,8 +146,9 @@ export class FormService {
   }
 
   async publish(userId: string) {
+    const { draft: ensured } = await ensureDraftInitialized(this.prisma);
     const draft = await this.prisma.formDraft.findUnique({
-      where: { id: "singleton" },
+      where: { id: ensured.id },
       include: {
         fields: {
           where: { enabled: true },
