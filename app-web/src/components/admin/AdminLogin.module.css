@@ -29,6 +29,8 @@
 }
 
 .section {
+  position: relative;
+  overflow: visible;
   flex: 1 1 auto;
   display: flex;
   align-items: center;
@@ -37,27 +39,22 @@
 }
 
 .centerWrap {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 26rem;
   min-width: 0;
   margin: 0 auto;
 }
 
-.formStage {
-  position: relative;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
 .gaugeWrap {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 100%;
-  max-width: 26rem;
+  width: min(26rem, calc(100% - 2 * var(--gutter)));
   aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+  height: auto;
+  transform: translate(-50%, -68%);
   pointer-events: none;
   z-index: 0;
 }

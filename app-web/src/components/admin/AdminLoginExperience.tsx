@@ -46,10 +46,9 @@ export function AdminLoginExperience() {
       <SiteHeader overlay />
       <main className={loginStyles.main}>
         <section className={loginStyles.section} aria-labelledby="admin-login-title">
+          <AdminLoginGauge />
           <div className={loginStyles.centerWrap}>
-            <div className={loginStyles.formStage}>
-              <AdminLoginGauge />
-              <div className={loginStyles.panel}>
+            <div className={loginStyles.panel}>
               <header className={`${formStyles.intro} ${loginStyles.intro}`}>
                 <span className={loginStyles.titleAccent} aria-hidden="true" />
                 <h1 id="admin-login-title" className={`${formStyles.title} ${loginStyles.loginTitle}`}>
@@ -154,7 +153,6 @@ export function AdminLoginExperience() {
                   {loading ? "Iniciando sesión…" : ""}
                 </p>
               </form>
-              </div>
             </div>
           </div>
         </section>
