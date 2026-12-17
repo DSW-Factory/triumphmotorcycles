@@ -1,17 +1,20 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { withBasePath } from "@/config/site";
 import { adminFetch } from "@/lib/api/admin-client";
 import formStyles from "@/components/LeadForm.module.css";
 import { IconArrowLeft, IconEye, IconEyeOff } from "./AdminLoginIcons";
 import loginStyles from "./AdminLogin.module.css";
 
 const LOGIN_BG = "/images/admin-login-bg.jpg";
+/** Dimensiones del archivo en repo (no upscalar por encima de esto en CSS). */
+const LOGIN_BG_WIDTH = 1024;
+const LOGIN_BG_HEIGHT = 682;
 
 export function AdminLoginExperience() {
   const router = useRouter();
@@ -46,15 +49,14 @@ export function AdminLoginExperience() {
   return (
     <div className={loginStyles.page}>
       <div className={loginStyles.bg} aria-hidden="true">
-        <Image
-          src={LOGIN_BG}
+        <img
+          src={withBasePath(LOGIN_BG)}
           alt=""
-          fill
-          priority
-          quality={100}
-          unoptimized
-          sizes="100vw"
+          width={LOGIN_BG_WIDTH}
+          height={LOGIN_BG_HEIGHT}
           className={loginStyles.bgImage}
+          decoding="async"
+          fetchPriority="high"
         />
         <div className={loginStyles.bgScrim} />
       </div>
@@ -70,7 +72,7 @@ export function AdminLoginExperience() {
                   <span>ACCESO</span>
                   <span>ADMINISTRATIVO</span>
                 </h1>
-                <p className={formStyles.description}>
+                <p className={`${formStyles.description} ${loginStyles.description}`}>
                   Ingresá tus credenciales para acceder al panel.
                 </p>
               </header>
