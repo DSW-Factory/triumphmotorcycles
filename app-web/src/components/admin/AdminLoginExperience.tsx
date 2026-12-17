@@ -5,16 +5,11 @@ import { FormEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { withBasePath } from "@/config/site";
 import { adminFetch } from "@/lib/api/admin-client";
 import formStyles from "@/components/LeadForm.module.css";
+import { AdminLoginGauge } from "./AdminLoginGauge";
 import { IconArrowLeft, IconEye, IconEyeOff } from "./AdminLoginIcons";
 import loginStyles from "./AdminLogin.module.css";
-
-const LOGIN_BG = "/images/motos_2560x1707.webp";
-/** Dimensiones reales del WebP en `public/images/` (actualizar si reemplazás el archivo). */
-const LOGIN_BG_WIDTH = 1024;
-const LOGIN_BG_HEIGHT = 682;
 
 export function AdminLoginExperience() {
   const router = useRouter();
@@ -48,24 +43,13 @@ export function AdminLoginExperience() {
 
   return (
     <div className={`${loginStyles.page} ${loginStyles.dinScope}`}>
-      <div className={loginStyles.bg} aria-hidden="true">
-        <img
-          src={withBasePath(LOGIN_BG)}
-          alt=""
-          width={LOGIN_BG_WIDTH}
-          height={LOGIN_BG_HEIGHT}
-          className={loginStyles.bgImage}
-          decoding="async"
-          fetchPriority="high"
-        />
-        <div className={loginStyles.bgScrim} />
-      </div>
-
       <SiteHeader overlay />
       <main className={loginStyles.main}>
         <section className={loginStyles.section} aria-labelledby="admin-login-title">
           <div className={loginStyles.centerWrap}>
-            <div className={loginStyles.panel}>
+            <div className={loginStyles.formStage}>
+              <AdminLoginGauge />
+              <div className={loginStyles.panel}>
               <header className={`${formStyles.intro} ${loginStyles.intro}`}>
                 <span className={loginStyles.titleAccent} aria-hidden="true" />
                 <h1 id="admin-login-title" className={`${formStyles.title} ${loginStyles.loginTitle}`}>
@@ -170,6 +154,7 @@ export function AdminLoginExperience() {
                   {loading ? "Iniciando sesión…" : ""}
                 </p>
               </form>
+              </div>
             </div>
           </div>
         </section>

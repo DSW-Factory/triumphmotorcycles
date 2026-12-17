@@ -9,6 +9,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   min-width: 0;
+  background: #0d0d0f;
 }
 
 .dinScope,
@@ -16,31 +17,6 @@
 .dinScope button,
 .dinScope a {
   font-family: var(--font-sans);
-}
-
-.bg {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.bgImage {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  object-fit: cover;
-  object-position: center 40%;
-}
-
-.bgScrim {
-  position: absolute;
-  inset: 0;
-  background: rgb(0 0 0 / 0.18);
 }
 
 .main {
@@ -67,8 +43,62 @@
   margin: 0 auto;
 }
 
+.formStage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.gaugeWrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  max-width: 26rem;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gaugeWrap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gaugeWrap :global(.aguja) {
+  transform: rotate(-108deg);
+  animation: arranque 2.2s ease-in-out both, ralenti 0.5s 2.2s ease-in-out infinite alternate;
+  transform-origin: center;
+}
+
+@keyframes arranque {
+  0% {
+    transform: rotate(-135deg);
+  }
+  45% {
+    transform: rotate(135deg);
+  }
+  100% {
+    transform: rotate(-108deg);
+  }
+}
+
+@keyframes ralenti {
+  from {
+    transform: rotate(-108deg);
+  }
+  to {
+    transform: rotate(-105deg);
+  }
+}
+
 .panel {
   position: relative;
+  z-index: 1;
+  width: 100%;
   background: var(--color-white);
   border: 1px solid rgb(255 255 255 / 0.12);
   padding: clamp(18px, 2.5vw, 26px) clamp(20px, 3.5vw, 28px);
@@ -89,8 +119,8 @@
 
 .loginTitle {
   font-family: var(--font-sans);
-  font-weight: var(--font-weight-medium);
-  font-size: clamp(21px, 3.4vw, 28px);
+  font-weight: var(--font-weight-bold);
+  font-size: clamp(22px, 3.8vw, 30px);
   line-height: 1.14;
   letter-spacing: 0.06em;
   word-spacing: 0.14em;
@@ -190,39 +220,30 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid #2a2a2a;
-  background: #1a1a1a;
-  color: var(--color-white);
+  min-height: auto;
+  padding: 4px 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--color-black);
   font-family: var(--font-sans);
   font-size: 15px;
   font-weight: var(--font-weight-medium);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   text-decoration: none;
-  text-transform: uppercase;
-  transition:
-    background-color 200ms ease,
-    color 200ms ease,
-    border-color 200ms ease;
+  text-transform: none;
+  transition: color 200ms ease;
 }
 
 .backLink:hover {
-  background: #2e2e2e;
-  border-color: #3a3a3a;
-  color: var(--color-white);
+  color: var(--form-rojo);
 }
 
 .backLink:focus-visible {
-  outline: 3px solid var(--form-rojo);
+  outline: 2px solid var(--form-rojo);
   outline-offset: 3px;
 }
 
 @media (max-width: 760px) {
-  .bgImage {
-    object-position: center 38%;
-  }
-
   .section {
     align-items: flex-start;
     padding-top: clamp(12px, 3vw, 20px);
@@ -231,6 +252,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gaugeWrap :global(.aguja) {
+    animation: none;
+    transform: rotate(-108deg);
+  }
+
   .submit,
   .backLink {
     transition: none;
