@@ -78,10 +78,10 @@
   }
 }
 
-/* Escritorio / tablet ancha: tacómetro (ref. d056e2e) sin mover el formulario */
+/* Escritorio: tacómetro arriba, formulario abajo — el arco 4–6 queda fuera de la tarjeta */
 @media (min-width: 56.01rem) and (min-height: 42rem) {
   .page {
-    --login-gauge-shift-y: 1.25rem;
+    --login-gauge-size: min(860px, 98vw);
     max-height: 100dvh;
     overflow: hidden;
     background: #0d0d0f;
@@ -93,7 +93,7 @@
   }
 
   .centerWrap {
-    transform: translateY(-0.5rem);
+    transform: translateY(4.75rem);
   }
 
   .panel {
@@ -130,7 +130,7 @@
     display: block;
     position: absolute;
     left: 50%;
-    top: calc(50% + var(--login-gauge-shift-y));
+    top: 34%;
     width: var(--login-gauge-size);
     height: var(--login-gauge-size);
     transform: translate(-50%, -50%);
