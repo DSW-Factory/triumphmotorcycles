@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { FormEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { adminFetch } from "@/lib/api/admin-client";
 import formStyles from "@/components/LeadForm.module.css";
@@ -153,7 +152,6 @@ export function AdminLoginExperience() {
           </div>
         </section>
       </main>
-      <SiteFooter overlay />
     </div>
   );
 }

@@ -1,8 +1,7 @@
 .page {
   --form-rojo: #e4122f;
-  --login-form-max: 25rem; /* ~400px — un poco más angosto que el mock */
-  --login-gauge-size: min(720px, 92vw);
-  --login-gauge-offset-y: -44%;
+  --login-form-max: 27.5rem; /* 440px — mock acceso administrativo */
+  --login-gauge-size: min(780px, 100vw);
   --font-display: var(--font-sans);
   --font-texto: var(--font-sans);
   position: relative;
@@ -31,11 +30,12 @@
   flex-direction: column;
 }
 
-/* Mock: main centrado, tachómetro absoluto al 50% del viewport útil */
+/* Mock: main centrado; solo navbar del sitio arriba (sin footer) */
 .section {
   position: relative;
-  overflow: visible;
+  overflow: hidden;
   flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -50,7 +50,7 @@
   top: 50%;
   width: var(--login-gauge-size);
   height: var(--login-gauge-size);
-  transform: translate(-50%, var(--login-gauge-offset-y));
+  transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 0;
 }
@@ -112,7 +112,7 @@
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  padding: 28px 32px;
+  padding: 32px 40px;
   background: var(--color-white);
 }
 
