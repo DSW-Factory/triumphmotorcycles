@@ -25,6 +25,7 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     process.env.NODE_ENV = "test";
     process.env.CORS_ORIGINS = "http://localhost:3000";
     process.env.PORT = "0";
+    process.env.ADMIN_BOOTSTRAP_EMAIL = ADMIN_EMAIL;
 
     const apiRoot = resolve(__dirname, "../..");
     execSync("npx prisma migrate deploy", {
@@ -369,5 +370,252 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     const stillOld = again!.answers.find((a) => a.fieldKey === "firstName")?.fieldLabelSnapshot;
     expect(stillOld).toBe(oldLabel);
     expect(stillOld).not.toBe("Nombre actualizado snapshot");
+  });
+
+  it("admin users: CRUD, login y políticas de seguridad", async () => {
+    await request(app.getHttpServer()).get("/api/admin/users").expect(401);
+    await login();
+
+    const list = await authed().get("/api/admin/users").query({ page: 1, pageSize: 20 }).expect(200);
+    const listBody = list.body as { items: { email: string }[]; total: number };
+    expect(listBody.total).toBeGreaterThanOrEqual(1);
+
+    const newEmail = `extra-admin-${Date.now()}@triumph.test`;
+    const create = await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Admin Secundario",
+        email: newEmail,
+        password: "secure-pass-32chars-long!!",
+        role: "ADMIN",
+        active: true,
+      })
+      .expect(200);
+    const createdId = (create.body as { user: { id: string } }).user.id;
+
+    await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Duplicado",
+        email: newEmail,
+        password: "secure-pass-32chars-long!!",
+      })
+      .expect(409);
+
+    const loginNew = await request(app.getHttpServer())
+      .post("/api/admin/auth/login")
+      .send({ email: newEmail, password: "secure-pass-32chars-long!!" })
+      .expect(200);
+    expect(loginNew.body).toMatchObject({ ok: true, user: { email: newEmail } });
+
+    const renamed = "Nombre Editado Integración";
+    await authed()
+      .put(`/api/admin/users/${createdId}`)
+      .send({ name: renamed, email: newEmail, role: "ADMIN", active: true })
+      .expect(200);
+
+    const loginAfterRename = await request(app.getHttpServer())
+      .post("/api/admin/auth/login")
+      .send({ email: newEmail, password: "secure-pass-32chars-long!!" })
+      .expect(200);
+    expect(loginAfterRename.body).toMatchObject({ ok: true });
+
+    const principal = await prisma.adminUser.findUnique({ where: { email: ADMIN_EMAIL } });
+    expect(principal).toBeTruthy();
+
+    await authed().delete(`/api/admin/users/${principal!.id}`).expect(403);
+
+    const me = await authed().get("/api/admin/auth/me").expect(200);
+    const myId = (me.body as { user: { id: string } }).user.id;
+    await authed().delete(`/api/admin/users/${myId}`).expect(409);
+
+    await authed().delete(`/api/admin/users/${createdId}`).expect(200);
+    const row = await prisma.adminUser.findUnique({ where: { id: createdId } });
+    expect(row?.active).toBe(false);
+
+    await request(app.getHttpServer())
+      .post("/api/admin/auth/login")
+      .send({ email: newEmail, password: "secure-pass-32chars-long!!" })
+      .expect(401);
+  });
+
+  it("admin users: desactivar invalida sesiones existentes", async () => {
+    await login();
+    const sessionEmail = `session-kill-${Date.now()}@triumph.test`;
+    const create = await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Sesión Kill",
+        email: sessionEmail,
+        password: "secure-pass-32chars-long!!",
+        role: "ADMIN",
+        active: true,
+      })
+      .expect(200);
+    const userId = (create.body as { user: { id: string } }).user.id;
+
+    const victimLogin = await request(app.getHttpServer())
+      .post("/api/admin/auth/login")
+      .send({ email: sessionEmail, password: "secure-pass-32chars-long!!" })
+      .expect(200);
+    const victimCookies = mergeCookies({}, victimLogin);
+    const victimCsrf =
+      (victimLogin.body as { csrfToken?: string }).csrfToken ?? victimCookies.triumph_csrf ?? "";
+
+    await request(app.getHttpServer())
+      .get("/api/admin/auth/me")
+      .set("Cookie", cookieHeader(victimCookies))
+      .expect(200);
+
+    await authed().delete(`/api/admin/users/${userId}`).expect(200);
+
+    await request(app.getHttpServer())
+      .get("/api/admin/auth/me")
+      .set("Cookie", cookieHeader(victimCookies))
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .get("/api/admin/users")
+      .set("Cookie", cookieHeader(victimCookies))
+      .set("x-csrf-token", victimCsrf)
+      .expect(401);
+
+    expect(await prisma.adminSession.count({ where: { userId } })).toBe(0);
+  });
+
+  it("admin users: no puede quedar sin administradores activos (desactivaciones concurrentes)", async () => {
+    await login();
+
+    const emailA = `conc-a-${Date.now()}@triumph.test`;
+    const emailB = `conc-b-${Date.now()}@triumph.test`;
+    const resA = await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Conc A",
+        email: emailA,
+        password: "secure-pass-32chars-long!!",
+        active: true,
+      })
+      .expect(200);
+    const resB = await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Conc B",
+        email: emailB,
+        password: "secure-pass-32chars-long!!",
+        active: true,
+      })
+      .expect(200);
+    const idA = (resA.body as { user: { id: string } }).user.id;
+    const idB = (resB.body as { user: { id: string } }).user.id;
+
+    const results = await Promise.all([
+      authed().delete(`/api/admin/users/${idA}`),
+      authed().delete(`/api/admin/users/${idB}`),
+    ]);
+    for (const res of results) {
+      expect(res.status).toBe(200);
+    }
+
+    const activeAdmins = await prisma.adminUser.count({ where: { active: true, role: "ADMIN" } });
+    expect(activeAdmins).toBeGreaterThanOrEqual(1);
+  });
+
+  it("admin users: rechaza dejar cero administradores activos", async () => {
+    await login();
+    const soloEmail = `solo-active-${Date.now()}@triumph.test`;
+    const create = await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Único activo",
+        email: soloEmail,
+        password: "secure-pass-32chars-long!!",
+        active: true,
+      })
+      .expect(200);
+    const soloId = (create.body as { user: { id: string } }).user.id;
+
+    await prisma.adminUser.update({
+      where: { email: ADMIN_EMAIL },
+      data: { active: false },
+    });
+
+    const deny = await authed().delete(`/api/admin/users/${soloId}`).expect(409);
+    expect(deny.body).toMatchObject({ code: "LAST_ADMIN" });
+
+    await prisma.adminUser.update({
+      where: { email: ADMIN_EMAIL },
+      data: { active: true },
+    });
+    await authed().delete(`/api/admin/users/${soloId}`).expect(200);
+  });
+
+  it("admin users: desactivaciones concurrentes con dos admins activos dejan uno", async () => {
+    await login();
+    const emailA = `race-a-${Date.now()}@triumph.test`;
+    const emailB = `race-b-${Date.now()}@triumph.test`;
+    const resA = await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Race A",
+        email: emailA,
+        password: "secure-pass-32chars-long!!",
+        active: true,
+      })
+      .expect(200);
+    const resB = await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Race B",
+        email: emailB,
+        password: "secure-pass-32chars-long!!",
+        active: true,
+      })
+      .expect(200);
+    const idA = (resA.body as { user: { id: string } }).user.id;
+    const idB = (resB.body as { user: { id: string } }).user.id;
+
+    await prisma.adminUser.update({
+      where: { email: ADMIN_EMAIL },
+      data: { active: false },
+    });
+
+    const [r1, r2] = await Promise.all([
+      authed().delete(`/api/admin/users/${idA}`),
+      authed().delete(`/api/admin/users/${idB}`),
+    ]);
+    const statuses = [r1.status, r2.status].sort();
+    expect(statuses).toEqual([200, 409]);
+    expect(await prisma.adminUser.count({ where: { active: true, role: "ADMIN" } })).toBe(1);
+
+    await prisma.adminUser.update({
+      where: { email: ADMIN_EMAIL },
+      data: { active: true },
+    });
+    for (const id of [idA, idB]) {
+      const row = await prisma.adminUser.findUnique({ where: { id } });
+      if (row?.active) {
+        await authed().delete(`/api/admin/users/${id}`).expect(200);
+      }
+    }
+  });
+
+  it("admin users: normaliza email a minúsculas al crear", async () => {
+    await login();
+    const mixed = `MiXeD-${Date.now()}@Triumph.Test`;
+    const create = await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Mixed Case",
+        email: `  ${mixed}  `,
+        password: "secure-pass-32chars-long!!",
+        active: true,
+      })
+      .expect(200);
+    const id = (create.body as { user: { id: string } }).user.id;
+    const row = await prisma.adminUser.findUnique({ where: { id } });
+    expect(row?.email).toBe(mixed.trim().toLowerCase());
+
+    await authed().delete(`/api/admin/users/${id}`).expect(200);
   });
 });
