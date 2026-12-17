@@ -6,6 +6,7 @@
 }
 
 .inner {
+  position: relative;
   max-width: calc(1120px + 2 * clamp(20px, 4vw, 40px));
   margin: 0 auto;
   padding: 20px clamp(20px, 4vw, 40px) 22px;
@@ -71,4 +72,37 @@
   margin: 0;
   font-size: 14px;
   color: inherit;
+}
+
+.adminDot {
+  position: absolute;
+  right: clamp(12px, 3vw, 32px);
+  bottom: 2px;
+  width: 28px;
+  height: 28px;
+  display: block;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+
+.adminDot::before {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.18);
+  transition: background-color 0.15s ease;
+}
+
+.adminDot:hover::before {
+  background: rgb(255 255 255 / 0.38);
+}
+
+.adminDot:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 3px;
 }
