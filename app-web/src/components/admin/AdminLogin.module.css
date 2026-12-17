@@ -247,35 +247,8 @@
     height: 100%;
   }
 
-  .gaugeWrap :global(.aguja) {
-    transform: rotate(-108deg);
-    animation: arranque 2.2s ease-in-out both, ralenti 0.5s 2.2s ease-in-out infinite alternate;
-    transform-origin: center;
-  }
-
   .centerWrap {
     transform: translateY(var(--login-shift-y));
-  }
-}
-
-@keyframes arranque {
-  0% {
-    transform: rotate(-135deg);
-  }
-  45% {
-    transform: rotate(135deg);
-  }
-  100% {
-    transform: rotate(-108deg);
-  }
-}
-
-@keyframes ralenti {
-  from {
-    transform: rotate(-108deg);
-  }
-  to {
-    transform: rotate(-105deg);
   }
 }
 
@@ -286,11 +259,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gaugeWrap :global(.aguja) {
-    animation: none;
-    transform: rotate(-108deg);
-  }
-
   .submit,
   .backLink {
     transition: none;
