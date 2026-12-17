@@ -55,7 +55,12 @@ export default function AdminLeadsPage() {
 
   return (
     <section aria-labelledby="admin-leads-title">
-      <h1 id="admin-leads-title">Solicitudes</h1>
+      <header className={styles.pageHeader}>
+        <h1 id="admin-leads-title" className={styles.pageTitle}>
+          Solicitudes
+        </h1>
+        <p className={styles.pageSubtitle}>Consultá, filtrá y abrí cada envío del formulario público.</p>
+      </header>
 
       <div className={styles.filters}>
         <input className={styles.input} placeholder="Nombre" value={filters.firstName} onChange={(e) => setFilters({ ...filters, firstName: e.target.value })} />
@@ -70,42 +75,59 @@ export default function AdminLeadsPage() {
 
       {error ? <p className={styles.error}>{error}</p> : null}
 
-      <p className={styles.label}>{total} resultados</p>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Fecha</th>
-            <th>Contacto</th>
-            <th>Email</th>
-            <th>Teléfono</th>
-            <th>Versión</th>
-            <th>Estado</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td>{item.submissionNumber}</td>
-              <td>{new Date(item.submittedAt).toLocaleString("es-AR")}</td>
-              <td>
-                {item.preview.firstName} {item.preview.lastName}
-              </td>
-              <td>{item.preview.email}</td>
-              <td>{item.preview.phone}</td>
-              <td>v{item.publicationVersion}</td>
-              <td>{item.status}</td>
-              <td>
-                <Link href={`/admin/leads/${item.id}`}>Ver</Link>
-              </td>
+      <p className={`${styles.label} ${styles.metaLine}`}>{total} resultados</p>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Fecha</th>
+              <th>Contacto</th>
+              <th>Email</th>
+              <th>Teléfono</th>
+              <th>Versión</th>
+              <th>Estado</th>
+              <th>Acción</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={8} className={styles.emptyState}>
+                  No hay solicitudes que coincidan con los filtros.
+                </td>
+              </tr>
+            ) : (
+              items.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.submissionNumber}</td>
+                  <td>{new Date(item.submittedAt).toLocaleString("es-AR")}</td>
+                  <td>
+                    {item.preview.firstName} {item.preview.lastName}
+                  </td>
+                  <td>{item.preview.email}</td>
+                  <td>{item.preview.phone}</td>
+                  <td>v{item.publicationVersion}</td>
+                  <td>{item.status}</td>
+                  <td>
+                    <Link className={styles.rowAction} href={`/admin/leads/${item.id}`}>
+                      Ver
+                    </Link>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
-      <div className={styles.actionsRow}>
-        <button type="button" className={`${styles.button} ${styles.buttonSecondary}`} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+      <div className={styles.pagination}>
+        <button
+          type="button"
+          className={`${styles.button} ${styles.buttonSecondary}`}
+          disabled={page <= 1}
+          onClick={() => setPage((p) => p - 1)}
+        >
           Anterior
         </button>
         <span className={styles.label}>Página {page}</span>
