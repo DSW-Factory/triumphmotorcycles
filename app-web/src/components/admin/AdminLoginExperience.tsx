@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useId, useState } from "react";
+import { type CSSProperties, FormEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { withBasePath } from "@/config/site";
 import { adminFetch } from "@/lib/api/admin-client";
 import formStyles from "@/components/LeadForm.module.css";
 import loginStyles from "./AdminLogin.module.css";
@@ -43,7 +44,14 @@ export function AdminLoginExperience() {
   return (
     <div className={loginStyles.page}>
       <SiteHeader />
-      <main className={loginStyles.main}>
+      <main
+        className={loginStyles.main}
+        style={
+          {
+            "--login-bg-image": `url(${withBasePath("/images/admin-login-bg.jpg")})`,
+          } as CSSProperties
+        }
+      >
         <section className={loginStyles.section} aria-labelledby="admin-login-title">
           <div className={loginStyles.centerWrap}>
             <div className={loginStyles.panel}>
