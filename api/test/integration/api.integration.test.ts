@@ -76,7 +76,10 @@ describeIntegration("API + PostgreSQL (integración)", () => {
 
   it("GET /health responde ok", async () => {
     const res = await request(app.getHttpServer()).get("/health").expect(200);
-    expect(res.body).toMatchObject({ ok: true });
+    expect(res.body).toMatchObject({
+      ok: true,
+      build: { formDraftBootstrap: true },
+    });
   });
 
   it("migraciones dejan tablas admin y leads accesibles", async () => {

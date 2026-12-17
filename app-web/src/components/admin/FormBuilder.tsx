@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { adminFetch } from "@/lib/api/admin-client";
+import { adminFetch, fetchApiHealth } from "@/lib/api/admin-client";
 import styles from "@/app/admin/admin.module.css";
 
 const FIELD_TYPES = [
@@ -102,7 +102,21 @@ export function FormBuilder() {
   }, []);
 
   useEffect(() => {
-    void loadDraft().catch((err) => setError(err instanceof Error ? err.message : "Error"));
+    void loadDraft().catch(async (err) => {
+      const message = err instanceof Error ? err.message : "Error";
+      const health = await fetchApiHealth();
+      if (health && health.build?.formDraftBootstrap !== true) {
+        setError(
+          `${message} La API en ejecución no reporta formDraftBootstrap en /health; reconstruí EasyPanel desde main.`,
+        );
+        return;
+      }
+      if (health?.build?.commit) {
+        setError(`${message} (API build commit: ${health.build.commit})`);
+        return;
+      }
+      setError(message);
+    });
   }, [loadDraft]);
 
   const fields = useMemo(

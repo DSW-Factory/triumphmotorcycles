@@ -5,14 +5,17 @@ COPY prisma ./prisma
 RUN npm ci
 
 FROM node:22-alpine AS build
+ARG GIT_COMMIT=unknown
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
 FROM node:22-alpine AS runner
+ARG GIT_COMMIT=unknown
 WORKDIR /app
 ENV NODE_ENV=production
+ENV GIT_COMMIT=$GIT_COMMIT
 RUN addgroup -S triumph && adduser -S triumph -G triumph
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules ./node_modules
