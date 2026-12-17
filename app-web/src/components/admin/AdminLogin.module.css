@@ -81,37 +81,49 @@
 /* Escritorio / tablet ancha: tacómetro (ref. d056e2e) sin mover el formulario */
 @media (min-width: 56.01rem) and (min-height: 42rem) {
   .page {
-    --login-gauge-shift-y: 2rem;
+    --login-gauge-shift-y: 1.25rem;
     max-height: 100dvh;
     overflow: hidden;
     background: #0d0d0f;
   }
 
   .section {
-    padding: clamp(6px, 1vh, 12px) var(--gutter);
+    padding: 0 var(--gutter);
     background: #0d0d0f;
   }
 
+  .centerWrap {
+    transform: translateY(-0.5rem);
+  }
+
   .panel {
-    padding-top: clamp(20px, 2.5vh, 28px);
-    padding-bottom: clamp(20px, 2.5vh, 28px);
+    padding-top: clamp(14px, 1.8vh, 20px);
+    padding-bottom: clamp(12px, 1.5vh, 18px);
   }
 
   .intro {
-    margin-bottom: 14px;
+    margin-bottom: 10px;
+  }
+
+  .titleRule {
+    margin-bottom: 10px;
   }
 
   .description {
-    margin-top: 8px;
+    margin-top: 6px;
   }
 
   .form {
-    gap: 12px;
+    gap: 10px;
+  }
+
+  .actions {
+    gap: 6px;
   }
 
   .backLink {
-    padding-top: 6px;
-    padding-bottom: 4px;
+    padding-top: 4px;
+    padding-bottom: 0;
   }
 
   .gaugeWrap {
