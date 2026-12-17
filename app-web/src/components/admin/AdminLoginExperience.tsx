@@ -47,7 +47,7 @@ export function AdminLoginExperience() {
   }
 
   return (
-    <div className={loginStyles.page}>
+    <div className={`${loginStyles.page} ${loginStyles.dinScope}`}>
       <div className={loginStyles.bg} aria-hidden="true">
         <img
           src={withBasePath(LOGIN_BG)}
@@ -67,7 +67,7 @@ export function AdminLoginExperience() {
           <div className={loginStyles.centerWrap}>
             <div className={loginStyles.panel}>
               <header className={`${formStyles.intro} ${loginStyles.intro}`}>
-                <span className={formStyles.titleAccent} aria-hidden="true" />
+                <span className={loginStyles.titleAccent} aria-hidden="true" />
                 <h1 id="admin-login-title" className={`${formStyles.title} ${loginStyles.loginTitle}`}>
                   ACCESO ADMINISTRATIVO
                 </h1>
