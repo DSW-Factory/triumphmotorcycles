@@ -46,8 +46,8 @@ export function AdminLoginExperience() {
       <SiteHeader overlay />
       <main className={loginStyles.main}>
         <section className={loginStyles.section} aria-labelledby="admin-login-title">
-          <AdminLoginGauge />
           <div className={loginStyles.centerWrap}>
+            <AdminLoginGauge />
             <div className={loginStyles.panel}>
               <header className={`${formStyles.intro} ${loginStyles.intro}`}>
                 <span className={loginStyles.titleAccent} aria-hidden="true" />
