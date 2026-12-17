@@ -10,11 +10,14 @@ export function AdminChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isLogin = pathname === "/admin/login";
 
+  if (isLogin) {
+    return <AdminAuthGate>{children}</AdminAuthGate>;
+  }
+
   return (
     <div className={styles.shell}>
       <div className={styles.inner}>
-        {!isLogin ? (
-          <header className={styles.header}>
+        <header className={styles.header}>
             <p className={styles.brand}>Triumph Admin</p>
             <nav className={styles.nav} aria-label="Administración">
               <Link href="/admin" aria-current={pathname === "/admin" ? "page" : undefined}>
@@ -35,7 +38,6 @@ export function AdminChrome({ children }: { children: React.ReactNode }) {
               </button>
             </nav>
           </header>
-        ) : null}
         <AdminAuthGate>{children}</AdminAuthGate>
       </div>
     </div>
