@@ -1,4 +1,5 @@
 import { getServerApiBaseUrl } from "@/config/api";
+import { PUBLIC_FORM_CACHE_TAG } from "@/lib/form/public-form-cache";
 import type { PublicFormConfig } from "./types";
 
 type ApiResponse = {
@@ -14,7 +15,8 @@ export async function fetchPublishedForm(): Promise<PublicFormConfig | null> {
 
   try {
     const response = await fetch(`${base}/api/public/form`, {
-      next: { revalidate: 60 },
+      cache: "force-cache",
+      next: { tags: [PUBLIC_FORM_CACHE_TAG] },
     });
     if (!response.ok) {
       return null;

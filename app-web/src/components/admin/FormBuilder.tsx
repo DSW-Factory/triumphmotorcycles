@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { revalidatePublishedFormCache } from "@/app/actions/revalidate-published-form";
 import { adminFetch, fetchApiHealth } from "@/lib/api/admin-client";
 import { AdminAlertDialog, type AdminAlertDialogProps } from "@/components/admin/AdminAlertDialog";
 import styles from "@/app/admin/admin.module.css";
@@ -338,6 +339,7 @@ export function FormBuilder() {
         setBusy(true);
         try {
           await adminFetch("/api/admin/form/publish", { method: "POST" });
+          await revalidatePublishedFormCache();
           setAlert(null);
           showSuccess("Versión publicada", "La nueva versión del formulario está disponible en el sitio.");
         } catch (err) {
