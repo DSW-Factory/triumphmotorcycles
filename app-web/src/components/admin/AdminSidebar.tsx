@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { adminLogout } from "@/lib/api/admin-client";
-import { IconClose, IconDashboard, IconForm, IconLeads, IconLogout } from "./AdminNavIcons";
+import { IconClose, IconDashboard, IconForm, IconLeads, IconLogout, IconUsers } from "./AdminNavIcons";
 import { useAdminSession } from "./AdminSessionContext";
 import styles from "./AdminSidebar.module.css";
 const NAV = [
@@ -16,6 +16,12 @@ const NAV = [
     label: "Solicitudes",
     icon: IconLeads,
     match: (p: string) => p === "/admin/leads" || p.startsWith("/admin/leads/"),
+  },
+  {
+    href: "/admin/users",
+    label: "Usuarios",
+    icon: IconUsers,
+    match: (p: string) => p === "/admin/users",
   },
 ] as const;
 

@@ -25,6 +25,7 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     process.env.NODE_ENV = "test";
     process.env.CORS_ORIGINS = "http://localhost:3000";
     process.env.PORT = "0";
+    process.env.ADMIN_BOOTSTRAP_EMAIL = ADMIN_EMAIL;
 
     const apiRoot = resolve(__dirname, "../..");
     execSync("npx prisma migrate deploy", {
@@ -369,5 +370,72 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     const stillOld = again!.answers.find((a) => a.fieldKey === "firstName")?.fieldLabelSnapshot;
     expect(stillOld).toBe(oldLabel);
     expect(stillOld).not.toBe("Nombre actualizado snapshot");
+  });
+
+  it("admin users: CRUD, login y políticas de seguridad", async () => {
+    await request(app.getHttpServer()).get("/api/admin/users").expect(401);
+    await login();
+
+    const list = await authed().get("/api/admin/users").query({ page: 1, pageSize: 20 }).expect(200);
+    const listBody = list.body as { items: { email: string }[]; total: number };
+    expect(listBody.total).toBeGreaterThanOrEqual(1);
+
+    const newEmail = `extra-admin-${Date.now()}@triumph.test`;
+    const create = await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Admin Secundario",
+        email: newEmail,
+        password: "secure-pass-32chars-long!!",
+        role: "ADMIN",
+        active: true,
+      })
+      .expect(200);
+    const createdId = (create.body as { user: { id: string } }).user.id;
+
+    await authed()
+      .post("/api/admin/users")
+      .send({
+        name: "Duplicado",
+        email: newEmail,
+        password: "secure-pass-32chars-long!!",
+      })
+      .expect(409);
+
+    const loginNew = await request(app.getHttpServer())
+      .post("/api/admin/auth/login")
+      .send({ email: newEmail, password: "secure-pass-32chars-long!!" })
+      .expect(200);
+    expect(loginNew.body).toMatchObject({ ok: true, user: { email: newEmail } });
+
+    const renamed = "Nombre Editado Integración";
+    await authed()
+      .put(`/api/admin/users/${createdId}`)
+      .send({ name: renamed, email: newEmail, role: "ADMIN", active: true })
+      .expect(200);
+
+    const loginAfterRename = await request(app.getHttpServer())
+      .post("/api/admin/auth/login")
+      .send({ email: newEmail, password: "secure-pass-32chars-long!!" })
+      .expect(200);
+    expect(loginAfterRename.body).toMatchObject({ ok: true });
+
+    const principal = await prisma.adminUser.findUnique({ where: { email: ADMIN_EMAIL } });
+    expect(principal).toBeTruthy();
+
+    await authed().delete(`/api/admin/users/${principal!.id}`).expect(403);
+
+    const me = await authed().get("/api/admin/auth/me").expect(200);
+    const myId = (me.body as { user: { id: string } }).user.id;
+    await authed().delete(`/api/admin/users/${myId}`).expect(409);
+
+    await authed().delete(`/api/admin/users/${createdId}`).expect(200);
+    const row = await prisma.adminUser.findUnique({ where: { id: createdId } });
+    expect(row?.active).toBe(false);
+
+    await request(app.getHttpServer())
+      .post("/api/admin/auth/login")
+      .send({ email: newEmail, password: "secure-pass-32chars-long!!" })
+      .expect(401);
   });
 });

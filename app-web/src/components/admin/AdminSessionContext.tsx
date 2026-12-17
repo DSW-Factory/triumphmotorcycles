@@ -6,6 +6,7 @@ export type AdminUser = {
   id: string;
   email: string;
   name: string;
+  role: "ADMIN";
 };
 
 const AdminSessionContext = createContext<AdminUser | null>(null);
