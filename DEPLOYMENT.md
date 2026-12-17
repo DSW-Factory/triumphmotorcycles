@@ -52,6 +52,7 @@ npm run bootstrap
    - `API_BASE_URL=https://<api-host>` (servidor Next, proxy `/api/leads` y fetch RSC)
    - `NEXT_PUBLIC_API_BASE_URL=https://<api-host>` (panel `/admin` en el navegador, cookies cross-site)
 3. Redeploy sin exponer credenciales de PostgreSQL en Vercel.
+4. (Opcional) Misma `REVALIDATE_FORM_SECRET` en API y Vercel + `FRONTEND_REVALIDATE_URL=https://<vercel>/api/revalidate/form` en la API: tras `POST /api/admin/form/publish` la API puede purgar la caché del fetch del formulario en Next. El panel `/admin/form` también llama a una server action al publicar; no hace falta redeploy en Vercel por cada publicación.
 
 ## 5.1 Variables de URL de la API (importante)
 

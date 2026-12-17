@@ -216,6 +216,71 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     expect(body.publication.fields.length).toBeGreaterThan(0);
   });
 
+  it("publicación refleja borrador: edición por id y eliminación en GET /api/public/form", async () => {
+    await login();
+
+    type DraftField = {
+      id: string;
+      key: string;
+      label: string;
+      type: string;
+      required: boolean;
+      enabled: boolean;
+      position: number;
+      placeholder: string | null;
+      description: string | null;
+      validationConfig: Record<string, unknown> | null;
+      options: { label: string; value: string; position: number; enabled: boolean }[];
+    };
+
+    const draftRes = await authed().get("/api/admin/form/draft").expect(200);
+    const fields = (draftRes.body as { draft: { fields: DraftField[] } }).draft.fields;
+    expect(fields.length).toBeGreaterThanOrEqual(2);
+
+    const target = fields.find((f) => f.key === "firstName") ?? fields[0];
+    const removable = fields.find((f) => f.id !== target.id)!;
+
+    const updatedLabel = `Etiqueta integración ${Date.now()}`;
+    await authed()
+      .post("/api/admin/form/fields")
+      .send({
+        id: target.id,
+        key: target.key,
+        label: updatedLabel,
+        placeholder: target.placeholder,
+        description: target.description,
+        type: target.type,
+        required: target.required,
+        enabled: target.enabled,
+        position: target.position,
+        validationConfig: target.validationConfig ?? {},
+        options: target.options,
+      })
+      .expect(200);
+
+    const beforePublish = await request(app.getHttpServer()).get("/api/public/form").expect(200);
+    const labelBefore = (beforePublish.body as { publication: { fields: { key: string; label: string }[] } })
+      .publication.fields.find((f) => f.key === target.key)?.label;
+    expect(labelBefore).not.toBe(updatedLabel);
+
+    await authed().post("/api/admin/form/publish").send({}).expect(200);
+
+    const afterPublish = await request(app.getHttpServer()).get("/api/public/form").expect(200);
+    const labelAfter = (afterPublish.body as { publication: { fields: { key: string; label: string }[] } })
+      .publication.fields.find((f) => f.key === target.key)?.label;
+    expect(labelAfter).toBe(updatedLabel);
+
+    await authed().delete(`/api/admin/form/fields/${removable.id}`).expect(200);
+    await authed().post("/api/admin/form/publish").send({}).expect(200);
+
+    const afterDelete = await request(app.getHttpServer()).get("/api/public/form").expect(200);
+    const keys = (afterDelete.body as { publication: { fields: { key: string }[] } }).publication.fields.map(
+      (f) => f.key,
+    );
+    expect(keys).not.toContain(removable.key);
+    expect(keys).toContain(target.key);
+  });
+
   it("POST /api/leads valida y persiste con snapshots", async () => {
     const form = await request(app.getHttpServer()).get("/api/public/form").expect(200);
     const version = (form.body as { publication: { version: number } }).publication.version;

@@ -244,7 +244,25 @@ export class FormService {
       metadata: { version: publication.version },
     });
 
+    void this.requestFrontendFormRevalidation();
+
     return { ok: true, publication };
+  }
+
+  private async requestFrontendFormRevalidation(): Promise<void> {
+    const url = process.env.FRONTEND_REVALIDATE_URL;
+    const secret = process.env.REVALIDATE_FORM_SECRET;
+    if (!url || !secret) {
+      return;
+    }
+    try {
+      await fetch(url, {
+        method: "POST",
+        headers: { "x-revalidate-secret": secret },
+      });
+    } catch {
+      /* optional hook; admin UI also revalidates via server action */
+    }
   }
 
   async listPublications(page = 1, pageSize = 20) {
