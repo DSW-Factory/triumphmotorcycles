@@ -190,11 +190,16 @@ export function FormBuilder() {
   }
 
   if (error) return <p className={styles.error}>{error}</p>;
-  if (!draft) return <p>Cargando formulario…</p>;
+  if (!draft) return <p className={styles.loadingBlock}>Cargando formulario…</p>;
 
   return (
     <section aria-labelledby="admin-form-title">
-      <h1 id="admin-form-title">Formulario</h1>
+      <header className={styles.pageHeader}>
+        <h1 id="admin-form-title" className={styles.pageTitle}>
+          Formulario
+        </h1>
+        <p className={styles.pageSubtitle}>Editá el borrador, los campos y publicá una nueva versión al sitio.</p>
+      </header>
 
       <Box className={styles.builderGrid}>
         <Box className={styles.panelCard}>

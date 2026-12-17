@@ -1,44 +1,61 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { AdminAuthGate } from "./AdminAuthGate";
-import { adminLogout } from "@/lib/api/admin-client";
+import { AdminSidebar } from "./AdminSidebar";
+import { IconMenu } from "./AdminNavIcons";
 import styles from "@/app/admin/admin.module.css";
 
 export function AdminChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isLogin = pathname === "/admin/login";
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   if (isLogin) {
     return <AdminAuthGate>{children}</AdminAuthGate>;
   }
 
   return (
-    <div className={styles.shell}>
-      <div className={styles.inner}>
-        <header className={styles.header}>
-          <p className={styles.brand}>Triumph Admin</p>
-          <nav className={styles.nav} aria-label="Administración">
-            <Link href="/admin" aria-current={pathname === "/admin" ? "page" : undefined}>
-              Dashboard
-            </Link>
-            <Link href="/admin/form" aria-current={pathname === "/admin/form" ? "page" : undefined}>
-              Formulario
-            </Link>
-            <Link href="/admin/leads" aria-current={pathname.startsWith("/admin/leads") ? "page" : undefined}>
-              Solicitudes
-            </Link>
-            <button
-              type="button"
-              className={`${styles.button} ${styles.buttonSecondary}`}
-              onClick={() => void adminLogout().then(() => window.location.assign("/admin/login"))}
-            >
-              Cerrar sesión
-            </button>
-          </nav>
+    <div className={styles.appShell}>
+      <AdminSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+      {menuOpen ? (
+        <button
+          type="button"
+          className={styles.sidebarBackdrop}
+          aria-label="Cerrar menú"
+          onClick={() => setMenuOpen(false)}
+        />
+      ) : null}
+      <div className={styles.mainColumn}>
+        <header className={styles.mobileBar}>
+          <button
+            type="button"
+            className={styles.menuButton}
+            aria-expanded={menuOpen}
+            aria-controls="admin-sidebar"
+            onClick={() => setMenuOpen(true)}
+          >
+            <IconMenu />
+            <span>Menú</span>
+          </button>
         </header>
-        <AdminAuthGate>{children}</AdminAuthGate>
+        <main className={styles.content}>
+          <AdminAuthGate>{children}</AdminAuthGate>
+        </main>
       </div>
     </div>
   );

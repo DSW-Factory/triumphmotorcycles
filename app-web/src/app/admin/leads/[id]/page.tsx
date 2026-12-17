@@ -47,7 +47,7 @@ export default function AdminLeadDetailPage() {
   }, [params.id]);
 
   if (error) return <p className={styles.error}>{error}</p>;
-  if (!data) return <p>Cargando solicitud…</p>;
+  if (!data) return <p className={styles.loadingBlock}>Cargando solicitud…</p>;
 
   const byKey = Object.fromEntries(data.answers.map((a) => [a.fieldKey, a]));
   const ordered = [
@@ -64,20 +64,26 @@ export default function AdminLeadDetailPage() {
 
   return (
     <section aria-labelledby="lead-detail-title">
-      <p>
-        <Link href="/admin/leads">← Volver al listado</Link>
+      <p className={styles.backNav}>
+        <Link href="/admin/leads" className={styles.textLink}>
+          ← Volver al listado
+        </Link>
       </p>
-      <h1 id="lead-detail-title">Solicitud #{data.submissionNumber}</h1>
+      <header className={styles.pageHeader}>
+        <h1 id="lead-detail-title" className={styles.pageTitle}>
+          Solicitud #{data.submissionNumber}
+        </h1>
+      </header>
 
-      <div className={styles.detailGrid}>
+      <div className={`${styles.detailPanel} ${styles.detailGrid}`}>
         <DetailRow label="Fecha" value={new Date(data.submittedAt).toLocaleString("es-AR")} />
         <DetailRow label="Estado" value={data.status} />
         <DetailRow label="Versión formulario" value={`v${data.publication.version} — ${data.publication.title}`} />
         <DetailRow label="Consentimiento" value={data.consentAccepted ? "Aceptado" : "No aceptado"} />
       </div>
 
-      <h2>Respuestas (snapshot)</h2>
-      <div className={styles.detailGrid}>
+      <h2 className={styles.sectionTitle}>Respuestas (snapshot)</h2>
+      <div className={`${styles.detailPanel} ${styles.detailGrid}`}>
         {ordered.map((answer) => (
           <DetailRow
             key={`${answer.fieldKey}-${answer.fieldLabelSnapshot}`}
