@@ -82,8 +82,11 @@ Operaciones mutantes con cookie de sesión exigen doble envío: cookie `triumph_
 
 ## Docker / EasyPanel
 
+`nest build` (vía `tsconfig.build.json`) emite el punto de entrada en `dist/main.js`. Si `tsconfig.json` incluye carpetas fuera de `src/` sin `rootDir`, TypeScript anida la salida en `dist/src/main.js` y el contenedor falla al arrancar.
+
 ```bash
 docker build -t triumph-api .
+docker run --rm --entrypoint sh triumph-api -c 'test -f dist/main.js && echo dist/main.js OK'
 docker run --env-file .env -p 3001:3001 triumph-api
 ```
 
