@@ -148,6 +148,30 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     await request(app.getHttpServer()).get("/api/admin/dashboard/metrics").expect(401);
   });
 
+  it("inicializa borrador desde publicación si falta el singleton (idempotente)", async () => {
+    await login();
+    const publication = await prisma.formPublication.findFirst({
+      where: { status: "PUBLISHED" },
+      orderBy: { version: "desc" },
+    });
+    expect(publication).toBeTruthy();
+
+    await prisma.formDraftFieldOption.deleteMany({ where: { field: { draftId: "singleton" } } });
+    await prisma.formDraftField.deleteMany({ where: { draftId: "singleton" } });
+    await prisma.formDraft.delete({ where: { id: "singleton" } });
+
+    const [first, second] = await Promise.all([
+      authed().get("/api/admin/form/draft").expect(200),
+      authed().get("/api/admin/form/draft").expect(200),
+    ]);
+
+    const body = first.body as { draft: { title: string }; bootstrap?: { source: string } };
+    expect(body.draft.title).toBe(publication!.title);
+    expect(body.bootstrap?.source).toBe("from_publication");
+    expect((second.body as { bootstrap?: unknown }).bootstrap).toBeUndefined();
+    expect(await prisma.formDraft.count()).toBe(1);
+  });
+
   it("guardar borrador y publicar formulario", async () => {
     const draftRes = await authed().get("/api/admin/form/draft").expect(200);
     type DraftPayload = {

@@ -1,6 +1,7 @@
 import { FormFieldType, PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { DEFAULT_DRAFT_META, buildDefaultFieldSpecs } from "../src/form/form-defaults";
 
 const prisma = new PrismaClient();
 
@@ -31,66 +32,11 @@ async function main() {
 
   await prisma.formDraft.upsert({
     where: { id: "singleton" },
-    create: {
-      id: "singleton",
-      title: "Tu próxima Triumph empieza acá.",
-      description:
-        "Completá tus datos, elegí tu modelo y seleccioná tu concesionario. Nos pondremos en contacto con vos.",
-      submitButtonText: "Enviar consulta",
-      successMessage: "Recibimos tu consulta.",
-      errorMessage: "No pudimos enviar tu consulta.",
-      consentLabel:
-        "Leí y acepto la política de privacidad y el tratamiento de mis datos para esta consulta.",
-      consentRequired: false,
-      consentHelperText:
-        "Enlaces a política de privacidad y textos legales pendientes de aprobación por Triumph Argentina.",
-      requiredFieldsHint: "Los campos marcados con * son obligatorios.",
-    },
+    create: { id: "singleton", ...DEFAULT_DRAFT_META },
     update: {},
   });
 
-  const fields: Array<{
-    key: string;
-    label: string;
-    placeholder?: string;
-    type: FormFieldType;
-    required: boolean;
-    position: number;
-    validationConfig?: object;
-    options?: typeof modelOptions;
-  }> = [
-    { key: "firstName", label: "Nombre", type: FormFieldType.TEXT, required: true, position: 0, validationConfig: { maxLength: 100 } },
-    { key: "lastName", label: "Apellido", type: FormFieldType.TEXT, required: true, position: 1, validationConfig: { maxLength: 100 } },
-    { key: "phone", label: "Teléfono", type: FormFieldType.PHONE, required: true, position: 2 },
-    { key: "email", label: "Correo electrónico", type: FormFieldType.EMAIL, required: true, position: 3 },
-    {
-      key: "modelId",
-      label: "Modelo de interés",
-      placeholder: "Seleccioná un modelo",
-      type: FormFieldType.SELECT,
-      required: true,
-      position: 4,
-      options: modelOptions,
-    },
-    {
-      key: "dealerId",
-      label: "Concesionario",
-      placeholder: "Seleccioná un concesionario",
-      type: FormFieldType.SELECT,
-      required: true,
-      position: 5,
-      options: dealerOptions,
-    },
-    {
-      key: "message",
-      label: "Mensaje",
-      placeholder: "Contanos en qué podemos ayudarte.",
-      type: FormFieldType.TEXTAREA,
-      required: false,
-      position: 6,
-      validationConfig: { maxLength: 2000 },
-    },
-  ];
+  const fields = buildDefaultFieldSpecs({ modelOptions, dealerOptions });
 
   for (const field of fields) {
     const saved = await prisma.formDraftField.upsert({

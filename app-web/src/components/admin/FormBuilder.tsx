@@ -89,9 +89,16 @@ export function FormBuilder() {
   }, []);
 
   const loadDraft = useCallback(async () => {
-    const data = await adminFetch<{ draft: Draft }>("/api/admin/form/draft");
+    const data = await adminFetch<{ draft: Draft; bootstrap?: { source: string } }>(
+      "/api/admin/form/draft",
+    );
     setDraft(data.draft);
     setSelectedId((current) => current ?? data.draft.fields[0]?.id ?? null);
+    if (data.bootstrap?.source === "from_publication") {
+      setStatus("Se recuperó el borrador desde la última versión publicada (los datos publicados no cambiaron).");
+    } else if (data.bootstrap?.source === "default") {
+      setStatus("Se creó un borrador inicial. Revisá la configuración antes de publicar.");
+    }
   }, []);
 
   useEffect(() => {
