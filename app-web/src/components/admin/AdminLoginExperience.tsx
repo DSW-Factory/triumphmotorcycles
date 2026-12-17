@@ -1,14 +1,17 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { type CSSProperties, FormEvent, useId, useState } from "react";
+import { FormEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { withBasePath } from "@/config/site";
 import { adminFetch } from "@/lib/api/admin-client";
 import formStyles from "@/components/LeadForm.module.css";
+import { IconArrowLeft, IconEye, IconEyeOff } from "./AdminLoginIcons";
 import loginStyles from "./AdminLogin.module.css";
+
+const LOGIN_BG = "/images/admin-login-bg.jpg";
 
 export function AdminLoginExperience() {
   const router = useRouter();
@@ -16,7 +19,6 @@ export function AdminLoginExperience() {
   const emailId = `${formId}-email`;
   const passwordId = `${formId}-password`;
   const errorId = `${formId}-error`;
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -43,25 +45,33 @@ export function AdminLoginExperience() {
 
   return (
     <div className={loginStyles.page}>
-      <SiteHeader />
-      <main
-        className={loginStyles.main}
-        style={
-          {
-            "--login-bg-image": `url(${withBasePath("/images/admin-login-bg.jpg")})`,
-          } as CSSProperties
-        }
-      >
+      <div className={loginStyles.bg} aria-hidden="true">
+        <Image
+          src={LOGIN_BG}
+          alt=""
+          fill
+          priority
+          quality={100}
+          unoptimized
+          sizes="100vw"
+          className={loginStyles.bgImage}
+        />
+        <div className={loginStyles.bgScrim} />
+      </div>
+
+      <SiteHeader overlay />
+      <main className={loginStyles.main}>
         <section className={loginStyles.section} aria-labelledby="admin-login-title">
           <div className={loginStyles.centerWrap}>
             <div className={loginStyles.panel}>
-              <header className={loginStyles.intro}>
-                <span className={loginStyles.titleRule} aria-hidden="true" />
-                <h1 id="admin-login-title" className={loginStyles.title}>
-                  ACCESO ADMINISTRATIVO
+              <header className={`${formStyles.intro} ${loginStyles.intro}`}>
+                <span className={formStyles.titleAccent} aria-hidden="true" />
+                <h1 id="admin-login-title" className={`${formStyles.title} ${loginStyles.loginTitle}`}>
+                  <span>ACCESO</span>
+                  <span>ADMINISTRATIVO</span>
                 </h1>
-                <p className={loginStyles.description}>
-                  Ingresá tus credenciales para acceder al panel de administración.
+                <p className={formStyles.description}>
+                  Ingresá tus credenciales para acceder al panel.
                 </p>
               </header>
 
@@ -137,7 +147,7 @@ export function AdminLoginExperience() {
                       aria-controls={passwordId}
                       aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                     >
-                      {showPassword ? "Ocultar" : "Mostrar"}
+                      {showPassword ? <IconEyeOff /> : <IconEye />}
                     </button>
                   </div>
                 </div>
@@ -145,13 +155,14 @@ export function AdminLoginExperience() {
                 <div className={`${loginStyles.actions} ${formStyles.fullWidth}`}>
                   <button
                     type="submit"
-                    className={formStyles.submit}
+                    className={`${formStyles.submit} ${loginStyles.submit}`}
                     aria-disabled={loading ? true : undefined}
                   >
                     {loading ? "INICIANDO SESIÓN…" : "INICIAR SESIÓN"}
                   </button>
-                  <Link href="/" className={loginStyles.backButton}>
-                    VOLVER
+                  <Link href="/" className={loginStyles.backLink}>
+                    <IconArrowLeft />
+                    Volver al sitio
                   </Link>
                 </div>
                 <p className="visually-hidden" role="status" aria-live="polite">
@@ -162,7 +173,7 @@ export function AdminLoginExperience() {
           </div>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter overlay />
     </div>
   );
 }

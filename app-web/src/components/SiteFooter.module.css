@@ -5,6 +5,13 @@
   border-top: 1px solid rgb(255 255 255 / 0.14);
 }
 
+.footerOverlay {
+  position: relative;
+  z-index: 1;
+  background: rgb(0 0 0 / 0.28);
+  border-top-color: rgb(255 255 255 / 0.18);
+}
+
 .inner {
   position: relative;
   max-width: calc(1120px + 2 * clamp(20px, 4vw, 40px));
