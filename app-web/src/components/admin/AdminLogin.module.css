@@ -248,9 +248,12 @@
   }
 
   .gaugeWrap :global(.aguja) {
+    /* Pivot at gauge centre (line base 0,0); avoid bbox-centre origin that flings the needle off-screen */
+    transform-box: fill-box;
+    transform-origin: 0 0;
     transform: rotate(-108deg);
-    animation: arranque 2.2s ease-in-out both, ralenti 0.5s 2.2s ease-in-out infinite alternate;
-    transform-origin: center;
+    animation: agujaCiclo 2.7s ease-in-out infinite;
+    will-change: transform;
   }
 
   .centerWrap {
@@ -258,24 +261,22 @@
   }
 }
 
-@keyframes arranque {
+/* Same motion as d056e2e (arranque 2.2s + ralenti 0.5s), looped seamlessly */
+@keyframes agujaCiclo {
   0% {
     transform: rotate(-135deg);
   }
-  45% {
+  36.67% {
     transform: rotate(135deg);
+  }
+  81.48% {
+    transform: rotate(-108deg);
+  }
+  92.59% {
+    transform: rotate(-105deg);
   }
   100% {
     transform: rotate(-108deg);
-  }
-}
-
-@keyframes ralenti {
-  from {
-    transform: rotate(-108deg);
-  }
-  to {
-    transform: rotate(-105deg);
   }
 }
 
@@ -288,7 +289,10 @@
 @media (prefers-reduced-motion: reduce) {
   .gaugeWrap :global(.aguja) {
     animation: none;
+    transform-box: fill-box;
+    transform-origin: 0 0;
     transform: rotate(-108deg);
+    will-change: auto;
   }
 
   .submit,
