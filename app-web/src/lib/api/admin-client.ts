@@ -1,10 +1,18 @@
-import { getPublicApiBaseUrl } from "@/config/api";
+import { getPublicApiBaseUrl, joinApiUrl } from "@/config/api";
 
 const CSRF_COOKIE_NAME = "triumph_csrf";
 const CSRF_HEADER = "x-csrf-token";
 
 /** Token CSRF en memoria: en despliegues cross-origin la cookie vive en el dominio de la API. */
 let cachedCsrfToken: string | undefined;
+
+type ApiErrorPayload = {
+  ok?: boolean;
+  code?: string;
+  message?: string;
+  error?: string;
+  statusCode?: number;
+};
 
 export function setAdminCsrfToken(token: string | undefined): void {
   const trimmed = token?.trim();
@@ -28,6 +36,30 @@ function methodNeedsCsrf(method?: string): boolean {
   return !["GET", "HEAD", "OPTIONS"].includes(verb);
 }
 
+function formatAdminApiError(status: number, body: ApiErrorPayload, requestUrl: string): string {
+  if (status === 404 && typeof body.message === "string" && body.message.startsWith("Cannot GET")) {
+    return (
+      "La API no reconoce la ruta solicitada (404 de enrutamiento). " +
+      "Revisá NEXT_PUBLIC_API_BASE_URL en Vercel: debe ser el host de la API sin sufijo /api " +
+      `(p. ej. sin duplicar /api en la URL final: ${requestUrl}).`
+    );
+  }
+  if (status === 404 && body.code === "DRAFT_NOT_FOUND") {
+    return (
+      "La API respondió que no hay borrador (código DRAFT_NOT_FOUND). " +
+      "Suele indicar una imagen de EasyPanel anterior al fix de inicialización de borrador: " +
+      "reconstruí y redesplegá el servicio API desde la rama main actualizada."
+    );
+  }
+  if (body.code === "CSRF_INVALID") {
+    return "Token CSRF inválido. Volvé a iniciar sesión en el panel.";
+  }
+  if (body.code === "UNAUTHORIZED") {
+    return "Sesión inválida o expirada. Iniciá sesión nuevamente.";
+  }
+  return body.message ?? body.error ?? `Error de API (HTTP ${status})`;
+}
+
 export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const base = getPublicApiBaseUrl();
   if (!base) {
@@ -45,14 +77,15 @@ export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T
     }
   }
 
-  const response = await fetch(`${base}${path}`, {
+  const requestUrl = joinApiUrl(base, path);
+  const response = await fetch(requestUrl, {
     ...init,
     credentials: "include",
     headers,
   });
-  const body = (await response.json().catch(() => ({}))) as T & { message?: string };
+  const body = (await response.json().catch(() => ({}))) as T & ApiErrorPayload;
   if (!response.ok) {
-    throw new Error(body.message ?? "Error de API");
+    throw new Error(formatAdminApiError(response.status, body, requestUrl));
   }
   return body;
 }
@@ -62,5 +95,24 @@ export async function adminLogout(): Promise<void> {
     await adminFetch("/api/admin/auth/logout", { method: "POST" });
   } finally {
     setAdminCsrfToken(undefined);
+  }
+}
+
+export type ApiHealthResponse = {
+  ok: boolean;
+  status: string;
+  build?: { commit: string | null; formDraftBootstrap: boolean };
+};
+
+/** Diagnóstico: versión desplegada de la API (sin credenciales). */
+export async function fetchApiHealth(): Promise<ApiHealthResponse | null> {
+  const base = getPublicApiBaseUrl();
+  if (!base) return null;
+  try {
+    const res = await fetch(joinApiUrl(base, "/health"), { credentials: "omit" });
+    if (!res.ok) return null;
+    return (await res.json()) as ApiHealthResponse;
+  } catch {
+    return null;
   }
 }

@@ -10,6 +10,19 @@ export class HealthController {
   @Get("health")
   async health() {
     await this.prisma.$queryRaw`SELECT 1`;
-    return { ok: true, status: "up" };
+    const commit =
+      process.env.GIT_COMMIT?.trim() ||
+      process.env.SOURCE_COMMIT?.trim() ||
+      process.env.COMMIT_SHA?.trim() ||
+      null;
+    return {
+      ok: true,
+      status: "up",
+      build: {
+        commit,
+        /** Presente en builds con ensureDraftInitialized (PR #39+). */
+        formDraftBootstrap: true,
+      },
+    };
   }
 }

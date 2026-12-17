@@ -53,6 +53,27 @@ npm run bootstrap
    - `NEXT_PUBLIC_API_BASE_URL=https://<api-host>` (panel `/admin` en el navegador, cookies cross-site)
 3. Redeploy sin exponer credenciales de PostgreSQL en Vercel.
 
+## 5.1 Variables de URL de la API (importante)
+
+`NEXT_PUBLIC_API_BASE_URL` y `API_BASE_URL` deben ser el **host raíz** de la API NestJS, **sin** sufijo `/api`:
+
+- Correcto: `https://triumph-triumph-api.example.easypanel.host`
+- Incorrecto: `https://…/api` (el frontend ya llama rutas como `/api/admin/form/draft` y terminaría en `/api/api/...` → 404 de enrutamiento)
+
+Tras mergear cambios en `api/`, **reconstruir y redesplegar** el servicio en EasyPanel (un merge en GitHub no actualiza la imagen en ejecución).
+
+Verificar versión desplegada:
+
+```bash
+curl -sS https://<api-host>/health
+```
+
+Respuesta esperada (build reciente): `"build": { "formDraftBootstrap": true, "commit": "…" }`.
+
+Si `GET /api/admin/form/draft` devuelve **401** sin cookie, la ruta existe. **404** con cuerpo `DRAFT_NOT_FOUND` suele ser API antigua (sin inicialización de borrador). **404** con `Cannot GET /api/...` es enrutamiento o URL mal formada.
+
+En EasyPanel, pasar build-arg `GIT_COMMIT` al `docker build` (opcional) para ver el commit en `/health`.
+
 ## 6. Verificación de conectividad
 
 1. `GET https://<api>/api/public/form` → JSON con formulario publicado
