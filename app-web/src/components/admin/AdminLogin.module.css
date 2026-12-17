@@ -1,8 +1,11 @@
 .page {
   --form-rojo: #e4122f;
+  --login-gauge-size: min(780px, 100vw);
+  --login-gauge-shift-y: 3.25rem;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--color-black);
 }
 
@@ -17,14 +20,20 @@
 }
 
 .main {
-  flex: 1;
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
 .section {
-  flex: 1;
+  position: relative;
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -32,7 +41,72 @@
   background: var(--color-black);
 }
 
+.gaugeWrap {
+  display: none;
+}
+
+.gaugeWrap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gaugeWrap :global(.aguja) {
+  transform: rotate(-108deg);
+  animation: arranque 2.2s ease-in-out both, ralenti 0.5s 2.2s ease-in-out infinite alternate;
+  transform-origin: center;
+}
+
+@keyframes arranque {
+  0% {
+    transform: rotate(-135deg);
+  }
+  45% {
+    transform: rotate(135deg);
+  }
+  100% {
+    transform: rotate(-108deg);
+  }
+}
+
+@keyframes ralenti {
+  from {
+    transform: rotate(-108deg);
+  }
+  to {
+    transform: rotate(-105deg);
+  }
+}
+
+/* Escritorio / tablet ancha: tacómetro (ref. d056e2e) sin mover el formulario */
+@media (min-width: 56.01rem) and (min-height: 42rem) {
+  .page {
+    max-height: 100dvh;
+    overflow: hidden;
+    background: #0d0d0f;
+  }
+
+  .section {
+    padding: clamp(12px, 2vh, 24px) var(--gutter);
+    background: #0d0d0f;
+  }
+
+  .gaugeWrap {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: calc(50% + var(--login-gauge-shift-y));
+    width: var(--login-gauge-size);
+    height: var(--login-gauge-size);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+}
+
 .centerWrap {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 26rem;
   min-width: 0;
@@ -178,6 +252,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gaugeWrap :global(.aguja) {
+    animation: none;
+    transform: rotate(-108deg);
+  }
+
   .submit,
   .backLink {
     transition: none;
