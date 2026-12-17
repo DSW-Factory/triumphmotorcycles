@@ -71,7 +71,22 @@ export function FormBuilder() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  const runMutation = useCallback(async (fn: () => Promise<void>, okMessage: string) => {
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      await fn();
+      setStatus(okMessage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error de API");
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
   const loadDraft = useCallback(async () => {
     const data = await adminFetch<{ draft: Draft }>("/api/admin/form/draft");
@@ -91,68 +106,71 @@ export function FormBuilder() {
 
   async function saveMeta() {
     if (!draft) return;
-    await adminFetch("/api/admin/form/draft", {
-      method: "PUT",
-      body: JSON.stringify({
-        title: draft.title,
-        description: draft.description,
-        submitButtonText: draft.submitButtonText,
-        successMessage: draft.successMessage,
-        errorMessage: draft.errorMessage,
-        consentLabel: draft.consentLabel,
-        consentRequired: draft.consentRequired,
-        consentHelperText: draft.consentHelperText,
-        requiredFieldsHint: draft.requiredFieldsHint,
-      }),
-    });
-    setStatus("Borrador guardado.");
+    await runMutation(async () => {
+      await adminFetch("/api/admin/form/draft", {
+        method: "PUT",
+        body: JSON.stringify({
+          title: draft.title,
+          description: draft.description,
+          submitButtonText: draft.submitButtonText,
+          successMessage: draft.successMessage,
+          errorMessage: draft.errorMessage,
+          consentLabel: draft.consentLabel,
+          consentRequired: draft.consentRequired,
+          consentHelperText: draft.consentHelperText,
+          requiredFieldsHint: draft.requiredFieldsHint,
+        }),
+      });
+    }, "Borrador guardado.");
   }
 
   async function saveField(field: DraftField) {
-    await adminFetch("/api/admin/form/fields", {
-      method: "POST",
-      body: JSON.stringify({
-        id: field.id,
-        key: field.key,
-        label: field.label,
-        placeholder: field.placeholder,
-        description: field.description,
-        type: field.type,
-        required: field.required,
-        enabled: field.enabled,
-        position: field.position,
-        validationConfig: field.validationConfig ?? {},
-        options: field.options.map((opt, index) => ({
-          label: opt.label,
-          value: opt.value,
-          position: index,
-          enabled: opt.enabled,
-        })),
-      }),
-    });
-    await loadDraft();
-    setStatus(`Campo «${field.label}» guardado en borrador.`);
+    await runMutation(async () => {
+      await adminFetch("/api/admin/form/fields", {
+        method: "POST",
+        body: JSON.stringify({
+          id: field.id,
+          key: field.key,
+          label: field.label,
+          placeholder: field.placeholder,
+          description: field.description,
+          type: field.type,
+          required: field.required,
+          enabled: field.enabled,
+          position: field.position,
+          validationConfig: field.validationConfig ?? {},
+          options: field.options.map((opt, index) => ({
+            label: opt.label,
+            value: opt.value,
+            position: index,
+            enabled: opt.enabled,
+          })),
+        }),
+      });
+      await loadDraft();
+    }, `Campo «${field.label}» guardado en borrador.`);
   }
 
   async function createField() {
     const next = emptyField(fields.length);
-    await adminFetch("/api/admin/form/fields", {
-      method: "POST",
-      body: JSON.stringify({
-        key: next.key,
-        label: next.label,
-        placeholder: next.placeholder,
-        description: next.description,
-        type: next.type,
-        required: next.required,
-        enabled: next.enabled,
-        position: next.position,
-        validationConfig: {},
-        options: [],
-      }),
-    });
-    await loadDraft();
-    setStatus("Campo creado.");
+    await runMutation(async () => {
+      await adminFetch("/api/admin/form/fields", {
+        method: "POST",
+        body: JSON.stringify({
+          key: next.key,
+          label: next.label,
+          placeholder: next.placeholder,
+          description: next.description,
+          type: next.type,
+          required: next.required,
+          enabled: next.enabled,
+          position: next.position,
+          validationConfig: {},
+          options: [],
+        }),
+      });
+      await loadDraft();
+    }, "Campo creado.");
   }
 
   async function deleteField(field: DraftField) {
@@ -163,18 +181,25 @@ export function FormBuilder() {
     ) {
       return;
     }
-    await adminFetch(`/api/admin/form/fields/${field.id}`, { method: "DELETE" });
-    if (selectedId === field.id) setSelectedId(null);
-    await loadDraft();
-    setStatus("Campo eliminado del borrador.");
+    await runMutation(async () => {
+      await adminFetch(`/api/admin/form/fields/${field.id}`, { method: "DELETE" });
+      if (selectedId === field.id) setSelectedId(null);
+      await loadDraft();
+    }, "Campo eliminado del borrador.");
   }
 
   async function reorder(nextIds: string[]) {
-    await adminFetch("/api/admin/form/fields/reorder", {
-      method: "PUT",
-      body: JSON.stringify({ orderedFieldIds: nextIds }),
-    });
-    await loadDraft();
+    setError("");
+    try {
+      await adminFetch("/api/admin/form/fields/reorder", {
+        method: "PUT",
+        body: JSON.stringify({ orderedFieldIds: nextIds }),
+      });
+      await loadDraft();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo reordenar.");
+      await loadDraft();
+    }
   }
 
   async function publish() {
@@ -185,12 +210,14 @@ export function FormBuilder() {
     ) {
       return;
     }
-    await adminFetch("/api/admin/form/publish", { method: "POST" });
-    setStatus("Nueva versión publicada.");
+    await runMutation(async () => {
+      await adminFetch("/api/admin/form/publish", { method: "POST" });
+    }, "Nueva versión publicada.");
   }
 
-  if (error) return <p className={styles.error}>{error}</p>;
-  if (!draft) return <p className={styles.loadingBlock}>Cargando formulario…</p>;
+  if (!draft) {
+    return error ? <p className={styles.error}>{error}</p> : <p className={styles.loadingBlock}>Cargando formulario…</p>;
+  }
 
   return (
     <section aria-labelledby="admin-form-title">
@@ -251,10 +278,15 @@ export function FormBuilder() {
             />
           </Box>
           <Box className={styles.actionsRow}>
-            <button type="button" className={`${styles.button} ${styles.buttonSecondary}`} onClick={() => void saveMeta()}>
+            <button
+              type="button"
+              className={`${styles.button} ${styles.buttonSecondary}`}
+              disabled={busy}
+              onClick={() => void saveMeta()}
+            >
               Guardar borrador
             </button>
-            <button type="button" className={styles.button} onClick={() => void publish()}>
+            <button type="button" className={styles.button} disabled={busy} onClick={() => void publish()}>
               Publicar cambios
             </button>
           </Box>
@@ -323,7 +355,9 @@ export function FormBuilder() {
         </Box>
       </Box>
 
+      {error ? <p className={styles.error}>{error}</p> : null}
       {status ? <p className={styles.statusOk}>{status}</p> : null}
+      {busy ? <p className={styles.loadingBlock} aria-live="polite">Guardando…</p> : null}
     </section>
   );
 }

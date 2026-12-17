@@ -30,33 +30,33 @@ export function AdminChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className={styles.appShell}>
-      <AdminSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
-      {menuOpen ? (
-        <button
-          type="button"
-          className={styles.sidebarBackdrop}
-          aria-label="Cerrar menú"
-          onClick={() => setMenuOpen(false)}
-        />
-      ) : null}
-      <div className={styles.mainColumn}>
-        <header className={styles.mobileBar}>
+    <AdminAuthGate>
+      <div className={styles.appShell}>
+        <AdminSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+        {menuOpen ? (
           <button
             type="button"
-            className={styles.menuButton}
-            aria-expanded={menuOpen}
-            aria-controls="admin-sidebar"
-            onClick={() => setMenuOpen(true)}
-          >
-            <IconMenu />
-            <span>Menú</span>
-          </button>
-        </header>
-        <main className={styles.content}>
-          <AdminAuthGate>{children}</AdminAuthGate>
-        </main>
+            className={styles.sidebarBackdrop}
+            aria-label="Cerrar menú"
+            onClick={() => setMenuOpen(false)}
+          />
+        ) : null}
+        <div className={styles.mainColumn}>
+          <header className={styles.mobileBar}>
+            <button
+              type="button"
+              className={styles.menuButton}
+              aria-expanded={menuOpen}
+              aria-controls="admin-sidebar"
+              onClick={() => setMenuOpen(true)}
+            >
+              <IconMenu />
+              <span>Menú</span>
+            </button>
+          </header>
+          <main className={styles.content}>{children}</main>
+        </div>
       </div>
-    </div>
+    </AdminAuthGate>
   );
 }

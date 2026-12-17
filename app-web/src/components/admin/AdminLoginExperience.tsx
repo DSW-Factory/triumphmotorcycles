@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
-import { adminFetch } from "@/lib/api/admin-client";
+import { adminFetch, setAdminCsrfToken } from "@/lib/api/admin-client";
 import formStyles from "@/components/LeadForm.module.css";
 import { AdminLoginGauge } from "./AdminLoginGauge";
 import { IconArrowLeft, IconEye, IconEyeOff } from "./AdminLoginIcons";
@@ -27,10 +27,13 @@ export function AdminLoginExperience() {
     setLoading(true);
     setError("");
     try {
-      await adminFetch("/api/admin/auth/login", {
+      const result = await adminFetch<{ csrfToken?: string }>("/api/admin/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
+      if (result.csrfToken) {
+        setAdminCsrfToken(result.csrfToken);
+      }
       router.push("/admin");
       router.refresh();
     } catch (err) {

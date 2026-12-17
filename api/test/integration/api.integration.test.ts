@@ -103,6 +103,16 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     expect(after).toBe(1);
   });
 
+  it("GET /me devuelve usuario y csrfToken para mutaciones cross-origin", async () => {
+    await login();
+    const res = await authed().get("/api/admin/auth/me").expect(200);
+    expect(res.body).toMatchObject({
+      ok: true,
+      user: { email: ADMIN_EMAIL, name: "Integración" },
+    });
+    expect((res.body as { csrfToken?: string }).csrfToken).toBeTruthy();
+  });
+
   it("login crea sesión; logout la elimina de PostgreSQL", async () => {
     await login();
     const before = await prisma.adminSession.count();

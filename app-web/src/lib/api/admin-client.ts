@@ -3,7 +3,18 @@ import { getPublicApiBaseUrl } from "@/config/api";
 const CSRF_COOKIE_NAME = "triumph_csrf";
 const CSRF_HEADER = "x-csrf-token";
 
+/** Token CSRF en memoria: en despliegues cross-origin la cookie vive en el dominio de la API. */
+let cachedCsrfToken: string | undefined;
+
+export function setAdminCsrfToken(token: string | undefined): void {
+  const trimmed = token?.trim();
+  cachedCsrfToken = trimmed && trimmed.length > 0 ? trimmed : undefined;
+}
+
 function readCsrfCookie(): string | undefined {
+  if (cachedCsrfToken) {
+    return cachedCsrfToken;
+  }
   if (typeof document === "undefined") {
     return undefined;
   }
@@ -47,5 +58,9 @@ export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T
 }
 
 export async function adminLogout(): Promise<void> {
-  await adminFetch("/api/admin/auth/logout", { method: "POST" });
+  try {
+    await adminFetch("/api/admin/auth/logout", { method: "POST" });
+  } finally {
+    setAdminCsrfToken(undefined);
+  }
 }
