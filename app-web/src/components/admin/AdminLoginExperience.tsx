@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { FormEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { adminFetch } from "@/lib/api/admin-client";
 import formStyles from "@/components/LeadForm.module.css";
+import { AdminLoginGauge } from "./AdminLoginGauge";
 import { IconArrowLeft, IconEye, IconEyeOff } from "./AdminLoginIcons";
 import loginStyles from "./AdminLogin.module.css";
 
@@ -16,7 +16,6 @@ export function AdminLoginExperience() {
   const emailId = `${formId}-email`;
   const passwordId = `${formId}-password`;
   const errorId = `${formId}-error`;
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -43,13 +42,13 @@ export function AdminLoginExperience() {
 
   return (
     <div className={`${loginStyles.page} ${loginStyles.dinScope}`}>
-      <SiteHeader />
+      <SiteHeader overlay />
       <main className={loginStyles.main}>
         <section className={loginStyles.section} aria-labelledby="admin-login-title">
+          <AdminLoginGauge />
           <div className={loginStyles.centerWrap}>
             <div className={loginStyles.panel}>
               <header className={loginStyles.intro}>
-                <span className={loginStyles.titleRule} aria-hidden="true" />
                 <h1 id="admin-login-title" className={loginStyles.title}>
                   ACCESO ADMINISTRATIVO
                 </h1>
@@ -67,7 +66,7 @@ export function AdminLoginExperience() {
                 {error ? (
                   <div
                     id={errorId}
-                    className={`${formStyles.submitError} ${formStyles.fullWidth}`}
+                    className={`${formStyles.submitError} ${formStyles.fullWidth} ${loginStyles.alert}`}
                     role="alert"
                     tabIndex={-1}
                   >
@@ -76,8 +75,8 @@ export function AdminLoginExperience() {
                   </div>
                 ) : null}
 
-                <div className={`${formStyles.field} ${formStyles.fullWidth}`}>
-                  <label className={`${formStyles.label} ${loginStyles.dinText}`} htmlFor={emailId}>
+                <div className={`${formStyles.field} ${formStyles.fullWidth} ${loginStyles.field}`}>
+                  <label className={`${formStyles.label} ${loginStyles.label}`} htmlFor={emailId}>
                     Correo electrónico
                     <span className={formStyles.required} aria-hidden="true">
                       {" "}
@@ -87,7 +86,7 @@ export function AdminLoginExperience() {
                   <input
                     id={emailId}
                     name="email"
-                    className={`${formStyles.control} ${loginStyles.dinText}`}
+                    className={`${formStyles.control} ${loginStyles.control}`}
                     type="email"
                     autoComplete="username"
                     inputMode="email"
@@ -100,8 +99,8 @@ export function AdminLoginExperience() {
                   />
                 </div>
 
-                <div className={`${formStyles.field} ${formStyles.fullWidth}`}>
-                  <label className={`${formStyles.label} ${loginStyles.dinText}`} htmlFor={passwordId}>
+                <div className={`${formStyles.field} ${formStyles.fullWidth} ${loginStyles.field}`}>
+                  <label className={`${formStyles.label} ${loginStyles.label}`} htmlFor={passwordId}>
                     Contraseña
                     <span className={formStyles.required} aria-hidden="true">
                       {" "}
@@ -112,7 +111,7 @@ export function AdminLoginExperience() {
                     <input
                       id={passwordId}
                       name="password"
-                      className={`${formStyles.control} ${loginStyles.dinText} ${loginStyles.passwordControl}`}
+                      className={`${formStyles.control} ${loginStyles.control} ${loginStyles.passwordControl}`}
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
                       value={password}
@@ -145,7 +144,7 @@ export function AdminLoginExperience() {
                   </button>
                   <Link href="/" className={loginStyles.backLink}>
                     <IconArrowLeft />
-                    Volver al sitio
+                    VOLVER AL SITIO
                   </Link>
                 </div>
                 <p className="visually-hidden" role="status" aria-live="polite">
@@ -156,7 +155,6 @@ export function AdminLoginExperience() {
           </div>
         </section>
       </main>
-      <SiteFooter />
     </div>
   );
 }
