@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { adminLogout } from "@/lib/api/admin-client";
 import { IconClose, IconDashboard, IconForm, IconLeads, IconLogout } from "./AdminNavIcons";
@@ -26,7 +27,22 @@ type AdminSidebarProps = {
 export function AdminSidebar({ open, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
   const user = useAdminSession();
-  const displayName = user?.name?.trim() || user?.email || "—";
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const displayName = user ? user.name?.trim() || user.email : "Cargando…";
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await adminLogout();
+      window.location.replace("/admin/login");
+    } catch (err) {
+      setLogoutError(err instanceof Error ? err.message : "No se pudo cerrar sesión.");
+      setLoggingOut(false);
+    }
+  }
 
   return (
   <aside
@@ -73,13 +89,20 @@ export function AdminSidebar({ open, onClose }: AdminSidebarProps) {
     </nav>
 
     <div className={styles.foot}>
+      {logoutError ? (
+        <p className={styles.logoutError} role="alert">
+          {logoutError}
+        </p>
+      ) : null}
       <button
         type="button"
         className={styles.logout}
-        onClick={() => void adminLogout().then(() => window.location.assign("/admin/login"))}
+        disabled={loggingOut}
+        aria-busy={loggingOut}
+        onClick={() => void handleLogout()}
       >
         <IconLogout />
-        Cerrar sesión
+        {loggingOut ? "Cerrando sesión…" : "Cerrar sesión"}
       </button>
     </div>
   </aside>

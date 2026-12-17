@@ -62,45 +62,94 @@ export default function AdminLeadDetailPage() {
     return answer.value || "—";
   };
 
+  const contact = ordered.filter((a) => ["firstName", "lastName", "email", "phone"].includes(a.fieldKey));
+  const rest = ordered.filter((a) => !["firstName", "lastName", "email", "phone"].includes(a.fieldKey));
+
   return (
-    <section aria-labelledby="lead-detail-title">
+    <section className={styles.leadsDetailSection} aria-labelledby="lead-detail-title">
       <p className={styles.backNav}>
         <Link href="/admin/leads" className={styles.textLink}>
           ← Volver al listado
         </Link>
       </p>
-      <header className={styles.pageHeader}>
-        <h1 id="lead-detail-title" className={styles.pageTitle}>
-          Solicitud #{data.submissionNumber}
-        </h1>
+      <header className={styles.leadsDetailHero}>
+        <div>
+          <p className={styles.leadsDetailEyebrow}>Solicitud</p>
+          <h1 id="lead-detail-title" className={styles.pageTitle}>
+            #{data.submissionNumber}
+          </h1>
+          <p className={styles.pageSubtitle}>
+            {new Date(data.submittedAt).toLocaleString("es-AR", {
+              dateStyle: "full",
+              timeStyle: "short",
+            })}
+          </p>
+        </div>
+        <span
+          className={`${styles.leadsStatus} ${styles[`leadsStatus_${data.status}`] ?? styles.leadsStatus_RECEIVED}`}
+        >
+          {data.status === "PROCESSING" ? "En proceso" : data.status === "CLOSED" ? "Cerrada" : "Recibida"}
+        </span>
       </header>
 
-      <div className={`${styles.detailPanel} ${styles.detailGrid}`}>
-        <DetailRow label="Fecha" value={new Date(data.submittedAt).toLocaleString("es-AR")} />
-        <DetailRow label="Estado" value={data.status} />
-        <DetailRow label="Versión formulario" value={`v${data.publication.version} — ${data.publication.title}`} />
-        <DetailRow label="Consentimiento" value={data.consentAccepted ? "Aceptado" : "No aceptado"} />
-      </div>
+      <div className={styles.leadsDetailGrid}>
+        <article className={styles.leadsDetailCard}>
+          <h2 className={styles.leadsDetailCardTitle}>Resumen</h2>
+          <dl className={styles.leadsDetailDl}>
+            <DetailTerm label="Versión formulario" value={`v${data.publication.version} — ${data.publication.title}`} />
+            <DetailTerm
+              label="Consentimiento"
+              value={data.consentAccepted ? "Aceptado" : "No aceptado"}
+            />
+          </dl>
+        </article>
 
-      <h2 className={styles.sectionTitle}>Respuestas (snapshot)</h2>
-      <div className={`${styles.detailPanel} ${styles.detailGrid}`}>
-        {ordered.map((answer) => (
-          <DetailRow
-            key={`${answer.fieldKey}-${answer.fieldLabelSnapshot}`}
-            label={answer.fieldLabelSnapshot}
-            value={displayValue(answer)}
-          />
-        ))}
+        {contact.length > 0 ? (
+          <article className={styles.leadsDetailCard}>
+            <h2 className={styles.leadsDetailCardTitle}>Contacto</h2>
+            <dl className={styles.leadsDetailDl}>
+              {contact.map((answer) => (
+                <DetailTerm
+                  key={`${answer.fieldKey}-${answer.fieldLabelSnapshot}`}
+                  label={answer.fieldLabelSnapshot}
+                  value={displayValue(answer)}
+                  highlight={answer.fieldKey === "email" || answer.fieldKey === "phone"}
+                />
+              ))}
+            </dl>
+          </article>
+        ) : null}
+
+        <article className={`${styles.leadsDetailCard} ${styles.leadsDetailCardWide}`}>
+          <h2 className={styles.leadsDetailCardTitle}>Respuestas (snapshot)</h2>
+          <dl className={styles.leadsDetailDl}>
+            {(rest.length > 0 ? rest : ordered).map((answer) => (
+              <DetailTerm
+                key={`${answer.fieldKey}-${answer.fieldLabelSnapshot}`}
+                label={answer.fieldLabelSnapshot}
+                value={displayValue(answer)}
+              />
+            ))}
+          </dl>
+        </article>
       </div>
     </section>
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailTerm({
+  label,
+  value,
+  highlight,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}) {
   return (
-    <div className={styles.detailRow}>
-      <span className={styles.label}>{label}</span>
-      <span>{value}</span>
+    <div className={styles.leadsDetailRow}>
+      <dt>{label}</dt>
+      <dd className={highlight ? styles.leadsDetailValueEmphasis : undefined}>{value}</dd>
     </div>
   );
 }

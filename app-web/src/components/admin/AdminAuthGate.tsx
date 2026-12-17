@@ -2,12 +2,13 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { adminFetch } from "@/lib/api/admin-client";
+import { adminFetch, setAdminCsrfToken } from "@/lib/api/admin-client";
 import styles from "@/app/admin/admin.module.css";
 import { AdminSessionProvider, type AdminUser } from "./AdminSessionContext";
 
 type MeResponse = {
   user: AdminUser;
+  csrfToken?: string;
 };
 
 export function AdminAuthGate({ children }: { children: React.ReactNode }) {
@@ -24,10 +25,14 @@ export function AdminAuthGate({ children }: { children: React.ReactNode }) {
     }
     void adminFetch<MeResponse>("/api/admin/auth/me")
       .then((data) => {
+        if (data.csrfToken) {
+          setAdminCsrfToken(data.csrfToken);
+        }
         setUser(data.user);
         setState("authed");
       })
       .catch(() => {
+        setAdminCsrfToken(undefined);
         setUser(null);
         setState("guest");
         router.replace("/admin/login");

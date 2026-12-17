@@ -131,6 +131,8 @@ export class AuthService {
     if (!session) {
       throw new ApiError(401, "UNAUTHORIZED", "Sesión inválida o expirada.");
     }
-    return { ok: true, user: session.user };
+    const csrfFromCookie = req.cookies?.[CSRF_COOKIE];
+    const csrfToken = typeof csrfFromCookie === "string" && csrfFromCookie.length > 0 ? csrfFromCookie : undefined;
+    return { ok: true, user: session.user, ...(csrfToken ? { csrfToken } : {}) };
   }
 }
