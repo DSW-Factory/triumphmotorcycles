@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch, fetchApiHealth } from "@/lib/api/admin-client";
+import { AdminAlertDialog, type AdminAlertDialogProps } from "@/components/admin/AdminAlertDialog";
 import styles from "@/app/admin/admin.module.css";
 
 const FIELD_TYPES = [
@@ -53,6 +54,16 @@ type Draft = {
   fields: DraftField[];
 };
 
+type AlertConfig = {
+  title: string;
+  message: string;
+  variant?: AdminAlertDialogProps["variant"];
+  confirmLabel?: string;
+  cancelLabel?: string;
+  showCancel?: boolean;
+  onConfirm: () => void | Promise<void>;
+};
+
 const emptyField = (position: number): Partial<DraftField> => ({
   key: `campo_${Date.now()}`,
   label: "Nuevo campo",
@@ -66,58 +77,141 @@ const emptyField = (position: number): Partial<DraftField> => ({
   options: [],
 });
 
+function fieldNeedsOptions(type: FieldType) {
+  return type === "SELECT" || type === "RADIO" || type === "CHECKBOX";
+}
+
+function validateField(field: DraftField): string | null {
+  if (!field.label.trim()) {
+    return "La etiqueta del campo no puede estar vacía.";
+  }
+  if (!field.key.trim()) {
+    return "La clave del campo no puede estar vacía.";
+  }
+  if (fieldNeedsOptions(field.type)) {
+    if (field.options.length === 0) {
+      return "Agregá al menos una opción para este tipo de campo.";
+    }
+    for (const opt of field.options) {
+      if (!opt.label.trim() || !opt.value.trim()) {
+        return "Cada opción debe tener etiqueta y valor.";
+      }
+    }
+  }
+  return null;
+}
+
 export function FormBuilder() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [alert, setAlert] = useState<AlertConfig | null>(null);
+  const [alertBusy, setAlertBusy] = useState(false);
+  const loadSeq = useRef(0);
 
-  const runMutation = useCallback(async (fn: () => Promise<void>, okMessage: string) => {
-    setBusy(true);
-    setError("");
-    setStatus("");
-    try {
-      await fn();
-      setStatus(okMessage);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error de API");
-    } finally {
-      setBusy(false);
-    }
+  const showAlert = useCallback((config: AlertConfig) => {
+    setAlert(config);
   }, []);
 
-  const loadDraft = useCallback(async () => {
+  const closeAlert = useCallback(() => {
+    if (!alertBusy) {
+      setAlert(null);
+    }
+  }, [alertBusy]);
+
+  const showError = useCallback(
+    (message: string, title = "No se pudo completar la operación") => {
+      showAlert({
+        title,
+        message,
+        variant: "error",
+        confirmLabel: "Aceptar",
+        onConfirm: () => setAlert(null),
+      });
+    },
+    [showAlert],
+  );
+
+  const showSuccess = useCallback(
+    (title: string, message: string) => {
+      showAlert({
+        title,
+        message,
+        variant: "success",
+        confirmLabel: "Aceptar",
+        onConfirm: () => setAlert(null),
+      });
+    },
+    [showAlert],
+  );
+
+  const runMutation = useCallback(
+    async (fn: () => Promise<void>, success: { title: string; message: string }) => {
+      setBusy(true);
+      try {
+        await fn();
+        showSuccess(success.title, success.message);
+      } catch (err) {
+        showError(err instanceof Error ? err.message : "Error de API");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [showError, showSuccess],
+  );
+
+  const loadDraft = useCallback(async (): Promise<string | undefined> => {
+    const seq = ++loadSeq.current;
     const data = await adminFetch<{ draft: Draft; bootstrap?: { source: string } }>(
       "/api/admin/form/draft",
     );
-    setDraft(data.draft);
-    setSelectedId((current) => current ?? data.draft.fields[0]?.id ?? null);
-    if (data.bootstrap?.source === "from_publication") {
-      setStatus("Se recuperó el borrador desde la última versión publicada (los datos publicados no cambiaron).");
-    } else if (data.bootstrap?.source === "default") {
-      setStatus("Se creó un borrador inicial. Revisá la configuración antes de publicar.");
+    if (seq !== loadSeq.current) {
+      return undefined;
     }
+    setDraft(data.draft);
+    setSelectedId((current) => {
+      if (current && data.draft.fields.some((f) => f.id === current)) {
+        return current;
+      }
+      return data.draft.fields[0]?.id ?? null;
+    });
+    return data.bootstrap?.source;
   }, []);
 
   useEffect(() => {
-    void loadDraft().catch(async (err) => {
-      const message = err instanceof Error ? err.message : "Error";
-      const health = await fetchApiHealth();
-      if (health && health.build?.formDraftBootstrap !== true) {
-        setError(
-          `${message} La API en ejecución no reporta formDraftBootstrap en /health; reconstruí EasyPanel desde main.`,
-        );
-        return;
+    void (async () => {
+      try {
+        const bootstrap = await loadDraft();
+        if (bootstrap === "from_publication") {
+          showSuccess(
+            "Borrador restaurado",
+            "Se recuperó el borrador desde la última versión publicada. La versión publicada no cambió.",
+          );
+        } else if (bootstrap === "default") {
+          showSuccess(
+            "Borrador inicial",
+            "Se creó un borrador inicial. Revisá la configuración antes de publicar.",
+          );
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Error";
+        const health = await fetchApiHealth();
+        if (health && health.build?.formDraftBootstrap !== true) {
+          setLoadError(
+            `${message} La API en ejecución no reporta formDraftBootstrap en /health; reconstruí EasyPanel desde main.`,
+          );
+          return;
+        }
+        if (health?.build?.commit) {
+          setLoadError(`${message} (API build commit: ${health.build.commit})`);
+          return;
+        }
+        setLoadError(message);
       }
-      if (health?.build?.commit) {
-        setError(`${message} (API build commit: ${health.build.commit})`);
-        return;
-      }
-      setError(message);
-    });
-  }, [loadDraft]);
+    })();
+  }, [loadDraft, showSuccess]);
 
   const fields = useMemo(
     () => (draft ? [...draft.fields].sort((a, b) => a.position - b.position) : []),
@@ -142,10 +236,15 @@ export function FormBuilder() {
           requiredFieldsHint: draft.requiredFieldsHint,
         }),
       });
-    }, "Borrador guardado.");
+    }, { title: "Borrador guardado", message: "La configuración general del borrador se guardó correctamente." });
   }
 
   async function saveField(field: DraftField) {
+    const validationError = validateField(field);
+    if (validationError) {
+      showError(validationError, "Revisá el campo");
+      return;
+    }
     await runMutation(async () => {
       await adminFetch("/api/admin/form/fields", {
         method: "POST",
@@ -169,7 +268,10 @@ export function FormBuilder() {
         }),
       });
       await loadDraft();
-    }, `Campo «${field.label}» guardado en borrador.`);
+    }, {
+      title: "Campo guardado",
+      message: `El campo «${field.label}» se guardó en el borrador.`,
+    });
   }
 
   async function createField() {
@@ -191,26 +293,66 @@ export function FormBuilder() {
         }),
       });
       await loadDraft();
-    }, "Campo creado.");
+    }, { title: "Campo creado", message: "El nuevo campo se agregó al borrador." });
   }
 
-  async function deleteField(field: DraftField) {
-    if (
-      !confirm(
-        `¿Eliminar el campo «${field.label}» (${field.key})? Las solicitudes históricas conservan sus snapshots.`,
-      )
-    ) {
-      return;
-    }
-    await runMutation(async () => {
-      await adminFetch(`/api/admin/form/fields/${field.id}`, { method: "DELETE" });
-      if (selectedId === field.id) setSelectedId(null);
-      await loadDraft();
-    }, "Campo eliminado del borrador.");
+  function requestDeleteField(field: DraftField) {
+    showAlert({
+      title: "¿Eliminar este campo?",
+      message: `Se eliminará el campo «${field.label}» del borrador del formulario. Esta acción no debe modificar las solicitudes históricas existentes.`,
+      variant: "destructive",
+      confirmLabel: "Eliminar campo",
+      cancelLabel: "Cancelar",
+      showCancel: true,
+      onConfirm: async () => {
+        setBusy(true);
+        try {
+          await adminFetch(`/api/admin/form/fields/${field.id}`, { method: "DELETE" });
+          if (selectedId === field.id) {
+            setSelectedId(null);
+          }
+          await loadDraft();
+          setAlert(null);
+          showSuccess("Campo eliminado", `«${field.label}» se eliminó del borrador.`);
+        } catch (err) {
+          setAlert(null);
+          showError(err instanceof Error ? err.message : "Error de API");
+          throw err;
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  }
+
+  function requestPublish() {
+    showAlert({
+      title: "¿Publicar una nueva versión?",
+      message:
+        "El sitio público usará esta configuración del borrador sin redeploy. Las solicitudes ya recibidas conservan su snapshot histórico.",
+      variant: "default",
+      confirmLabel: "Publicar",
+      cancelLabel: "Cancelar",
+      showCancel: true,
+      onConfirm: async () => {
+        setBusy(true);
+        try {
+          await adminFetch("/api/admin/form/publish", { method: "POST" });
+          setAlert(null);
+          showSuccess("Versión publicada", "La nueva versión del formulario está disponible en el sitio.");
+        } catch (err) {
+          setAlert(null);
+          showError(err instanceof Error ? err.message : "Error de API");
+          throw err;
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   }
 
   async function reorder(nextIds: string[]) {
-    setError("");
+    setBusy(true);
     try {
       await adminFetch("/api/admin/form/fields/reorder", {
         method: "PUT",
@@ -218,26 +360,28 @@ export function FormBuilder() {
       });
       await loadDraft();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo reordenar.");
+      showError(err instanceof Error ? err.message : "No se pudo reordenar.");
       await loadDraft();
+    } finally {
+      setBusy(false);
     }
-  }
-
-  async function publish() {
-    if (
-      !confirm(
-        "¿Publicar una nueva versión del formulario?\n\nEl sitio público usará esta configuración sin redeploy.",
-      )
-    ) {
-      return;
-    }
-    await runMutation(async () => {
-      await adminFetch("/api/admin/form/publish", { method: "POST" });
-    }, "Nueva versión publicada.");
   }
 
   if (!draft) {
-    return error ? <p className={styles.error}>{error}</p> : <p className={styles.loadingBlock}>Cargando formulario…</p>;
+    if (loadError) {
+      return (
+        <AdminAlertDialog
+          open
+          title="No se pudo cargar el formulario"
+          message={loadError}
+          variant="error"
+          confirmLabel="Aceptar"
+          onConfirm={() => setLoadError("")}
+          onCancel={() => setLoadError("")}
+        />
+      );
+    }
+    return <p className={styles.loadingBlock}>Cargando formulario…</p>;
   }
 
   return (
@@ -253,35 +397,46 @@ export function FormBuilder() {
         <Box className={styles.panelCard}>
           <h2>Configuración general</h2>
           <Box className={styles.formStack}>
-            <LabelInput label="Título" value={draft.title} onChange={(v) => setDraft({ ...draft, title: v })} />
+            <LabelInput
+              label="Título"
+              value={draft.title}
+              disabled={busy}
+              onChange={(v) => setDraft({ ...draft, title: v })}
+            />
             <LabelTextarea
               label="Descripción"
               value={draft.description}
+              disabled={busy}
               onChange={(v) => setDraft({ ...draft, description: v })}
             />
             <LabelInput
               label="Texto del botón"
               value={draft.submitButtonText}
+              disabled={busy}
               onChange={(v) => setDraft({ ...draft, submitButtonText: v })}
             />
             <LabelInput
               label="Mensaje de éxito"
               value={draft.successMessage}
+              disabled={busy}
               onChange={(v) => setDraft({ ...draft, successMessage: v })}
             />
             <LabelInput
               label="Mensaje de error"
               value={draft.errorMessage}
+              disabled={busy}
               onChange={(v) => setDraft({ ...draft, errorMessage: v })}
             />
             <LabelInput
               label="Texto de consentimiento"
               value={draft.consentLabel ?? ""}
+              disabled={busy}
               onChange={(v) => setDraft({ ...draft, consentLabel: v || null })}
             />
             <label className={styles.checkRow}>
               <input
                 type="checkbox"
+                disabled={busy}
                 checked={draft.consentRequired}
                 onChange={(e) => setDraft({ ...draft, consentRequired: e.target.checked })}
               />
@@ -290,11 +445,13 @@ export function FormBuilder() {
             <LabelTextarea
               label="Ayuda de privacidad"
               value={draft.consentHelperText ?? ""}
+              disabled={busy}
               onChange={(v) => setDraft({ ...draft, consentHelperText: v || null })}
             />
             <LabelInput
               label="Hint de obligatorios"
               value={draft.requiredFieldsHint}
+              disabled={busy}
               onChange={(v) => setDraft({ ...draft, requiredFieldsHint: v })}
             />
           </Box>
@@ -307,7 +464,7 @@ export function FormBuilder() {
             >
               Guardar borrador
             </button>
-            <button type="button" className={styles.button} disabled={busy} onClick={() => void publish()}>
+            <button type="button" className={styles.button} disabled={busy} onClick={requestPublish}>
               Publicar cambios
             </button>
           </Box>
@@ -316,7 +473,12 @@ export function FormBuilder() {
         <Box className={styles.panelCard}>
           <Box className={styles.rowBetween}>
             <h2>Campos</h2>
-            <button type="button" className={`${styles.button} ${styles.buttonSecondary}`} onClick={() => void createField()}>
+            <button
+              type="button"
+              className={`${styles.button} ${styles.buttonSecondary}`}
+              disabled={busy}
+              onClick={() => void createField()}
+            >
               + Crear campo
             </button>
           </Box>
@@ -325,11 +487,11 @@ export function FormBuilder() {
               <li
                 key={field.id}
                 className={`${styles.fieldItem} ${selectedId === field.id ? styles.fieldItemActive : ""} ${!field.enabled ? styles.fieldItemDisabled : ""}`}
-                draggable
+                draggable={!busy}
                 onDragStart={() => setDraggingId(field.id)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => {
-                  if (!draggingId || draggingId === field.id) return;
+                  if (busy || !draggingId || draggingId === field.id) return;
                   const ids = fields.map((f) => f.id);
                   const from = ids.indexOf(draggingId);
                   const to = ids.indexOf(field.id);
@@ -339,7 +501,12 @@ export function FormBuilder() {
                   setDraggingId(null);
                 }}
               >
-                <button type="button" className={styles.fieldPick} onClick={() => setSelectedId(field.id)}>
+                <button
+                  type="button"
+                  className={styles.fieldPick}
+                  disabled={busy}
+                  onClick={() => setSelectedId(field.id)}
+                >
                   <span className={styles.dragHandle} aria-hidden="true">
                     ⋮⋮
                   </span>
@@ -359,65 +526,123 @@ export function FormBuilder() {
             <p className={styles.label}>Seleccioná un campo de la lista.</p>
           ) : (
             <FieldEditor
+              key={selected.id}
               field={selected}
-              onChange={(next) => {
+              disabled={busy}
+              onPreviewChange={(next) => {
                 setDraft({
                   ...draft,
                   fields: draft.fields.map((f) => (f.id === next.id ? next : f)),
                 });
               }}
-              onSave={() => {
-                const current = draft.fields.find((f) => f.id === selected.id);
-                if (current) void saveField(current);
-              }}
-              onDelete={() => void deleteField(selected)}
+              onSave={(fieldToSave) => void saveField(fieldToSave)}
+              onDelete={() => requestDeleteField(selected)}
             />
           )}
         </Box>
       </Box>
 
-      {error ? <p className={styles.error}>{error}</p> : null}
-      {status ? <p className={styles.statusOk}>{status}</p> : null}
-      {busy ? <p className={styles.loadingBlock} aria-live="polite">Guardando…</p> : null}
+      {busy ? (
+        <p className={styles.loadingBlock} aria-live="polite">
+          Procesando…
+        </p>
+      ) : null}
+
+      {alert ? (
+        <AdminAlertDialog
+          open
+          title={alert.title}
+          message={alert.message}
+          variant={alert.variant}
+          confirmLabel={alert.confirmLabel}
+          cancelLabel={alert.cancelLabel}
+          showCancel={alert.showCancel}
+          busy={alertBusy}
+          onCancel={closeAlert}
+          onConfirm={async () => {
+            if (alert.showCancel) {
+              setAlertBusy(true);
+            }
+            try {
+              await alert.onConfirm();
+              if (!alert.showCancel) {
+                setAlert(null);
+              }
+            } catch (err) {
+              showError(err instanceof Error ? err.message : "Error de API");
+            } finally {
+              if (alert.showCancel) {
+                setAlertBusy(false);
+              }
+            }
+          }}
+        />
+      ) : null}
     </section>
   );
 }
 
 function FieldEditor({
   field,
-  onChange,
+  disabled,
+  onPreviewChange,
   onSave,
   onDelete,
 }: {
   field: DraftField;
-  onChange: (field: DraftField) => void;
-  onSave: () => void;
+  disabled: boolean;
+  onPreviewChange: (field: DraftField) => void;
+  onSave: (field: DraftField) => void;
   onDelete: () => void;
 }) {
-  const hasOptions = field.type === "SELECT" || field.type === "RADIO" || field.type === "CHECKBOX";
+  const [local, setLocal] = useState<DraftField>(field);
+
+  useEffect(() => {
+    setLocal(field);
+  }, [field]);
+
+  const update = (next: DraftField) => {
+    setLocal(next);
+    onPreviewChange(next);
+  };
+
+  const hasOptions = fieldNeedsOptions(local.type);
   const maxLength =
-    typeof field.validationConfig?.maxLength === "number" ? field.validationConfig.maxLength : "";
+    typeof local.validationConfig?.maxLength === "number" ? local.validationConfig.maxLength : "";
 
   return (
     <Box className={styles.formStack}>
-      <LabelInput label="Clave (estable)" value={field.key} onChange={(v) => onChange({ ...field, key: v })} />
-      <LabelInput label="Etiqueta" value={field.label} onChange={(v) => onChange({ ...field, label: v })} />
+      <LabelInput
+        label="Clave (estable)"
+        value={local.key}
+        disabled={disabled}
+        onChange={(v) => update({ ...local, key: v })}
+      />
+      <LabelInput
+        label="Etiqueta"
+        value={local.label}
+        disabled={disabled}
+        onChange={(v) => update({ ...local, label: v })}
+      />
       <LabelInput
         label="Placeholder"
-        value={field.placeholder ?? ""}
-        onChange={(v) => onChange({ ...field, placeholder: v || null })}
+        value={local.placeholder ?? ""}
+        disabled={disabled}
+        onChange={(v) => update({ ...local, placeholder: v || null })}
       />
       <LabelTextarea
         label="Descripción"
-        value={field.description ?? ""}
-        onChange={(v) => onChange({ ...field, description: v || null })}
+        value={local.description ?? ""}
+        disabled={disabled}
+        onChange={(v) => update({ ...local, description: v || null })}
       />
       <label>
         Tipo
         <select
           className={styles.input}
-          value={field.type}
-          onChange={(e) => onChange({ ...field, type: e.target.value as FieldType })}
+          value={local.type}
+          disabled={disabled}
+          onChange={(e) => update({ ...local, type: e.target.value as FieldType })}
         >
           {FIELD_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -429,42 +654,51 @@ function FieldEditor({
       <label className={styles.checkRow}>
         <input
           type="checkbox"
-          checked={field.required}
-          onChange={(e) => onChange({ ...field, required: e.target.checked })}
+          disabled={disabled}
+          checked={local.required}
+          onChange={(e) => update({ ...local, required: e.target.checked })}
         />
         Obligatorio
       </label>
       <label className={styles.checkRow}>
         <input
           type="checkbox"
-          checked={field.enabled}
-          onChange={(e) => onChange({ ...field, enabled: e.target.checked })}
+          disabled={disabled}
+          checked={local.enabled}
+          onChange={(e) => update({ ...local, enabled: e.target.checked })}
         />
         Activo en borrador
       </label>
-      {(field.type === "TEXT" || field.type === "TEXTAREA") && (
+      {(local.type === "TEXT" || local.type === "TEXTAREA") && (
         <LabelInput
           label="Máximo de caracteres"
           value={String(maxLength)}
+          disabled={disabled}
           onChange={(v) =>
-            onChange({
-              ...field,
-              validationConfig: { ...field.validationConfig, maxLength: Number(v) || undefined },
+            update({
+              ...local,
+              validationConfig: { ...local.validationConfig, maxLength: Number(v) || undefined },
             })
           }
         />
       )}
       {hasOptions ? (
         <OptionsEditor
-          options={field.options}
-          onChange={(options) => onChange({ ...field, options })}
+          disabled={disabled}
+          options={local.options}
+          onChange={(options) => update({ ...local, options })}
         />
       ) : null}
       <Box className={styles.actionsRow}>
-        <button type="button" className={styles.button} onClick={onSave}>
+        <button type="button" className={styles.button} disabled={disabled} onClick={() => onSave(local)}>
           Guardar campo en borrador
         </button>
-        <button type="button" className={`${styles.button} ${styles.buttonDanger}`} onClick={onDelete}>
+        <button
+          type="button"
+          className={`${styles.button} ${styles.buttonDanger}`}
+          disabled={disabled}
+          onClick={onDelete}
+        >
           Eliminar campo
         </button>
       </Box>
@@ -474,9 +708,11 @@ function FieldEditor({
 
 function OptionsEditor({
   options,
+  disabled,
   onChange,
 }: {
   options: FieldOption[];
+  disabled: boolean;
   onChange: (options: FieldOption[]) => void;
 }) {
   return (
@@ -487,6 +723,7 @@ function OptionsEditor({
           <input
             className={styles.input}
             value={opt.label}
+            disabled={disabled}
             onChange={(e) => {
               const next = [...options];
               next[index] = { ...opt, label: e.target.value };
@@ -497,6 +734,7 @@ function OptionsEditor({
           <input
             className={styles.input}
             value={opt.value}
+            disabled={disabled}
             onChange={(e) => {
               const next = [...options];
               next[index] = { ...opt, value: e.target.value };
@@ -507,6 +745,7 @@ function OptionsEditor({
           <label className={styles.checkRow}>
             <input
               type="checkbox"
+              disabled={disabled}
               checked={opt.enabled}
               onChange={(e) => {
                 const next = [...options];
@@ -519,6 +758,7 @@ function OptionsEditor({
           <button
             type="button"
             className={`${styles.button} ${styles.buttonSecondary}`}
+            disabled={disabled}
             onClick={() => onChange(options.filter((_, i) => i !== index))}
           >
             Quitar
@@ -528,6 +768,7 @@ function OptionsEditor({
       <button
         type="button"
         className={`${styles.button} ${styles.buttonSecondary}`}
+        disabled={disabled}
         onClick={() =>
           onChange([
             ...options,
@@ -544,16 +785,23 @@ function OptionsEditor({
 function LabelInput({
   label,
   value,
+  disabled,
   onChange,
 }: {
   label: string;
   value: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   return (
     <label>
       {label}
-      <input className={styles.input} value={value} onChange={(e) => onChange(e.target.value)} />
+      <input
+        className={styles.input}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </label>
   );
 }
@@ -561,20 +809,28 @@ function LabelInput({
 function LabelTextarea({
   label,
   value,
+  disabled,
   onChange,
 }: {
   label: string;
   value: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   return (
     <label>
       {label}
-      <textarea className={styles.input} rows={3} value={value} onChange={(e) => onChange(e.target.value)} />
+      <textarea
+        className={styles.input}
+        rows={3}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </label>
   );
 }
 
-function Box({ className, children }: { className?: string; children: React.ReactNode }) {
+function Box({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={className}>{children}</div>;
 }

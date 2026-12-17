@@ -51,32 +51,47 @@ export class FormService {
 
   async upsertField(dto: UpsertDraftFieldDto, userId: string) {
     await ensureDraftInitialized(this.prisma);
+    const draftId = "singleton";
     const field = await this.prisma.$transaction(async (tx) => {
-      const saved = await tx.formDraftField.upsert({
-        where: { draftId_key: { draftId: "singleton", key: dto.key } },
-        create: {
-          draftId: "singleton",
-          key: dto.key,
-          label: dto.label,
-          placeholder: dto.placeholder ?? null,
-          description: dto.description ?? null,
-          type: dto.type,
-          required: dto.required,
-          enabled: dto.enabled,
-          position: dto.position,
-          validationConfig: (dto.validationConfig ?? undefined) as Prisma.InputJsonValue,
-        },
-        update: {
-          label: dto.label,
-          placeholder: dto.placeholder ?? null,
-          description: dto.description ?? null,
-          type: dto.type,
-          required: dto.required,
-          enabled: dto.enabled,
-          position: dto.position,
-          validationConfig: (dto.validationConfig ?? undefined) as Prisma.InputJsonValue,
-        },
-      });
+      const baseData = {
+        label: dto.label,
+        placeholder: dto.placeholder ?? null,
+        description: dto.description ?? null,
+        type: dto.type,
+        required: dto.required,
+        enabled: dto.enabled,
+        position: dto.position,
+        validationConfig: (dto.validationConfig ?? undefined) as Prisma.InputJsonValue,
+      };
+
+      let saved: { id: string };
+
+      if (dto.id) {
+        const existing = await tx.formDraftField.findFirst({
+          where: { id: dto.id, draftId },
+        });
+        if (!existing) {
+          throw new ApiError(404, "FIELD_NOT_FOUND", "Campo no encontrado.");
+        }
+        if (dto.key !== existing.key) {
+          const conflict = await tx.formDraftField.findFirst({
+            where: { draftId, key: dto.key, NOT: { id: dto.id } },
+          });
+          if (conflict) {
+            throw new ApiError(409, "FIELD_KEY_CONFLICT", "Ya existe otro campo con esta clave.");
+          }
+        }
+        saved = await tx.formDraftField.update({
+          where: { id: dto.id },
+          data: { ...baseData, key: dto.key },
+        });
+      } else {
+        saved = await tx.formDraftField.upsert({
+          where: { draftId_key: { draftId, key: dto.key } },
+          create: { draftId, key: dto.key, ...baseData },
+          update: baseData,
+        });
+      }
 
       if (dto.options) {
         await tx.formDraftFieldOption.deleteMany({ where: { fieldId: saved.id } });
@@ -110,7 +125,9 @@ export class FormService {
   }
 
   async deleteField(fieldId: string, userId: string) {
-    const field = await this.prisma.formDraftField.findUnique({ where: { id: fieldId } });
+    const field = await this.prisma.formDraftField.findFirst({
+      where: { id: fieldId, draftId: "singleton" },
+    });
     if (!field) {
       throw new ApiError(404, "FIELD_NOT_FOUND", "Campo no encontrado.");
     }
