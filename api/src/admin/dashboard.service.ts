@@ -1,6 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 
+const RECENT_PREVIEW_FIELD_KEYS = ["firstName", "lastName", "email"] as const;
+
 @Injectable()
 export class DashboardService {
   constructor(private readonly prisma: PrismaService) {}
@@ -47,7 +49,10 @@ export class DashboardService {
       take: limit,
       include: {
         publication: { select: { version: true } },
-        answers: true,
+        answers: {
+          where: { fieldKey: { in: [...RECENT_PREVIEW_FIELD_KEYS] } },
+          select: { fieldKey: true, value: true },
+        },
       },
     });
 

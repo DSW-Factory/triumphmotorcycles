@@ -43,23 +43,47 @@ export default function AdminDashboardPage() {
   const session = useAdminSession();
   const [metrics, setMetrics] = useState<MetricsResponse["metrics"] | null>(null);
   const [recent, setRecent] = useState<RecentResponse["items"]>([]);
+  const [metricsLoading, setMetricsLoading] = useState(true);
+  const [recentLoading, setRecentLoading] = useState(true);
   const [error, setError] = useState("");
 
   const welcomeName = session?.name?.trim() || session?.email || "Administrador";
 
   useEffect(() => {
-    void (async () => {
-      try {
-        const [m, r] = await Promise.all([
-          adminFetch<MetricsResponse>("/api/admin/dashboard/metrics"),
-          adminFetch<RecentResponse>("/api/admin/dashboard/recent-submissions?limit=8"),
-        ]);
-        setMetrics(m.metrics);
-        setRecent(r.items);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "No autorizado o API no disponible.");
-      }
-    })();
+    let cancelled = false;
+    setMetricsLoading(true);
+    setRecentLoading(true);
+    setError("");
+
+    void adminFetch<MetricsResponse>("/api/admin/dashboard/metrics")
+      .then((m) => {
+        if (!cancelled) setMetrics(m.metrics);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "No autorizado o API no disponible.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setMetricsLoading(false);
+      });
+
+    void adminFetch<RecentResponse>("/api/admin/dashboard/recent-submissions?limit=8")
+      .then((r) => {
+        if (!cancelled) setRecent(r.items);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError((prev) => prev || (err instanceof Error ? err.message : "No autorizado o API no disponible."));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setRecentLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (error) {
@@ -95,17 +119,19 @@ export default function AdminDashboardPage() {
 
       <div className={t.metricGrid}>
         <article className={`${t.metricCard} ${t.metricCardDark}`}>
-          <p className={t.metricValue}>{metrics?.totalSubmissions ?? "—"}</p>
+          <p className={t.metricValue}>{metricsLoading ? "…" : (metrics?.totalSubmissions ?? "—")}</p>
           <p className={t.metricLabel}>Solicitudes totales</p>
           <p className={t.metricHint}>Todas las consultas registradas en el sistema</p>
         </article>
         <article className={t.metricCard}>
-          <p className={t.metricValue}>{metrics?.monthSubmissions ?? "—"}</p>
+          <p className={t.metricValue}>{metricsLoading ? "…" : (metrics?.monthSubmissions ?? "—")}</p>
           <p className={t.metricLabel}>Este mes</p>
           <p className={t.metricHint}>Envíos desde el primer día del mes en curso</p>
         </article>
         <article className={t.metricCard}>
-          <p className={t.metricValue}>v{metrics?.publishedForm?.version ?? "—"}</p>
+          <p className={t.metricValue}>
+            {metricsLoading ? "…" : `v${metrics?.publishedForm?.version ?? "—"}`}
+          </p>
           <p className={t.metricLabel}>Formulario publicado</p>
           <p className={t.metricHint}>
             {metrics?.publishedForm?.title?.trim() ? metrics.publishedForm.title : "Sin título en publicación"}
@@ -113,7 +139,7 @@ export default function AdminDashboardPage() {
         </article>
       </div>
 
-      {statusCounts ? (
+      {!metricsLoading && statusCounts ? (
         <div className={t.panel}>
           <h2 className={t.panelTitle}>Solicitudes por estado</h2>
           <div className={t.statusStrip}>
@@ -148,7 +174,9 @@ export default function AdminDashboardPage() {
 
       <div className={t.panel}>
         <h2 className={t.panelTitle}>Actividad reciente</h2>
-        {recent.length === 0 ? (
+        {recentLoading ? (
+          <p className={t.emptyState}>Cargando actividad reciente…</p>
+        ) : recent.length === 0 ? (
           <p className={t.emptyState}>Todavía no hay solicitudes para mostrar.</p>
         ) : (
           <div className={t.tableWrap}>
