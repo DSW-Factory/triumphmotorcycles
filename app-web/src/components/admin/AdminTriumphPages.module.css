@@ -636,6 +636,10 @@
   grid-template-columns: 1fr;
 }
 
+.filtersRowSecondary {
+  margin-top: 0.85rem;
+}
+
 @media (min-width: 48rem) {
   .filtersRowPrimary {
     grid-template-columns: minmax(9rem, 1fr) minmax(12rem, 1.35fr) minmax(12rem, 1.2fr);
