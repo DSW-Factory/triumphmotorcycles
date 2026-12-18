@@ -4,6 +4,7 @@ import { ApiError } from "../common/errors";
 import { FormService } from "../form/form.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { argentinaDayEndUtc, argentinaDayStartUtc } from "./argentina-date-range";
+import { DEMO_LEAD_SOURCE } from "./leads-demo.service";
 import { LeadValidationService } from "./lead-validation.service";
 
 class HttpValidationError extends HttpException {
@@ -175,6 +176,7 @@ export class LeadsService {
         submittedAt: item.submittedAt,
         status: item.status,
         publicationVersion: item.publication.version,
+        isDemo: item.source === DEMO_LEAD_SOURCE,
         preview: this.buildPreview(item.answers),
       })),
       page: params.page,

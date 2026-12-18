@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminFetch } from "@/lib/api/admin-client";
-import styles from "../admin.module.css";
+import t from "@/components/admin/AdminTriumphPages.module.css";
 
 type LeadsResponse = {
   items: Array<{
@@ -12,6 +12,7 @@ type LeadsResponse = {
     submittedAt: string;
     status: string;
     publicationVersion: number;
+    isDemo?: boolean;
     preview: { firstName: string; lastName: string; email: string; phone: string };
   }>;
   total: number;
@@ -26,10 +27,7 @@ type DealerOptionsResponse = {
 };
 
 const EMPTY_FILTERS = {
-  firstName: "",
-  lastName: "",
   email: "",
-  phone: "",
   status: "",
   dealerId: "",
   from: "",
@@ -43,6 +41,18 @@ const STATUS_OPTIONS = [
   { value: "PROCESSING", label: "En proceso" },
   { value: "CLOSED", label: "Cerrada" },
 ];
+
+function statusLabel(status: string) {
+  if (status === "PROCESSING") return "En proceso";
+  if (status === "CLOSED") return "Cerrada";
+  return "Recibida";
+}
+
+function statusBadgeClass(status: string) {
+  if (status === "PROCESSING") return t.badgeProcessing;
+  if (status === "CLOSED") return t.badgeClosed;
+  return t.badgeReceived;
+}
 
 export default function AdminLeadsPage() {
   const [items, setItems] = useState<LeadsResponse["items"]>([]);
@@ -105,13 +115,6 @@ export default function AdminLeadsPage() {
 
   const hasFilters = Object.values(filters).some((v) => v.trim().length > 0);
 
-  const dateRangeLabel = useMemo(() => {
-    if (filters.from && filters.to) return `${filters.from} → ${filters.to}`;
-    if (filters.from) return `Desde ${filters.from}`;
-    if (filters.to) return `Hasta ${filters.to}`;
-    return "";
-  }, [filters.from, filters.to]);
-
   async function runDemo(action: "seed" | "clear") {
     setDemoBusy(true);
     setDemoMessage("");
@@ -120,12 +123,12 @@ export default function AdminLeadsPage() {
         const result = await adminFetch<{ created: number }>("/api/admin/leads/demo/seed", {
           method: "POST",
         });
-        setDemoMessage(`Se cargaron ${result.created} solicitudes de prueba.`);
+        setDemoMessage(`Se cargaron ${result.created} solicitudes de ejemplo (marcadas internamente como demo).`);
       } else {
         const result = await adminFetch<{ deleted: number }>("/api/admin/leads/demo", {
           method: "DELETE",
         });
-        setDemoMessage(`Se eliminaron ${result.deleted} solicitudes de prueba.`);
+        setDemoMessage(`Se eliminaron ${result.deleted} solicitudes de prueba. Las reales no se modificaron.`);
       }
       setPage(1);
       setFilters({ ...filters });
@@ -137,30 +140,30 @@ export default function AdminLeadsPage() {
   }
 
   return (
-    <section className={styles.leadsSection} aria-labelledby="admin-leads-title">
-      <header className={styles.leadsHero}>
+    <section className={t.shell} aria-labelledby="admin-leads-title">
+      <header className={`${t.hero} ${t.heroSplit}`}>
         <div>
-          <h1 id="admin-leads-title" className={styles.pageTitle}>
+          <h1 id="admin-leads-title" className={t.heroTitle}>
             Solicitudes
           </h1>
-          <p className={styles.pageSubtitle}>
-            Consultá envíos del formulario público, filtrá por contacto, concesionario o fecha y abrí cada solicitud.
+          <p className={t.heroSubtitle}>
+            Revisá envíos del formulario público, filtrá por estado, concesionario o fechas y abrí cada solicitud.
           </p>
         </div>
-        <dl className={styles.leadsStats} aria-label="Resumen de la página actual">
-          <div>
+        <dl className={t.statRow} aria-label="Resumen del listado filtrado">
+          <div className={t.statItem}>
             <dt>Total (filtro)</dt>
             <dd>{loading ? "…" : total}</dd>
           </div>
-          <div>
+          <div className={t.statItem}>
             <dt>En esta página</dt>
             <dd>{loading ? "…" : items.length}</dd>
           </div>
-          <div>
+          <div className={t.statItem}>
             <dt>Recibidas</dt>
             <dd>{loading ? "…" : statusCounts.RECEIVED}</dd>
           </div>
-          <div>
+          <div className={t.statItem}>
             <dt>En proceso</dt>
             <dd>{loading ? "…" : statusCounts.PROCESSING}</dd>
           </div>
@@ -168,217 +171,250 @@ export default function AdminLeadsPage() {
       </header>
 
       {demoEnabled ? (
-        <div className={styles.leadsDemoTools}>
-          <p className={styles.label}>
-            Datos de prueba (solo desarrollo). Las solicitudes demo no se crean en producción.
+        <div className={t.demoBanner} role="region" aria-label="Datos de demostración">
+          <p>
+            <strong>Ejemplos para desarrollo.</strong> Carga 18 solicitudes ficticias marcadas solo como demo, sin
+            notificaciones. No disponible en producción.
           </p>
-          <button
-            type="button"
-            className={`${styles.button} ${styles.buttonSecondary}`}
-            disabled={demoBusy}
-            onClick={() => void runDemo("seed")}
-          >
-            Cargar ejemplos
-          </button>
-          <button
-            type="button"
-            className={`${styles.button} ${styles.buttonDanger}`}
-            disabled={demoBusy}
-            onClick={() => void runDemo("clear")}
-          >
-            Limpiar ejemplos
-          </button>
-          {demoMessage ? <p className={styles.label}>{demoMessage}</p> : null}
+          <div className={t.demoActions}>
+            <button
+              type="button"
+              className={t.btnSecondary}
+              disabled={demoBusy}
+              onClick={() => void runDemo("seed")}
+            >
+              Cargar 18 ejemplos
+            </button>
+            <button
+              type="button"
+              className={t.btnDanger}
+              disabled={demoBusy}
+              onClick={() => void runDemo("clear")}
+            >
+              Limpiar solo demo
+            </button>
+            {demoMessage ? <span className={t.metricHint}>{demoMessage}</span> : null}
+          </div>
         </div>
       ) : null}
 
-      <div className={styles.leadsToolbar}>
-        <div className={styles.leadsSearchRow}>
-          <label className={styles.leadsSearchLabel}>
-            <span className={styles.srOnly}>Búsqueda general</span>
-            <input
-              className={`${styles.input} ${styles.leadsSearchInput}`}
-              placeholder="Buscar en solicitudes…"
-              value={filters.q}
-              onChange={(e) => {
-                setPage(1);
-                setFilters({ ...filters, q: e.target.value });
-              }}
-            />
-          </label>
-          <select
-            className={`${styles.input} ${styles.leadsStatusSelect}`}
-            value={filters.status}
+      <div className={t.toolbar}>
+        <label className={`${t.field} ${t.toolbarGrow}`}>
+          <span className={t.srOnly}>Búsqueda general</span>
+          <input
+            className={t.control}
+            placeholder="Buscar por texto o número de solicitud…"
+            value={filters.q}
             onChange={(e) => {
               setPage(1);
-              setFilters({ ...filters, status: e.target.value });
+              setFilters({ ...filters, q: e.target.value });
             }}
-            aria-label="Filtrar por estado"
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value || "all"} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          <select
-            className={`${styles.input} ${styles.leadsStatusSelect}`}
-            value={filters.dealerId}
-            onChange={(e) => {
+          />
+        </label>
+        <select
+          className={t.control}
+          value={filters.status}
+          onChange={(e) => {
+            setPage(1);
+            setFilters({ ...filters, status: e.target.value });
+          }}
+          aria-label="Filtrar por estado"
+        >
+          {STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value || "all"} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <select
+          className={t.control}
+          value={filters.dealerId}
+          onChange={(e) => {
+            setPage(1);
+            setFilters({ ...filters, dealerId: e.target.value });
+          }}
+          aria-label="Filtrar por concesionario"
+        >
+          <option value="">Todos los concesionarios</option>
+          {dealerOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        {hasFilters ? (
+          <button
+            type="button"
+            className={t.btnSecondary}
+            onClick={() => {
               setPage(1);
-              setFilters({ ...filters, dealerId: e.target.value });
+              setFilters(EMPTY_FILTERS);
             }}
-            aria-label="Filtrar por concesionario"
           >
-            <option value="">Todos los concesionarios</option>
-            {dealerOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          {hasFilters ? (
-            <button
-              type="button"
-              className={`${styles.button} ${styles.buttonSecondary} ${styles.leadsClearBtn}`}
-              onClick={() => {
-                setPage(1);
-                setFilters(EMPTY_FILTERS);
-              }}
-            >
-              Limpiar filtros
-            </button>
-          ) : null}
-        </div>
-
-        {dateRangeLabel ? (
-          <p className={styles.label} role="status">
-            Rango de fechas: {dateRangeLabel}
-          </p>
+            Limpiar filtros
+          </button>
         ) : null}
+      </div>
 
-        <details className={styles.leadsFiltersDetails}>
-          <summary>Filtros avanzados</summary>
-          <div className={styles.leadsFiltersGrid}>
+      <details className={t.filtersPanel}>
+        <summary>Filtros adicionales</summary>
+        <div className={t.filtersGrid}>
+          <label className={t.field}>
+            Email
             <input
-              className={styles.input}
-              placeholder="Nombre"
-              value={filters.firstName}
-              onChange={(e) => {
-                setPage(1);
-                setFilters({ ...filters, firstName: e.target.value });
-              }}
-            />
-            <input
-              className={styles.input}
-              placeholder="Apellido"
-              value={filters.lastName}
-              onChange={(e) => {
-                setPage(1);
-                setFilters({ ...filters, lastName: e.target.value });
-              }}
-            />
-            <input
-              className={styles.input}
-              placeholder="Email"
+              className={t.control}
+              type="email"
+              placeholder="correo@ejemplo.com"
               value={filters.email}
               onChange={(e) => {
                 setPage(1);
                 setFilters({ ...filters, email: e.target.value });
               }}
             />
+          </label>
+          <label className={t.field}>
+            Desde
             <input
-              className={styles.input}
-              placeholder="Teléfono"
-              value={filters.phone}
+              className={t.control}
+              type="date"
+              value={filters.from}
               onChange={(e) => {
                 setPage(1);
-                setFilters({ ...filters, phone: e.target.value });
+                setFilters({ ...filters, from: e.target.value });
               }}
             />
-            <div className={styles.leadsDateFilters}>
-              <label>
-                Desde
-                <input
-                  className={styles.input}
-                  type="date"
-                  value={filters.from}
-                  onChange={(e) => {
-                    setPage(1);
-                    setFilters({ ...filters, from: e.target.value });
-                  }}
-                />
-              </label>
-              <label>
-                Hasta
-                <input
-                  className={styles.input}
-                  type="date"
-                  value={filters.to}
-                  onChange={(e) => {
-                    setPage(1);
-                    setFilters({ ...filters, to: e.target.value });
-                  }}
-                />
-              </label>
+          </label>
+          <label className={t.field}>
+            Hasta
+            <input
+              className={t.control}
+              type="date"
+              value={filters.to}
+              onChange={(e) => {
+                setPage(1);
+                setFilters({ ...filters, to: e.target.value });
+              }}
+            />
+          </label>
+        </div>
+      </details>
+
+      {error ? <p className={t.error}>{error}</p> : null}
+
+      {loading ? <p className={t.loading}>Cargando solicitudes…</p> : null}
+
+      {!loading && items.length === 0 ? (
+        <p className={t.emptyState}>No hay solicitudes que coincidan con los filtros.</p>
+      ) : null}
+
+      {!loading && items.length > 0 ? (
+        <>
+          <div className={t.tableDesktopOnly}>
+            <div className={t.tableWrap}>
+              <table className={t.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Contacto</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Teléfono</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Form</th>
+                    <th scope="col" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        {item.submissionNumber}
+                        {item.isDemo ? (
+                          <span className={`${t.badge} ${t.badgeDemo}`} style={{ marginLeft: "0.35rem" }}>
+                            Demo
+                          </span>
+                        ) : null}
+                      </td>
+                      <td>
+                        {item.preview.firstName} {item.preview.lastName}
+                      </td>
+                      <td>{item.preview.email || "—"}</td>
+                      <td>{item.preview.phone || "—"}</td>
+                      <td>
+                        {new Date(item.submittedAt).toLocaleString("es-AR", {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        })}
+                      </td>
+                      <td>
+                        <span className={`${t.badge} ${statusBadgeClass(item.status)}`}>
+                          {statusLabel(item.status)}
+                        </span>
+                      </td>
+                      <td>v{item.publicationVersion}</td>
+                      <td>
+                        <Link href={`/admin/leads/${item.id}`} className={t.linkAction}>
+                          Detalle
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-        </details>
-      </div>
 
-      {error ? <p className={styles.error}>{error}</p> : null}
-
-      <ul className={styles.leadsList} aria-busy={loading}>
-        {!loading && items.length === 0 ? (
-          <li className={styles.leadsEmpty}>No hay solicitudes que coincidan con los filtros.</li>
-        ) : (
-          items.map((item) => (
-            <li key={item.id}>
-              <article className={styles.leadsCard}>
-                <div className={styles.leadsCardMain}>
-                  <p className={styles.leadsCardId}>#{item.submissionNumber}</p>
-                  <h2 className={styles.leadsCardName}>
-                    {item.preview.firstName} {item.preview.lastName}
-                  </h2>
-                  <p className={styles.leadsCardMeta}>
-                    <span>{item.preview.email}</span>
-                    {item.preview.phone ? <span>{item.preview.phone}</span> : null}
-                  </p>
+          <div className={t.tableMobileOnly} aria-hidden={loading}>
+            {items.map((item) => (
+              <article key={item.id} className={t.leadCard}>
+                <div className={t.leadCardHead}>
+                  <div>
+                    <p className={t.metricHint}>#{item.submissionNumber}</p>
+                    <h2 className={t.leadCardName}>
+                      {item.preview.firstName} {item.preview.lastName}
+                    </h2>
+                    <p className={t.leadCardMeta}>
+                      {item.preview.email}
+                      {item.preview.phone ? ` · ${item.preview.phone}` : ""}
+                    </p>
+                  </div>
+                  <span className={`${t.badge} ${statusBadgeClass(item.status)}`}>
+                    {statusLabel(item.status)}
+                  </span>
                 </div>
-                <div className={styles.leadsCardAside}>
-                  <time className={styles.leadsCardDate} dateTime={item.submittedAt}>
-                    {new Date(item.submittedAt).toLocaleString("es-AR", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                  </time>
-                  <span className={styles.leadsVersion}>v{item.publicationVersion}</span>
-                  <StatusBadge status={item.status} />
-                  <Link className={styles.leadsCardAction} href={`/admin/leads/${item.id}`}>
-                    Ver detalle
-                  </Link>
-                </div>
+                <p className={t.leadCardMeta}>
+                  {new Date(item.submittedAt).toLocaleString("es-AR")}
+                  {item.isDemo ? (
+                    <>
+                      {" "}
+                      · <span className={`${t.badge} ${t.badgeDemo}`}>Demo</span>
+                    </>
+                  ) : null}
+                </p>
+                <Link href={`/admin/leads/${item.id}`} className={t.linkAction}>
+                  Ver detalle
+                </Link>
               </article>
-            </li>
-          ))
-        )}
-      </ul>
+            ))}
+          </div>
+        </>
+      ) : null}
 
-      <div className={styles.leadsPagination}>
+      <div className={t.pagination}>
         <button
           type="button"
-          className={`${styles.button} ${styles.buttonSecondary}`}
+          className={t.btnSecondary}
           disabled={page <= 1 || loading}
           onClick={() => setPage((p) => p - 1)}
         >
           Anterior
         </button>
-        <span className={styles.label}>
+        <span className={t.metricHint}>
           Página {page} · {total} resultados
         </span>
         <button
           type="button"
-          className={`${styles.button} ${styles.buttonSecondary}`}
+          className={t.btnSecondary}
           disabled={page * pageSize >= total || loading}
           onClick={() => setPage((p) => p + 1)}
         >
@@ -386,13 +422,5 @@ export default function AdminLeadsPage() {
         </button>
       </div>
     </section>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const label =
-    status === "PROCESSING" ? "En proceso" : status === "CLOSED" ? "Cerrada" : "Recibida";
-  return (
-    <span className={`${styles.leadsStatus} ${styles[`leadsStatus_${status}`] ?? ""}`}>{label}</span>
   );
 }

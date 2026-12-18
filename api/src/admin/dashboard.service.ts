@@ -9,7 +9,7 @@ export class DashboardService {
     const now = new Date();
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
-    const [total, monthCount, latestPublication] = await Promise.all([
+    const [total, monthCount, latestPublication, statusGroups] = await Promise.all([
       this.prisma.leadSubmission.count(),
       this.prisma.leadSubmission.count({ where: { submittedAt: { gte: monthStart } } }),
       this.prisma.formPublication.findFirst({
@@ -17,7 +17,18 @@ export class DashboardService {
         orderBy: { version: "desc" },
         select: { id: true, version: true, publishedAt: true, title: true },
       }),
+      this.prisma.leadSubmission.groupBy({
+        by: ["status"],
+        _count: { _all: true },
+      }),
     ]);
+
+    const statusCounts = { RECEIVED: 0, PROCESSING: 0, CLOSED: 0 };
+    for (const row of statusGroups) {
+      if (row.status in statusCounts) {
+        statusCounts[row.status as keyof typeof statusCounts] = row._count._all;
+      }
+    }
 
     return {
       ok: true,
@@ -25,6 +36,7 @@ export class DashboardService {
         totalSubmissions: total,
         monthSubmissions: monthCount,
         publishedForm: latestPublication,
+        statusCounts,
       },
     };
   }

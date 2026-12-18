@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api/admin-client";
-import styles from "../../admin.module.css";
+import t from "@/components/admin/AdminTriumphPages.module.css";
+
+const DEMO_SOURCE = "__demo_seed__";
 
 type LeadDetailResponse = {
   submission: {
@@ -12,6 +14,7 @@ type LeadDetailResponse = {
     submissionNumber: number;
     submittedAt: string;
     status: string;
+    source: string | null;
     consentAccepted: boolean;
     consentText: string | null;
     publication: { version: number; title: string };
@@ -34,6 +37,18 @@ const PREFERRED_KEYS = [
   "message",
 ];
 
+function statusLabel(status: string) {
+  if (status === "PROCESSING") return "En proceso";
+  if (status === "CLOSED") return "Cerrada";
+  return "Recibida";
+}
+
+function statusBadgeClass(status: string) {
+  if (status === "PROCESSING") return t.badgeProcessing;
+  if (status === "CLOSED") return t.badgeClosed;
+  return t.badgeReceived;
+}
+
 export default function AdminLeadDetailPage() {
   const params = useParams<{ id: string }>();
   const [data, setData] = useState<LeadDetailResponse["submission"] | null>(null);
@@ -46,9 +61,10 @@ export default function AdminLeadDetailPage() {
       .catch((err) => setError(err instanceof Error ? err.message : "Error"));
   }, [params.id]);
 
-  if (error) return <p className={styles.error}>{error}</p>;
-  if (!data) return <p className={styles.loadingBlock}>Cargando solicitud…</p>;
+  if (error) return <p className={t.error}>{error}</p>;
+  if (!data) return <p className={t.loading}>Cargando solicitud…</p>;
 
+  const isDemo = data.source === DEMO_SOURCE;
   const byKey = Object.fromEntries(data.answers.map((a) => [a.fieldKey, a]));
   const ordered = [
     ...PREFERRED_KEYS.filter((k) => byKey[k]).map((k) => byKey[k]!),
@@ -66,63 +82,62 @@ export default function AdminLeadDetailPage() {
   const rest = ordered.filter((a) => !["firstName", "lastName", "email", "phone"].includes(a.fieldKey));
 
   return (
-    <section className={styles.leadsDetailSection} aria-labelledby="lead-detail-title">
-      <p className={styles.backNav}>
-        <Link href="/admin/leads" className={styles.textLink}>
-          ← Volver al listado
-        </Link>
-      </p>
-      <header className={styles.leadsDetailHero}>
+    <section className={t.shell} aria-labelledby="lead-detail-title">
+      <Link href="/admin/leads" className={t.backLink}>
+        ← Volver al listado
+      </Link>
+
+      <header className={`${t.hero} ${t.heroSplit}`}>
         <div>
-          <p className={styles.leadsDetailEyebrow}>Solicitud</p>
-          <h1 id="lead-detail-title" className={styles.pageTitle}>
+          <p className={t.metricHint}>Solicitud</p>
+          <h1 id="lead-detail-title" className={t.heroTitle}>
             #{data.submissionNumber}
+            {isDemo ? (
+              <span className={`${t.badge} ${t.badgeDemo}`} style={{ marginLeft: "0.5rem", verticalAlign: "middle" }}>
+                Demo
+              </span>
+            ) : null}
           </h1>
-          <p className={styles.pageSubtitle}>
+          <p className={t.heroSubtitle}>
             {new Date(data.submittedAt).toLocaleString("es-AR", {
               dateStyle: "full",
               timeStyle: "short",
             })}
           </p>
         </div>
-        <span
-          className={`${styles.leadsStatus} ${styles[`leadsStatus_${data.status}`] ?? styles.leadsStatus_RECEIVED}`}
-        >
-          {data.status === "PROCESSING" ? "En proceso" : data.status === "CLOSED" ? "Cerrada" : "Recibida"}
-        </span>
+        <span className={`${t.badge} ${statusBadgeClass(data.status)}`}>{statusLabel(data.status)}</span>
       </header>
 
-      <div className={styles.leadsDetailGrid}>
-        <article className={styles.leadsDetailCard}>
-          <h2 className={styles.leadsDetailCardTitle}>Resumen</h2>
-          <dl className={styles.leadsDetailDl}>
-            <DetailTerm label="Versión formulario" value={`v${data.publication.version} — ${data.publication.title}`} />
+      <div className={t.detailGrid}>
+        <article className={t.detailCard}>
+          <h2 className={t.panelTitle}>Resumen</h2>
+          <dl className={t.detailDl}>
             <DetailTerm
-              label="Consentimiento"
-              value={data.consentAccepted ? "Aceptado" : "No aceptado"}
+              label="Versión formulario"
+              value={`v${data.publication.version} — ${data.publication.title}`}
             />
+            <DetailTerm label="Consentimiento" value={data.consentAccepted ? "Aceptado" : "No aceptado"} />
           </dl>
         </article>
 
         {contact.length > 0 ? (
-          <article className={styles.leadsDetailCard}>
-            <h2 className={styles.leadsDetailCardTitle}>Contacto</h2>
-            <dl className={styles.leadsDetailDl}>
+          <article className={t.detailCard}>
+            <h2 className={t.panelTitle}>Contacto</h2>
+            <dl className={t.detailDl}>
               {contact.map((answer) => (
                 <DetailTerm
                   key={`${answer.fieldKey}-${answer.fieldLabelSnapshot}`}
                   label={answer.fieldLabelSnapshot}
                   value={displayValue(answer)}
-                  highlight={answer.fieldKey === "email" || answer.fieldKey === "phone"}
                 />
               ))}
             </dl>
           </article>
         ) : null}
 
-        <article className={`${styles.leadsDetailCard} ${styles.leadsDetailCardWide}`}>
-          <h2 className={styles.leadsDetailCardTitle}>Respuestas (snapshot)</h2>
-          <dl className={styles.leadsDetailDl}>
+        <article className={`${t.detailCard} ${t.detailCardWide}`}>
+          <h2 className={t.panelTitle}>Respuestas (snapshot)</h2>
+          <dl className={t.detailDl}>
             {(rest.length > 0 ? rest : ordered).map((answer) => (
               <DetailTerm
                 key={`${answer.fieldKey}-${answer.fieldLabelSnapshot}`}
@@ -137,19 +152,11 @@ export default function AdminLeadDetailPage() {
   );
 }
 
-function DetailTerm({
-  label,
-  value,
-  highlight,
-}: {
-  label: string;
-  value: string;
-  highlight?: boolean;
-}) {
+function DetailTerm({ label, value }: { label: string; value: string }) {
   return (
-    <div className={styles.leadsDetailRow}>
+    <div>
       <dt>{label}</dt>
-      <dd className={highlight ? styles.leadsDetailValueEmphasis : undefined}>{value}</dd>
+      <dd>{value}</dd>
     </div>
   );
 }

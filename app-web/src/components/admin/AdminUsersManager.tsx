@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { adminFetch } from "@/lib/api/admin-client";
 import { AdminAlertDialog } from "@/components/admin/AdminAlertDialog";
 import { useAdminSession } from "@/components/admin/AdminSessionContext";
-import styles from "@/app/admin/admin.module.css";
+import t from "@/components/admin/AdminTriumphPages.module.css";
 
 type AdminUserRow = {
   id: string;
@@ -233,78 +233,80 @@ export function AdminUsersManager() {
   }
 
   if (forbidden) {
-    return <p className={styles.error}>No tenés permiso para administrar usuarios.</p>;
+    return <p className={t.error}>No tenés permiso para administrar usuarios.</p>;
   }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <section aria-labelledby="admin-users-title">
-      <header className={styles.pageHeader}>
-        <h1 id="admin-users-title" className={styles.pageTitle}>
-          Usuarios
-        </h1>
-        <p className={styles.pageSubtitle}>
-          Gestioná quién puede acceder al panel administrativo. Los usuarios inactivos conservan historial y auditoría.
-        </p>
+    <section className={t.shell} aria-labelledby="admin-users-title">
+      <header className={t.hero}>
+        <div>
+          <h1 id="admin-users-title" className={t.heroTitle}>
+            Usuarios
+          </h1>
+          <p className={t.heroSubtitle}>
+            Gestioná quién puede acceder al panel administrativo. Los usuarios inactivos conservan historial y auditoría.
+          </p>
+        </div>
+        <div className={t.heroAside}>
+          <button type="button" className={t.btnPrimary} disabled={busy} onClick={openCreate}>
+            Crear usuario
+          </button>
+        </div>
       </header>
 
-      <div className={styles.usersToolbar}>
-        <div className={styles.usersFilters}>
-          <input
-            className={styles.input}
-            placeholder="Buscar por nombre o email…"
-            value={q}
-            onChange={(e) => {
-              setPage(1);
-              setQ(e.target.value);
-            }}
-            aria-label="Buscar usuarios"
-          />
-          <select
-            className={styles.input}
-            value={roleFilter}
-            onChange={(e) => {
-              setPage(1);
-              setRoleFilter(e.target.value);
-            }}
-            aria-label="Filtrar por rol"
-          >
-            <option value="">Todos los roles</option>
-            <option value="ADMIN">{ROLE_LABEL}</option>
-          </select>
-          <select
-            className={styles.input}
-            value={activeFilter}
-            onChange={(e) => {
-              setPage(1);
-              setActiveFilter(e.target.value);
-            }}
-            aria-label="Filtrar por estado"
-          >
-            <option value="">Todos los estados</option>
-            <option value="true">Activos</option>
-            <option value="false">Inactivos</option>
-          </select>
-        </div>
-        <button type="button" className={styles.button} disabled={busy} onClick={openCreate}>
-          Crear usuario
-        </button>
+      <div className={t.toolbar}>
+        <input
+          className={`${t.control} ${t.toolbarGrow}`}
+          placeholder="Buscar por nombre o email…"
+          value={q}
+          onChange={(e) => {
+            setPage(1);
+            setQ(e.target.value);
+          }}
+          aria-label="Buscar usuarios"
+        />
+        <select
+          className={t.control}
+          value={roleFilter}
+          onChange={(e) => {
+            setPage(1);
+            setRoleFilter(e.target.value);
+          }}
+          aria-label="Filtrar por rol"
+        >
+          <option value="">Todos los roles</option>
+          <option value="ADMIN">{ROLE_LABEL}</option>
+        </select>
+        <select
+          className={t.control}
+          value={activeFilter}
+          onChange={(e) => {
+            setPage(1);
+            setActiveFilter(e.target.value);
+          }}
+          aria-label="Filtrar por estado"
+        >
+          <option value="">Todos los estados</option>
+          <option value="true">Activos</option>
+          <option value="false">Inactivos</option>
+        </select>
       </div>
 
       {error ? (
-        <p className={styles.error} role="alert">
+        <p className={t.error} role="alert">
           {error}
         </p>
       ) : null}
 
       {loading ? (
-        <p className={styles.loadingBlock} aria-live="polite">
+        <p className={t.loading} aria-live="polite">
           Cargando usuarios…
         </p>
       ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
+        <div className={t.tableWrap}>
+          <table className={t.table}>
             <thead>
               <tr>
                 <th scope="col">Nombre</th>
@@ -319,7 +321,7 @@ export function AdminUsersManager() {
               {items.length === 0 ? (
                 <tr>
                   <td colSpan={6}>
-                    <p className={styles.emptyState}>No hay usuarios que coincidan con los filtros.</p>
+                    <p className={t.emptyState}>No hay usuarios que coincidan con los filtros.</p>
                   </td>
                 </tr>
               ) : (
@@ -330,20 +332,22 @@ export function AdminUsersManager() {
                     <tr key={user.id}>
                       <td>{user.name}</td>
                       <td>{user.email}</td>
-                      <td>{ROLE_LABEL}</td>
+                      <td>
+                        <span className={t.badge}>{ROLE_LABEL}</span>
+                      </td>
                       <td>
                         <span
-                          className={`${styles.statusPill} ${user.active ? styles.statusPillActive : styles.statusPillInactive}`}
+                          className={`${t.badge} ${user.active ? t.badgeActive : t.badgeInactive}`}
                         >
                           {user.active ? "Activo" : "Inactivo"}
                         </span>
                       </td>
                       <td>{formatDate(user.createdAt)}</td>
                       <td>
-                        <div className={styles.rowActions}>
+                        <div className={t.rowActions}>
                           <button
                             type="button"
-                            className={styles.rowAction}
+                            className={t.btnSecondary}
                             disabled={busy}
                             onClick={() => openEdit(user)}
                           >
@@ -351,7 +355,7 @@ export function AdminUsersManager() {
                           </button>
                           <button
                             type="button"
-                            className={`${styles.rowAction} ${styles.buttonDanger}`}
+                            className={t.btnDanger}
                             disabled={busy || !canDeactivate}
                             title={
                               user.protected
@@ -378,21 +382,21 @@ export function AdminUsersManager() {
       )}
 
       {!loading && total > pageSize ? (
-        <div className={styles.usersActionsRow} style={{ marginTop: "1rem" }}>
+        <div className={t.pagination}>
           <button
             type="button"
-            className={`${styles.button} ${styles.buttonSecondary}`}
+            className={t.btnSecondary}
             disabled={page <= 1 || busy}
             onClick={() => setPage((p) => p - 1)}
           >
             Anterior
           </button>
-          <span className={styles.label}>
+          <span className={t.metricHint}>
             Página {page} de {totalPages}
           </span>
           <button
             type="button"
-            className={`${styles.button} ${styles.buttonSecondary}`}
+            className={t.btnSecondary}
             disabled={page >= totalPages || busy}
             onClick={() => setPage((p) => p + 1)}
           >
@@ -403,31 +407,32 @@ export function AdminUsersManager() {
 
       {editorMode && typeof document !== "undefined"
         ? createPortal(
-            <div className={styles.modalOverlay} role="presentation" onMouseDown={busy ? undefined : closeEditor}>
+            <div className={t.modalOverlay} role="presentation" onMouseDown={busy ? undefined : closeEditor}>
               <div
-                className={styles.modalPanel}
+                className={t.modalPanel}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="user-editor-title"
                 onMouseDown={(e) => e.stopPropagation()}
               >
-                <h2 id="user-editor-title" className={styles.modalTitle}>
+                <h2 id="user-editor-title" className={t.modalTitle}>
                   {editorMode === "create" ? "Crear usuario" : "Editar usuario"}
                 </h2>
                 <CardStack>
-                  <label>
+                  <div className={t.formGrid2}>
+                  <label className={t.field}>
                     Nombre completo
                     <input
-                      className={styles.input}
+                      className={t.control}
                       value={form.name}
                       disabled={busy}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
                     />
                   </label>
-                  <label>
+                  <label className={t.field}>
                     Email
                     <input
-                      className={styles.input}
+                      className={t.control}
                       type="email"
                       value={form.email}
                       disabled={busy}
@@ -436,10 +441,10 @@ export function AdminUsersManager() {
                   </label>
                   {editorMode === "create" ? (
                     <>
-                      <label>
+                      <label className={t.field}>
                         Contraseña
                         <input
-                          className={styles.input}
+                          className={t.control}
                           type="password"
                           autoComplete="new-password"
                           value={form.password}
@@ -447,10 +452,10 @@ export function AdminUsersManager() {
                           onChange={(e) => setForm({ ...form, password: e.target.value })}
                         />
                       </label>
-                      <label>
+                      <label className={t.field}>
                         Confirmar contraseña
                         <input
-                          className={styles.input}
+                          className={t.control}
                           type="password"
                           autoComplete="new-password"
                           value={form.passwordConfirm}
@@ -460,10 +465,10 @@ export function AdminUsersManager() {
                       </label>
                     </>
                   ) : null}
-                  <label>
+                  <label className={t.field}>
                     Rol
                     <select
-                      className={styles.input}
+                      className={t.control}
                       value={form.role}
                       disabled
                       onChange={(e) => setForm({ ...form, role: e.target.value as "ADMIN" })}
@@ -471,7 +476,7 @@ export function AdminUsersManager() {
                       <option value="ADMIN">{ROLE_LABEL}</option>
                     </select>
                   </label>
-                  <label className={styles.checkRow}>
+                  <label className={t.checkRow}>
                     <input
                       type="checkbox"
                       checked={form.active}
@@ -485,21 +490,22 @@ export function AdminUsersManager() {
                     />
                     Usuario activo
                   </label>
+                  </div>
                   {formError ? (
-                    <p className={styles.error} role="alert">
+                    <p className={t.error} role="alert">
                       {formError}
                     </p>
                   ) : null}
                   <FormActions>
                     <button
                       type="button"
-                      className={`${styles.button} ${styles.buttonSecondary}`}
+                      className={t.btnSecondary}
                       disabled={busy}
                       onClick={closeEditor}
                     >
                       Cancelar
                     </button>
-                    <button type="button" className={styles.button} disabled={busy} onClick={() => void submitForm()}>
+                    <button type="button" className={t.btnPrimary} disabled={busy} onClick={() => void submitForm()}>
                       {busy ? "Guardando…" : "Guardar"}
                     </button>
                   </FormActions>
@@ -543,9 +549,9 @@ export function AdminUsersManager() {
 }
 
 function CardStack({ children }: { children: ReactNode }) {
-  return <div className={styles.formStack}>{children}</div>;
+  return <div className={t.formGrid}>{children}</div>;
 }
 
 function FormActions({ children }: { children: ReactNode }) {
-  return <div className={styles.actionsRow}>{children}</div>;
+  return <div className={t.formActions}>{children}</div>;
 }
