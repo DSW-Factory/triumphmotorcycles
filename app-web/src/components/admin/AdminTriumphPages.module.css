@@ -609,16 +609,35 @@
   box-shadow: 0 2px 12px rgb(0 0 0 / 4%);
 }
 
+.filtersCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
 .filtersCardTitle {
-  margin: 0 0 1rem;
+  margin: 0;
   font-size: 0.9375rem;
   font-weight: 600;
+}
+
+.filtersLoading {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--t-graphite);
 }
 
 .filtersRow {
   display: grid;
   gap: 0.85rem;
   grid-template-columns: 1fr;
+}
+
+.filtersRowSecondary {
+  margin-top: 0.85rem;
 }
 
 @media (min-width: 48rem) {
@@ -638,8 +657,32 @@
   gap: 0.5rem;
   justify-content: flex-end;
   margin-top: 1rem;
-  padding-top: 1rem;
+  padding-top: 0.75rem;
   border-top: 1px solid var(--t-silver);
+}
+
+.btnGhost {
+  padding: 0.35rem 0.65rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--t-graphite);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: var(--t-radius-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.btnGhost:hover {
+  color: var(--t-black);
+  background: rgb(0 0 0 / 4%);
+}
+
+.listUpdating {
+  opacity: 0.72;
+  transition: opacity 0.15s ease;
 }
 
 .detailCardWide {
