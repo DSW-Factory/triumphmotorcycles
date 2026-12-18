@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminFetch } from "@/lib/api/admin-client";
+import { leadStatusBadgeClass, leadStatusLabel } from "@/lib/leads/lead-status";
 import t from "@/components/admin/AdminTriumphPages.module.css";
 
 type LeadsResponse = {
@@ -26,10 +27,21 @@ type DealerOptionsResponse = {
   options: Array<{ label: string; value: string }>;
 };
 
-const EMPTY_FILTERS = {
-  email: "",
+type LeadFilters = {
+  status: string;
+  dealerId: string;
+  emailFrom: string;
+  emailTo: string;
+  from: string;
+  to: string;
+  q: string;
+};
+
+const EMPTY_FILTERS: LeadFilters = {
   status: "",
   dealerId: "",
+  emailFrom: "",
+  emailTo: "",
   from: "",
   to: "",
   q: "",
@@ -42,25 +54,14 @@ const STATUS_OPTIONS = [
   { value: "CLOSED", label: "Cerrada" },
 ];
 
-function statusLabel(status: string) {
-  if (status === "PROCESSING") return "En proceso";
-  if (status === "CLOSED") return "Cerrada";
-  return "Recibida";
-}
-
-function statusBadgeClass(status: string) {
-  if (status === "PROCESSING") return t.badgeProcessing;
-  if (status === "CLOSED") return t.badgeClosed;
-  return t.badgeReceived;
-}
-
 export default function AdminLeadsPage() {
   const [items, setItems] = useState<LeadsResponse["items"]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [draftFilters, setDraftFilters] = useState<LeadFilters>(EMPTY_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState<LeadFilters>(EMPTY_FILTERS);
   const [dealerOptions, setDealerOptions] = useState<DealerOptionsResponse["options"]>([]);
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [demoExistingCount, setDemoExistingCount] = useState(0);
@@ -118,7 +119,7 @@ export default function AdminLeadsPage() {
       page: String(page),
       pageSize: String(pageSize),
     });
-    for (const [key, value] of Object.entries(filters)) {
+    for (const [key, value] of Object.entries(appliedFilters)) {
       if (value.trim()) params.set(key, value.trim());
     }
     setLoading(true);
@@ -130,9 +131,21 @@ export default function AdminLeadsPage() {
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Error"))
       .finally(() => setLoading(false));
-  }, [page, filters, listGeneration]);
+  }, [page, appliedFilters, listGeneration]);
 
-  const hasFilters = Object.values(filters).some((v) => v.trim().length > 0);
+  const hasAppliedFilters = Object.values(appliedFilters).some((v) => v.trim().length > 0);
+  const hasDraftChanges = JSON.stringify(draftFilters) !== JSON.stringify(appliedFilters);
+
+  function applyFilters() {
+    setPage(1);
+    setAppliedFilters({ ...draftFilters });
+  }
+
+  function clearFilters() {
+    setDraftFilters(EMPTY_FILTERS);
+    setAppliedFilters(EMPTY_FILTERS);
+    setPage(1);
+  }
 
   async function runDemo(action: "seed" | "clear") {
     setDemoBusy(true);
@@ -236,106 +249,111 @@ export default function AdminLeadsPage() {
         )}
       </div>
 
-      <div className={t.toolbar}>
-        <label className={`${t.field} ${t.toolbarGrow}`}>
-          <span className={t.srOnly}>Búsqueda general</span>
-          <input
-            className={t.control}
-            placeholder="Buscar por texto o número de solicitud…"
-            value={filters.q}
-            onChange={(e) => {
-              setPage(1);
-              setFilters({ ...filters, q: e.target.value });
-            }}
-          />
-        </label>
-        <select
-          className={t.control}
-          value={filters.status}
-          onChange={(e) => {
-            setPage(1);
-            setFilters({ ...filters, status: e.target.value });
-          }}
-          aria-label="Filtrar por estado"
-        >
-          {STATUS_OPTIONS.map((opt) => (
-            <option key={opt.value || "all"} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-        <select
-          className={t.control}
-          value={filters.dealerId}
-          onChange={(e) => {
-            setPage(1);
-            setFilters({ ...filters, dealerId: e.target.value });
-          }}
-          aria-label="Filtrar por concesionario"
-        >
-          <option value="">Todos los concesionarios</option>
-          {dealerOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-        {hasFilters ? (
-          <button
-            type="button"
-            className={t.btnSecondary}
-            onClick={() => {
-              setPage(1);
-              setFilters(EMPTY_FILTERS);
-            }}
-          >
-            Limpiar filtros
-          </button>
-        ) : null}
-      </div>
-
-      <details className={t.filtersPanel}>
-        <summary>Filtros adicionales</summary>
-        <div className={t.filtersGrid}>
+      <div className={t.filtersCard}>
+        <h2 className={t.filtersCardTitle}>Filtros</h2>
+        <div className={`${t.filtersRow} ${t.filtersRowPrimary}`}>
           <label className={t.field}>
-            Email
+            Estado
+            <select
+              className={t.control}
+              value={draftFilters.status}
+              onChange={(e) => setDraftFilters({ ...draftFilters, status: e.target.value })}
+            >
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value || "all"} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={t.field}>
+            Concesionario
+            <select
+              className={t.control}
+              value={draftFilters.dealerId}
+              onChange={(e) => setDraftFilters({ ...draftFilters, dealerId: e.target.value })}
+            >
+              <option value="">Todos los concesionarios</option>
+              {dealerOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={t.field}>
+            Email desde
             <input
               className={t.control}
-              type="email"
-              placeholder="correo@ejemplo.com"
-              value={filters.email}
-              onChange={(e) => {
-                setPage(1);
-                setFilters({ ...filters, email: e.target.value });
-              }}
+              type="text"
+              inputMode="email"
+              autoComplete="off"
+              placeholder="ej. a@…"
+              value={draftFilters.emailFrom}
+              onChange={(e) => setDraftFilters({ ...draftFilters, emailFrom: e.target.value })}
             />
           </label>
           <label className={t.field}>
-            Desde
+            Email hasta
             <input
               className={t.control}
-              type="date"
-              value={filters.from}
-              onChange={(e) => {
-                setPage(1);
-                setFilters({ ...filters, from: e.target.value });
-              }}
-            />
-          </label>
-          <label className={t.field}>
-            Hasta
-            <input
-              className={t.control}
-              type="date"
-              value={filters.to}
-              onChange={(e) => {
-                setPage(1);
-                setFilters({ ...filters, to: e.target.value });
-              }}
+              type="text"
+              inputMode="email"
+              autoComplete="off"
+              placeholder="ej. z@…"
+              value={draftFilters.emailTo}
+              onChange={(e) => setDraftFilters({ ...draftFilters, emailTo: e.target.value })}
             />
           </label>
         </div>
-      </details>
+        <div className={`${t.filtersRow} ${t.filtersRowSecondary}`}>
+          <label className={t.field}>
+            Búsqueda general
+            <input
+              className={t.control}
+              placeholder="Texto o número de solicitud…"
+              value={draftFilters.q}
+              onChange={(e) => setDraftFilters({ ...draftFilters, q: e.target.value })}
+            />
+          </label>
+          <label className={t.field}>
+            Fecha desde
+            <input
+              className={t.control}
+              type="date"
+              value={draftFilters.from}
+              onChange={(e) => setDraftFilters({ ...draftFilters, from: e.target.value })}
+            />
+          </label>
+          <label className={t.field}>
+            Fecha hasta
+            <input
+              className={t.control}
+              type="date"
+              value={draftFilters.to}
+              onChange={(e) => setDraftFilters({ ...draftFilters, to: e.target.value })}
+            />
+          </label>
+        </div>
+        <div className={t.filtersActions}>
+          <button
+            type="button"
+            className={t.btnPrimary}
+            disabled={!hasDraftChanges}
+            onClick={applyFilters}
+          >
+            Aplicar filtros
+          </button>
+          <button
+            type="button"
+            className={t.btnSecondary}
+            disabled={!hasAppliedFilters && !hasDraftChanges}
+            onClick={clearFilters}
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      </div>
 
       {error ? <p className={t.error}>{error}</p> : null}
 
@@ -385,8 +403,8 @@ export default function AdminLeadsPage() {
                         })}
                       </td>
                       <td>
-                        <span className={`${t.badge} ${statusBadgeClass(item.status)}`}>
-                          {statusLabel(item.status)}
+                        <span className={`${t.badge} ${leadStatusBadgeClass(item.status)}`}>
+                          {leadStatusLabel(item.status)}
                         </span>
                       </td>
                       <td>v{item.publicationVersion}</td>
@@ -416,8 +434,8 @@ export default function AdminLeadsPage() {
                       {item.preview.phone ? ` · ${item.preview.phone}` : ""}
                     </p>
                   </div>
-                  <span className={`${t.badge} ${statusBadgeClass(item.status)}`}>
-                    {statusLabel(item.status)}
+                  <span className={`${t.badge} ${leadStatusBadgeClass(item.status)}`}>
+                    {leadStatusLabel(item.status)}
                   </span>
                 </div>
                 <p className={t.leadCardMeta}>
