@@ -52,7 +52,7 @@ export class LeadsAdminController {
 
   @Get("demo/status")
   demoStatus() {
-    return { ok: true, enabled: this.demo.toolsEnabled() };
+    return this.demo.statusSnapshot();
   }
 
   @Post("demo/seed")
