@@ -351,6 +351,8 @@
 
 .badgeProcessing {
   border-color: var(--t-black);
+  background: var(--t-cream);
+  color: var(--t-black);
 }
 
 .badgeClosed {
@@ -527,16 +529,42 @@
   border: 0;
 }
 
-.backLink {
-  display: inline-block;
-  margin-bottom: 0.75rem;
+.backNavBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.55rem 1rem;
   font-size: 0.875rem;
-  color: var(--t-blue);
+  font-weight: 600;
+  color: var(--t-black);
   text-decoration: none;
+  border: 1px solid var(--t-silver);
+  border-radius: var(--t-radius);
+  background: var(--t-white);
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
-.backLink:hover {
-  text-decoration: underline;
+.backNavBtn:hover {
+  background: var(--t-cream);
+  border-color: var(--t-black);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
+}
+
+.backNavIcon {
+  display: inline-flex;
+  width: 1.1rem;
+  height: 1.1rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--t-black);
+  color: var(--t-white);
+  font-size: 0.75rem;
+  line-height: 1;
 }
 
 .detailGrid {
@@ -555,6 +583,63 @@
   background: var(--t-white);
   border: 1px solid var(--t-silver);
   border-radius: var(--t-radius-lg);
+}
+
+.detailCardEmphasis {
+  background: color-mix(in srgb, var(--t-silver) 32%, var(--t-cream));
+  border-color: color-mix(in srgb, var(--t-silver) 65%, var(--t-black));
+}
+
+.statusEditor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--t-silver);
+}
+
+.filtersCard {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  background: var(--t-white);
+  border: 1px solid var(--t-silver);
+  border-radius: var(--t-radius-lg);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 4%);
+}
+
+.filtersCardTitle {
+  margin: 0 0 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.filtersRow {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 48rem) {
+  .filtersRowPrimary {
+    grid-template-columns: minmax(9rem, 1fr) minmax(12rem, 1.35fr) minmax(12rem, 1.2fr);
+  }
+
+  .filtersRowSecondary {
+    grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(9rem, 1fr));
+    align-items: end;
+  }
+}
+
+.filtersActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--t-silver);
 }
 
 .detailCardWide {

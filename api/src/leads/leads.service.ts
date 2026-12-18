@@ -1,5 +1,5 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { LeadSubmissionStatus, Prisma } from "@prisma/client";
 import { ApiError } from "../common/errors";
 import { FormService } from "../form/form.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -183,6 +183,24 @@ export class LeadsService {
       pageSize: params.pageSize,
       total,
     };
+  }
+
+  async updateStatus(id: string, status: string) {
+    const allowed = new Set(["RECEIVED", "PROCESSING", "CLOSED"]);
+    const next = status.toUpperCase();
+    if (!allowed.has(next)) {
+      throw new ApiError(400, "INVALID_STATUS", "Estado inválido.");
+    }
+    try {
+      const updated = await this.prisma.leadSubmission.update({
+        where: { id },
+        data: { status: next as LeadSubmissionStatus },
+        select: { id: true, status: true },
+      });
+      return { ok: true, submission: updated };
+    } catch {
+      throw new ApiError(404, "LEAD_NOT_FOUND", "Solicitud no encontrada.");
+    }
   }
 
   async getById(id: string) {

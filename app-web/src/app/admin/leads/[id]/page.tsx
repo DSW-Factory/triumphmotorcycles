@@ -2,8 +2,15 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { adminFetch } from "@/lib/api/admin-client";
+import { resolveDealerLabel, resolveModelLabel } from "@/lib/leads/lead-option-labels";
+import {
+  LEAD_STATUS_OPTIONS,
+  leadStatusBadgeClass,
+  leadStatusLabel,
+  type LeadStatusValue,
+} from "@/lib/leads/lead-status";
 import t from "@/components/admin/AdminTriumphPages.module.css";
 
 const DEMO_SOURCE = "__demo_seed__";
@@ -37,29 +44,54 @@ const PREFERRED_KEYS = [
   "message",
 ];
 
-function statusLabel(status: string) {
-  if (status === "PROCESSING") return "En proceso";
-  if (status === "CLOSED") return "Cerrada";
-  return "Recibida";
-}
-
-function statusBadgeClass(status: string) {
-  if (status === "PROCESSING") return t.badgeProcessing;
-  if (status === "CLOSED") return t.badgeClosed;
-  return t.badgeReceived;
-}
-
 export default function AdminLeadDetailPage() {
   const params = useParams<{ id: string }>();
   const [data, setData] = useState<LeadDetailResponse["submission"] | null>(null);
+  const [dealerOptions, setDealerOptions] = useState<Array<{ label: string; value: string }>>([]);
   const [error, setError] = useState("");
+  const [statusDraft, setStatusDraft] = useState<LeadStatusValue>("RECEIVED");
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
+
+  const load = useCallback(async () => {
+    if (!params.id) return;
+    setError("");
+    try {
+      const [detail, dealers] = await Promise.all([
+        adminFetch<LeadDetailResponse>(`/api/admin/leads/${params.id}`),
+        adminFetch<{ options: Array<{ label: string; value: string }> }>(
+          "/api/admin/leads/filter-options/dealers",
+        ).catch(() => ({ options: [] as Array<{ label: string; value: string }> })),
+      ]);
+      setData(detail.submission);
+      setStatusDraft(detail.submission.status as LeadStatusValue);
+      setDealerOptions(dealers.options);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error");
+    }
+  }, [params.id]);
 
   useEffect(() => {
-    if (!params.id) return;
-    void adminFetch<LeadDetailResponse>(`/api/admin/leads/${params.id}`)
-      .then((res) => setData(res.submission))
-      .catch((err) => setError(err instanceof Error ? err.message : "Error"));
-  }, [params.id]);
+    void load();
+  }, [load]);
+
+  async function saveStatus() {
+    if (!data) return;
+    setStatusBusy(true);
+    setStatusMessage("");
+    try {
+      await adminFetch(`/api/admin/leads/${data.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: statusDraft }),
+      });
+      setData({ ...data, status: statusDraft });
+      setStatusMessage("Estado actualizado.");
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : "No se pudo actualizar el estado.");
+    } finally {
+      setStatusBusy(false);
+    }
+  }
 
   if (error) return <p className={t.error}>{error}</p>;
   if (!data) return <p className={t.loading}>Cargando solicitud…</p>;
@@ -72,10 +104,13 @@ export default function AdminLeadDetailPage() {
   ];
 
   const displayValue = (answer: (typeof data.answers)[number]) => {
-    if (answer.fieldKey === "modelId" || answer.fieldKey === "dealerId") {
-      return answer.value ? `${answer.value}` : "—";
+    if (answer.fieldKey === "modelId") {
+      return resolveModelLabel(answer.value);
     }
-    return answer.value || "—";
+    if (answer.fieldKey === "dealerId") {
+      return resolveDealerLabel(answer.value, dealerOptions);
+    }
+    return answer.value.trim() ? answer.value : "—";
   };
 
   const contact = ordered.filter((a) => ["firstName", "lastName", "email", "phone"].includes(a.fieldKey));
@@ -83,8 +118,11 @@ export default function AdminLeadDetailPage() {
 
   return (
     <section className={t.shell} aria-labelledby="lead-detail-title">
-      <Link href="/admin/leads" className={t.backLink}>
-        ← Volver al listado
+      <Link href="/admin/leads" className={t.backNavBtn}>
+        <span className={t.backNavIcon} aria-hidden="true">
+          ←
+        </span>
+        Volver al listado
       </Link>
 
       <header className={`${t.hero} ${t.heroSplit}`}>
@@ -105,7 +143,37 @@ export default function AdminLeadDetailPage() {
             })}
           </p>
         </div>
-        <span className={`${t.badge} ${statusBadgeClass(data.status)}`}>{statusLabel(data.status)}</span>
+        <div>
+          <span className={`${t.badge} ${leadStatusBadgeClass(data.status)}`}>
+            {leadStatusLabel(data.status)}
+          </span>
+          <div className={t.statusEditor}>
+            <label className={t.field}>
+              Cambiar estado
+              <select
+                className={t.control}
+                value={statusDraft}
+                disabled={statusBusy}
+                onChange={(e) => setStatusDraft(e.target.value as LeadStatusValue)}
+              >
+                {LEAD_STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className={t.btnSecondary}
+              disabled={statusBusy || statusDraft === data.status}
+              onClick={() => void saveStatus()}
+            >
+              {statusBusy ? "Guardando…" : "Guardar estado"}
+            </button>
+            {statusMessage ? <p className={t.metricHint}>{statusMessage}</p> : null}
+          </div>
+        </div>
       </header>
 
       <div className={t.detailGrid}>
@@ -118,10 +186,14 @@ export default function AdminLeadDetailPage() {
             />
             <DetailTerm label="Consentimiento" value={data.consentAccepted ? "Aceptado" : "No aceptado"} />
           </dl>
+          <p className={t.metricHint}>
+            Las solicitudes nuevas ingresan como <strong>Recibida</strong>. El equipo puede pasarlas a{" "}
+            <strong>En proceso</strong> o <strong>Cerrada</strong> cuando corresponda.
+          </p>
         </article>
 
         {contact.length > 0 ? (
-          <article className={t.detailCard}>
+          <article className={`${t.detailCard} ${t.detailCardEmphasis}`}>
             <h2 className={t.panelTitle}>Contacto</h2>
             <dl className={t.detailDl}>
               {contact.map((answer) => (
@@ -135,7 +207,7 @@ export default function AdminLeadDetailPage() {
           </article>
         ) : null}
 
-        <article className={`${t.detailCard} ${t.detailCardWide}`}>
+        <article className={`${t.detailCard} ${t.detailCardWide} ${t.detailCardEmphasis}`}>
           <h2 className={t.panelTitle}>Respuestas (snapshot)</h2>
           <dl className={t.detailDl}>
             {(rest.length > 0 ? rest : ordered).map((answer) => (
