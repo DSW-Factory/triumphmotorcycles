@@ -58,6 +58,15 @@ function formatAdminApiError(status: number, body: ApiErrorPayload, requestUrl: 
   if (body.code === "UNAUTHORIZED") {
     return "Sesión inválida o expirada. Iniciá sesión nuevamente.";
   }
+  if (body.code === "FILE_DIMENSIONS_INVALID" && body.message) {
+    return body.message;
+  }
+  if (body.code === "FILE_DECODE_FAILED") {
+    return "No se pudo leer el archivo. Probá con otro formato o exportación.";
+  }
+  if (body.code === "FILE_TYPE_INVALID") {
+    return "Formato no admitido para el panel multimedia.";
+  }
   return body.message ?? body.error ?? `Error de API (HTTP ${status})`;
 }
 

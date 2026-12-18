@@ -9,11 +9,10 @@ import {
   adminUploadFormMedia,
   fetchApiHealth,
 } from "@/lib/api/admin-client";
-import type { FormSplitVisualConfig, FormSplitVisualMode } from "@/lib/form/split-visual";
-import {
-  compactSplitVisual,
-  resolveSplitVisualPreviewSrc,
-} from "@/lib/form/split-visual";
+import type { FormSplitVisualConfig } from "@/lib/form/split-visual";
+import { compactSplitVisual } from "@/lib/form/split-visual";
+import { SplitVisualMediaPanel } from "@/components/admin/SplitVisualMediaPanel";
+import type { PendingMediaFiles } from "@/components/admin/form-builder-types";
 import { AdminAlertDialog, type AdminAlertDialogProps } from "@/components/admin/AdminAlertDialog";
 import { uniqueOptionValue } from "@/lib/form/option-value";
 import { FIELD_TYPES_ORDERED, fieldTypeLabel, type LabeledFieldType } from "@/lib/form/field-type-labels";
@@ -66,12 +65,6 @@ type AlertConfig = {
   cancelLabel?: string;
   showCancel?: boolean;
   onConfirm: () => void | Promise<void>;
-};
-
-type PendingMediaFiles = {
-  video?: File;
-  poster?: File;
-  image?: File;
 };
 
 function defaultSplitVisual(): FormSplitVisualConfig {
@@ -179,18 +172,24 @@ function buildDraftSyncPayload(
   };
 }
 
-function validateDraft(draft: Draft): string | null {
+function validateDraft(draft: Draft, pending: PendingMediaFiles): string | null {
   for (const field of draft.fields) {
     const err = validateField(field);
     if (err) {
       return `«${field.label}»: ${err}`;
     }
   }
-  if (draft.splitVisual.enabled && draft.splitVisual.mode === "video" && !draft.splitVisual.video?.src) {
-    return "Configurá un video o cambiá el modo del panel lateral.";
+  if (!draft.splitVisual.enabled) {
+    return null;
   }
-  if (draft.splitVisual.enabled && draft.splitVisual.mode === "image" && !draft.splitVisual.image?.src) {
-    return "Configurá una imagen para el panel lateral.";
+  if (draft.splitVisual.mode === "none") {
+    return "Elegí si el panel lateral usará una imagen o un video.";
+  }
+  if (draft.splitVisual.mode === "video" && !draft.splitVisual.video?.src && !pending.video) {
+    return "Subí un video para el panel lateral o elegí el modo imagen.";
+  }
+  if (draft.splitVisual.mode === "image" && !draft.splitVisual.image?.src && !pending.image) {
+    return "Subí una imagen para el panel lateral o elegí el modo video.";
   }
   return null;
 }
@@ -201,6 +200,7 @@ export function FormBuilder() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mediaUploading, setMediaUploading] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [alert, setAlert] = useState<AlertConfig | null>(null);
   const [alertBusy, setAlertBusy] = useState(false);
@@ -422,10 +422,15 @@ export function FormBuilder() {
     setBusy(true);
     let uploadedPaths: string[] = [];
     try {
+      const validationBeforeUpload = validateDraft(draft, pendingMedia);
+      if (validationBeforeUpload) {
+        throw new Error(validationBeforeUpload);
+      }
+      setMediaUploading(true);
       const uploadResult = await uploadPendingSplitVisual(draft.splitVisual);
       uploadedPaths = uploadResult.uploadedPaths;
       const splitVisual = uploadResult.config;
-      const validationError = validateDraft({ ...draft, splitVisual });
+      const validationError = validateDraft({ ...draft, splitVisual }, {});
       if (validationError) {
         throw new Error(validationError);
       }
@@ -465,6 +470,7 @@ export function FormBuilder() {
       showError(err instanceof Error ? err.message : "Error de API");
       throw err;
     } finally {
+      setMediaUploading(false);
       setBusy(false);
     }
   }
@@ -660,8 +666,9 @@ export function FormBuilder() {
             </div>
           </div>
 
-          <SplitVisualEditor
+          <SplitVisualMediaPanel
             disabled={busy}
+            uploading={mediaUploading}
             config={draft.splitVisual}
             pending={pendingMedia}
             previewUrls={mediaPreviewUrls}
@@ -789,181 +796,6 @@ export function FormBuilder() {
         />
       ) : null}
     </section>
-  );
-}
-
-function SplitVisualEditor({
-  config,
-  disabled,
-  pending,
-  previewUrls,
-  onConfigChange,
-  onPendingChange,
-}: {
-  config: FormSplitVisualConfig;
-  disabled: boolean;
-  pending: PendingMediaFiles;
-  previewUrls: Record<string, string>;
-  onConfigChange: (config: FormSplitVisualConfig) => void;
-  onPendingChange: (next: PendingMediaFiles) => void;
-}) {
-  const previewVideo = resolveSplitVisualPreviewSrc(
-    config.mode,
-    "video",
-    config,
-    previewUrls.video,
-  );
-  const previewPoster = resolveSplitVisualPreviewSrc(
-    config.mode,
-    "poster",
-    config,
-    previewUrls.poster,
-  );
-  const previewImage = resolveSplitVisualPreviewSrc(
-    config.mode,
-    "image",
-    config,
-    previewUrls.image,
-  );
-
-  function setMode(mode: FormSplitVisualMode) {
-    onConfigChange({ ...config, enabled: mode !== "none", mode });
-  }
-
-  return (
-    <div className={f.mediaBlock}>
-      <div className={f.sectionHead}>
-        <h2 className={f.sectionTitle}>Panel multimedia lateral</h2>
-        <p className={f.sectionHint}>Imagen o video junto al formulario público</p>
-      </div>
-      <label className={f.checkRow}>
-        <input
-          type="checkbox"
-          disabled={disabled}
-          checked={config.enabled && config.mode !== "none"}
-          onChange={(e) => setMode(e.target.checked ? "video" : "none")}
-        />
-        Mostrar panel multimedia junto al formulario
-      </label>
-      {config.enabled && config.mode !== "none" ? (
-        <div className={f.grid2}>
-          <label className={f.field}>
-            Tipo de contenido
-            <select
-              className={f.control}
-              disabled={disabled}
-              value={config.mode}
-              onChange={(e) => setMode(e.target.value as FormSplitVisualMode)}
-            >
-              <option value="video">Video con póster</option>
-              <option value="image">Imagen estática</option>
-            </select>
-          </label>
-          <div className={f.span2} />
-
-          {config.mode === "video" ? (
-            <>
-              <label className={f.field}>
-                Video (MP4 / WebM, máx. 40 MB)
-                <input
-                  type="file"
-                  className={f.control}
-                  accept="video/mp4,video/webm"
-                  disabled={disabled}
-                  onChange={(e) => {
-                    onPendingChange({ ...pending, video: e.target.files?.[0] ?? undefined });
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <label className={f.field}>
-                Póster (WebP / JPEG / PNG, máx. 5 MB)
-                <input
-                  type="file"
-                  className={f.control}
-                  accept="image/webp,image/jpeg,image/png"
-                  disabled={disabled}
-                  onChange={(e) => {
-                    onPendingChange({ ...pending, poster: e.target.files?.[0] ?? undefined });
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {previewVideo ? (
-                <video
-                  key={`${previewVideo}|${previewPoster ?? ""}`}
-                  className={`${f.mediaPreview} ${f.span2}`}
-                  src={previewVideo}
-                  poster={previewPoster}
-                  controls
-                  muted
-                />
-              ) : null}
-            </>
-          ) : (
-            <>
-              <label className={f.field}>
-                Imagen (WebP / JPEG / PNG, máx. 5 MB)
-                <input
-                  type="file"
-                  className={f.control}
-                  accept="image/webp,image/jpeg,image/png"
-                  disabled={disabled}
-                  onChange={(e) => {
-                    onPendingChange({ ...pending, image: e.target.files?.[0] ?? undefined });
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <LabelInput
-                label="Texto alternativo"
-                value={config.image?.alt ?? ""}
-                disabled={disabled}
-                onChange={(alt) =>
-                  onConfigChange({
-                    ...config,
-                    image: {
-                      src: config.image?.src ?? "",
-                      width: config.image?.width ?? 800,
-                      height: config.image?.height ?? 1120,
-                      alt,
-                    },
-                  })
-                }
-              />
-              {previewImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={previewImage}
-                  className={`${f.mediaPreview} ${f.span2}`}
-                  src={previewImage}
-                  alt={config.image?.alt ?? ""}
-                />
-              ) : null}
-            </>
-          )}
-
-          <div className={f.span2}>
-            <button
-              type="button"
-              className={f.btnSecondary}
-              disabled={disabled}
-              onClick={() => {
-                onPendingChange({});
-                onConfigChange(
-                  compactSplitVisual({
-                    enabled: false,
-                    mode: "none",
-                  }),
-                );
-              }}
-            >
-              Quitar multimedia
-            </button>
-          </div>
-        </div>
-      ) : null}
-    </div>
   );
 }
 

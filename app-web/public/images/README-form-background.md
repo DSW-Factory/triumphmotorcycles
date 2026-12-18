@@ -11,10 +11,14 @@ Activar en `src/config/formBackground.ts` (`enabled: true`). Si faltan los archi
 
 ## Panel lateral del formulario (split)
 
-| Archivo | Uso |
-|---|---|
-| `../video/form-split-tierra.mp4` | Video en loop en la columna izquierda (~800×1120) |
-| `form-split-tiger-1200-action.webp` | Póster del video y fallback si `prefers-reduced-motion` |
-| `form-split-tiger-1200-action@2x.webp` | Fuente retina opcional para el póster |
+Columna visual en el layout dividido (`LeadForm.module.css`: `object-fit: cover`, proporción vertical ~5:7).
+
+| Archivo | Uso | Especificación |
+|---|---|---|
+| `../video/form-split-tierra.mp4` | Video en loop en la columna izquierda | 800×1120 px (5:7), MP4/WebM ≤ 40 MB |
+| `form-split-tiger-1200-action.webp` | Póster del video / fallback `prefers-reduced-motion` | 731×1024 px (≈5:7), WebP/JPEG/PNG ≤ 5 MB |
+| `form-split-tiger-1200-action@2x.webp` | Fuente retina opcional para el póster | Misma proporción, mayor resolución |
+
+Validaciones en panel `/admin/form` y API: mínimo 800×1120, tolerancia de proporción ±6 %, formatos indicados arriba.
 
 Configuración: `src/config/formSplitVisual.ts` (`enabled: true`).
