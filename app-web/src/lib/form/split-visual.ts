@@ -29,6 +29,54 @@ export function splitVisualActive(config: FormSplitVisualConfig | null | undefin
 }
 
 /** Deja solo las propiedades del modo activo para evitar referencias obsoletas en borrador/publicación. */
+export function isPersistableFormMediaSrc(src: string | undefined | null): src is string {
+  if (!src || typeof src !== "string") return false;
+  if (src.startsWith("blob:")) return false;
+  return src.startsWith("/api/public/form-media/") || src.startsWith("/") || src.startsWith("http");
+}
+
+export function applyUploadedFormMedia(
+  config: FormSplitVisualConfig,
+  slot: "image" | "video" | "poster",
+  uploaded: { publicPath: string; width: number; height: number; kind: "image" | "video"; alt?: string },
+): FormSplitVisualConfig {
+  if (slot === "image") {
+    return compactSplitVisual({
+      enabled: true,
+      mode: "image",
+      image: {
+        src: uploaded.publicPath,
+        width: uploaded.width,
+        height: uploaded.height,
+        alt: config.image?.alt ?? uploaded.alt ?? "",
+      },
+    });
+  }
+  if (slot === "video") {
+    return compactSplitVisual({
+      enabled: true,
+      mode: "video",
+      video: {
+        src: uploaded.publicPath,
+        width: uploaded.width,
+        height: uploaded.height,
+      },
+      poster: config.poster,
+    });
+  }
+  return compactSplitVisual({
+    enabled: true,
+    mode: "video",
+    video: config.video,
+    poster: {
+      src: uploaded.publicPath,
+      width: uploaded.width,
+      height: uploaded.height,
+      alt: config.poster?.alt ?? uploaded.alt ?? "",
+    },
+  });
+}
+
 export function compactSplitVisual(config: FormSplitVisualConfig): FormSplitVisualConfig {
   if (!config.enabled || config.mode === "none") {
     return { enabled: false, mode: "none" };
@@ -50,13 +98,22 @@ export function compactSplitVisual(config: FormSplitVisualConfig): FormSplitVisu
 
 export type PendingSplitMediaKeys = "video" | "poster" | "image";
 
-/** Prioriza blob local (archivo pendiente) sobre la URL guardada para la vista previa del admin. */
+/** Prioriza la referencia persistida; el blob local solo mientras se sube el archivo. */
 export function resolveSplitVisualPreviewSrc(
   mode: FormSplitVisualMode,
   slot: PendingSplitMediaKeys,
   config: FormSplitVisualConfig,
   pendingPreviewUrl: string | undefined,
 ): string | undefined {
+  if (slot === "image" && mode === "image" && isPersistableFormMediaSrc(config.image?.src)) {
+    return resolveFormMediaUrl(config.image.src);
+  }
+  if (slot === "video" && mode === "video" && isPersistableFormMediaSrc(config.video?.src)) {
+    return resolveFormMediaUrl(config.video.src);
+  }
+  if (slot === "poster" && mode === "video" && isPersistableFormMediaSrc(config.poster?.src)) {
+    return resolveFormMediaUrl(config.poster.src);
+  }
   if (pendingPreviewUrl) {
     return pendingPreviewUrl;
   }

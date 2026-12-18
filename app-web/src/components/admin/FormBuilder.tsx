@@ -10,7 +10,8 @@ import {
   fetchApiHealth,
 } from "@/lib/api/admin-client";
 import type { FormSplitVisualConfig } from "@/lib/form/split-visual";
-import { compactSplitVisual } from "@/lib/form/split-visual";
+import { applyUploadedFormMedia, compactSplitVisual } from "@/lib/form/split-visual";
+import type { FormMediaSlot } from "@/lib/form/validate-form-media-file";
 import { SplitVisualMediaPanel } from "@/components/admin/SplitVisualMediaPanel";
 import type { PendingMediaFiles } from "@/components/admin/form-builder-types";
 import { AdminAlertDialog, type AdminAlertDialogProps } from "@/components/admin/AdminAlertDialog";
@@ -149,7 +150,7 @@ function buildDraftSyncPayload(
     consentRequired: draft.consentRequired,
     consentHelperText: draft.consentHelperText,
     requiredFieldsHint: draft.requiredFieldsHint,
-    splitVisual: compactSplitVisual(splitVisual),
+    splitVisual: assertPersistableSplitVisual(compactSplitVisual(splitVisual)),
     deletedFieldIds,
     fields: fields.map((field, index) => ({
       id: field.id.startsWith("temp_") ? undefined : field.id,
@@ -171,6 +172,48 @@ function buildDraftSyncPayload(
     })),
   };
 }
+
+function assertPersistableSplitVisual(config: FormSplitVisualConfig): FormSplitVisualConfig {
+  const paths = [
+    config.image?.src,
+    config.video?.src,
+    config.poster?.src,
+  ].filter(Boolean) as string[];
+  for (const src of paths) {
+    if (src.startsWith("blob:")) {
+      throw new Error(
+        "La imagen o el video aún no se subieron al servidor. Esperá a que termine la carga antes de guardar.",
+      );
+    }
+  }
+  return config;
+}
+
+function assertServerPersistedSplitVisual(
+  expected: FormSplitVisualConfig,
+  actual: FormSplitVisualConfig,
+) {
+  const want = compactSplitVisual(expected);
+  const got = compactSplitVisual(actual);
+  const paths = (config: FormSplitVisualConfig) =>
+    [config.image?.src, config.video?.src, config.poster?.src].filter(Boolean) as string[];
+
+  if (want.mode !== got.mode || want.enabled !== got.enabled) {
+    throw new Error(
+      "El servidor no confirmó la configuración multimedia guardada. La vista previa no cambió.",
+    );
+  }
+  for (const path of paths(want)) {
+    if (!paths(got).includes(path)) {
+      throw new Error(
+        "El servidor no devolvió la referencia multimedia guardada. La imagen o el video no quedaron guardados.",
+      );
+    }
+  }
+}
+
+const MEDIA_PERSIST_FAILURE_MESSAGE =
+  "No se pudo guardar la imagen o el video en el borrador. La vista previa anterior se restauró.";
 
 function validateDraft(draft: Draft, pending: PendingMediaFiles): string | null {
   for (const field of draft.fields) {
@@ -250,7 +293,9 @@ export function FormBuilder() {
     [showAlert],
   );
 
-  const loadDraft = useCallback(async (): Promise<string | undefined> => {
+  const loadDraft = useCallback(async (): Promise<
+    { bootstrap?: string; draft: Draft } | undefined
+  > => {
     const seq = ++loadSeq.current;
     const data = await adminFetch<{ draft: Draft; bootstrap?: { source: string } }>(
       "/api/admin/form/draft",
@@ -268,19 +313,75 @@ export function FormBuilder() {
       }
       return normalized.fields[0]?.id ?? null;
     });
-    return data.bootstrap?.source;
+    return { bootstrap: data.bootstrap?.source, draft: normalized };
   }, []);
+
+  const persistSplitVisualDraftMeta = useCallback(async (splitVisual: FormSplitVisualConfig) => {
+    const payload = assertPersistableSplitVisual(compactSplitVisual(splitVisual));
+    const data = await adminFetch<{ draft: Draft }>("/api/admin/form/draft", {
+      method: "PUT",
+      body: JSON.stringify({ splitVisual: payload }),
+    });
+    assertServerPersistedSplitVisual(payload, normalizeDraft(data.draft).splitVisual);
+    return payload;
+  }, []);
+
+  const commitMediaFile = useCallback(
+    async (slot: FormMediaSlot, file: File) => {
+      const sourceDraft = draft;
+      if (!sourceDraft) {
+        throw new Error("El borrador aún no está listo.");
+      }
+      const previousSplitVisual = sourceDraft.splitVisual;
+      setMediaUploading(true);
+      let uploadedPath: string | undefined;
+      try {
+        const uploaded = await adminUploadFormMedia(file);
+        uploadedPath = uploaded.publicPath;
+        const nextSplitVisual = applyUploadedFormMedia(sourceDraft.splitVisual, slot, uploaded);
+        const persistedSplitVisual = await persistSplitVisualDraftMeta(nextSplitVisual);
+        setDraft((current) =>
+          current ? { ...current, splitVisual: persistedSplitVisual } : current,
+        );
+        setBaseline((current) =>
+          current ? { ...current, splitVisual: persistedSplitVisual } : current,
+        );
+        setPendingMedia((prev) => {
+          const next = { ...prev };
+          delete next[slot];
+          return next;
+        });
+      } catch (err) {
+        setDraft((current) =>
+          current ? { ...current, splitVisual: previousSplitVisual } : current,
+        );
+        if (uploadedPath) {
+          await adminDiscardFormMedia([uploadedPath]).catch(() => undefined);
+        }
+        if (!uploadedPath) {
+          throw err;
+        }
+        if (err instanceof Error && err.message.includes("El servidor")) {
+          throw err;
+        }
+        throw new Error(MEDIA_PERSIST_FAILURE_MESSAGE);
+      } finally {
+        setMediaUploading(false);
+      }
+    },
+    [draft, persistSplitVisualDraftMeta],
+  );
 
   useEffect(() => {
     void (async () => {
       try {
-        const bootstrap = await loadDraft();
-        if (bootstrap === "from_publication") {
+        const loaded = await loadDraft();
+        if (loaded?.bootstrap === "from_publication") {
           showSuccess(
             "Borrador restaurado",
             "Se recuperó el borrador desde la última versión publicada. La versión publicada no cambió.",
           );
-        } else if (bootstrap === "default") {
+        } else if (loaded?.bootstrap === "default") {
           showSuccess(
             "Borrador inicial",
             "Se creó un borrador inicial. Revisá la configuración antes de publicar.",
@@ -461,7 +562,22 @@ export function FormBuilder() {
       }
 
       setPendingMedia({});
-      await loadDraft();
+      const reloaded = await loadDraft();
+      const savedPath =
+        splitVisual.mode === "image"
+          ? splitVisual.image?.src
+          : splitVisual.video?.src;
+      if (savedPath && reloaded?.draft) {
+        const persisted =
+          reloaded.draft.splitVisual.mode === "image"
+            ? reloaded.draft.splitVisual.image?.src
+            : reloaded.draft.splitVisual.video?.src;
+        if (persisted !== savedPath) {
+          throw new Error(
+            "El servidor no devolvió la referencia multimedia guardada. Revisá el almacenamiento de la API.",
+          );
+        }
+      }
     } catch (err) {
       if (uploadedPaths.length > 0) {
         await adminDiscardFormMedia(uploadedPaths).catch(() => undefined);
@@ -674,6 +790,7 @@ export function FormBuilder() {
             previewUrls={mediaPreviewUrls}
             onConfigChange={(splitVisual) => updateDraft({ ...draft, splitVisual })}
             onPendingChange={setPendingMedia}
+            onCommitMediaFile={commitMediaFile}
           />
         </div>
       ) : (
