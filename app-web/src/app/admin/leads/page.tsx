@@ -63,8 +63,11 @@ export default function AdminLeadsPage() {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [dealerOptions, setDealerOptions] = useState<DealerOptionsResponse["options"]>([]);
   const [demoEnabled, setDemoEnabled] = useState(false);
+  const [demoExistingCount, setDemoExistingCount] = useState(0);
+  const [demoBlockReason, setDemoBlockReason] = useState<"production" | null>(null);
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoMessage, setDemoMessage] = useState("");
+  const [listGeneration, setListGeneration] = useState(0);
 
   const pageSize = 20;
 
@@ -87,12 +90,28 @@ export default function AdminLeadsPage() {
     }
   }, []);
 
+  const loadDemoStatus = useCallback(async () => {
+    try {
+      const data = await adminFetch<{
+        ok: boolean;
+        enabled: boolean;
+        existingDemoCount: number;
+        blockReason: "production" | null;
+      }>("/api/admin/leads/demo/status");
+      setDemoEnabled(data.enabled);
+      setDemoExistingCount(data.existingDemoCount ?? 0);
+      setDemoBlockReason(data.blockReason ?? null);
+    } catch {
+      setDemoEnabled(false);
+      setDemoExistingCount(0);
+      setDemoBlockReason(null);
+    }
+  }, []);
+
   useEffect(() => {
     void loadDealers();
-    void adminFetch<{ ok: boolean; enabled: boolean }>("/api/admin/leads/demo/status")
-      .then((data) => setDemoEnabled(data.enabled))
-      .catch(() => setDemoEnabled(false));
-  }, [loadDealers]);
+    void loadDemoStatus();
+  }, [loadDealers, loadDemoStatus]);
 
   useEffect(() => {
     const params = new URLSearchParams({
@@ -111,7 +130,7 @@ export default function AdminLeadsPage() {
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Error"))
       .finally(() => setLoading(false));
-  }, [page, filters]);
+  }, [page, filters, listGeneration]);
 
   const hasFilters = Object.values(filters).some((v) => v.trim().length > 0);
 
@@ -120,10 +139,16 @@ export default function AdminLeadsPage() {
     setDemoMessage("");
     try {
       if (action === "seed") {
-        const result = await adminFetch<{ created: number }>("/api/admin/leads/demo/seed", {
+        const result = await adminFetch<{ created: number; existing?: number }>("/api/admin/leads/demo/seed", {
           method: "POST",
         });
-        setDemoMessage(`Se cargaron ${result.created} solicitudes de ejemplo (marcadas internamente como demo).`);
+        if (result.created === 0) {
+          setDemoMessage(
+            `Ya hay ${result.existing ?? demoExistingCount} solicitudes demo en la base. No se duplicaron registros.`,
+          );
+        } else {
+          setDemoMessage(`Se cargaron ${result.created} solicitudes de ejemplo. Total demo: ${result.existing ?? "—"}.`);
+        }
       } else {
         const result = await adminFetch<{ deleted: number }>("/api/admin/leads/demo", {
           method: "DELETE",
@@ -131,7 +156,8 @@ export default function AdminLeadsPage() {
         setDemoMessage(`Se eliminaron ${result.deleted} solicitudes de prueba. Las reales no se modificaron.`);
       }
       setPage(1);
-      setFilters({ ...filters });
+      setListGeneration((g) => g + 1);
+      await loadDemoStatus();
     } catch (err) {
       setDemoMessage(err instanceof Error ? err.message : "Error");
     } finally {
@@ -170,12 +196,19 @@ export default function AdminLeadsPage() {
         </dl>
       </header>
 
-      {demoEnabled ? (
-        <div className={t.demoBanner} role="region" aria-label="Datos de demostración">
-          <p>
-            <strong>Ejemplos para desarrollo.</strong> Carga 18 solicitudes ficticias marcadas solo como demo, sin
-            notificaciones. No disponible en producción.
-          </p>
+      <div className={t.demoBanner} role="region" aria-label="Datos de demostración">
+        <p>
+          <strong>Solicitudes de ejemplo.</strong> Marcador interno <code>__demo_seed__</code>. Registros demo en base:{" "}
+          <strong>{demoExistingCount}</strong>.
+          {demoBlockReason === "production" ? (
+            <>
+              {" "}
+              La API está en modo producción (<code>NODE_ENV=production</code>): la carga está bloqueada salvo{" "}
+              <code>ALLOW_DEMO_LEADS=true</code> en EasyPanel.
+            </>
+          ) : null}
+        </p>
+        {demoEnabled ? (
           <div className={t.demoActions}>
             <button
               type="button"
@@ -188,15 +221,20 @@ export default function AdminLeadsPage() {
             <button
               type="button"
               className={t.btnDanger}
-              disabled={demoBusy}
+              disabled={demoBusy || demoExistingCount === 0}
               onClick={() => void runDemo("clear")}
             >
               Limpiar solo demo
             </button>
             {demoMessage ? <span className={t.metricHint}>{demoMessage}</span> : null}
           </div>
-        </div>
-      ) : null}
+        ) : (
+          <p className={t.metricHint}>
+            Los ejemplos no se cargan automáticamente al desplegar: usá el botón cuando el entorno lo permita. Si el
+            contador es mayor a cero, deberían listarse abajo como cualquier solicitud (etiqueta Demo).
+          </p>
+        )}
+      </div>
 
       <div className={t.toolbar}>
         <label className={`${t.field} ${t.toolbarGrow}`}>

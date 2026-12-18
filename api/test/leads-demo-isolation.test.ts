@@ -25,4 +25,17 @@ describe("LeadsDemoService", () => {
     const service = new LeadsDemoService(null as never, null as never);
     expect(service.toolsEnabled()).toBe(true);
   });
+
+  it("reporta bloqueo por producción en status", async () => {
+    process.env.NODE_ENV = "production";
+    delete process.env.ALLOW_DEMO_LEADS;
+    const prisma = {
+      leadSubmission: { count: async () => 3 },
+    };
+    const service = new LeadsDemoService(prisma as never, null as never);
+    const status = await service.statusSnapshot();
+    expect(status.enabled).toBe(false);
+    expect(status.blockReason).toBe("production");
+    expect(status.existingDemoCount).toBe(3);
+  });
 });
