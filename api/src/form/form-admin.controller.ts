@@ -62,6 +62,12 @@ export class FormAdminController {
     return this.form.reorderFields(body, req.adminUser!.id);
   }
 
+  /** Panel: guarda borrador completo (meta, multimedia y campos) sin publicar al sitio. */
+  @Post("draft/save")
+  saveDraft(@Body() body: PublishDraftDto, @Req() req: AuthedRequest) {
+    return this.form.saveDraftFromDto(body, req.adminUser!.id);
+  }
+
   @Post("publish")
   publish(@Body() body: PublishDraftDto | Record<string, never>, @Req() req: AuthedRequest) {
     const payload = body as PublishDraftDto;

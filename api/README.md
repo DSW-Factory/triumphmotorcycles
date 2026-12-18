@@ -101,7 +101,7 @@ Health check: `GET /health`
 | Público | `GET /api/public/form`, `POST /api/leads` |
 | Auth | `POST /api/admin/auth/login`, `POST /api/admin/auth/logout`, `GET /api/admin/auth/me` |
 | Dashboard | `GET /api/admin/dashboard/metrics`, `GET /api/admin/dashboard/recent-submissions` |
-| Formulario | `GET /api/admin/form/draft`, `POST /api/admin/form/publish` (payload completo o vacío legacy), `POST /api/admin/form/media`, … |
+| Formulario | `GET /api/admin/form/draft`, `POST /api/admin/form/draft/save`, `POST /api/admin/form/publish` (payload completo o vacío legacy), `POST /api/admin/form/media`, … |
 | Leads | `GET /api/admin/leads`, `GET /api/admin/leads/:id` |
 | Auditoría | `GET /api/admin/audit-logs` |
 
@@ -114,8 +114,9 @@ Health check: `GET /health`
 | `POST /api/admin/form/fields` | Tests de integración; **no** usa el panel | Upsert campo en borrador; **no publica** |
 | `DELETE /api/admin/form/fields/:id` | Tests de integración; **no** usa el panel | Elimina del borrador; **no publica** |
 | `PUT /api/admin/form/fields/reorder` | **No** usa el panel | Reordena borrador; **no publica** |
-| `POST /api/admin/form/publish` | Panel (payload completo) o integración (body vacío) | Única vía que cambia la publicación activa |
+| `POST /api/admin/form/draft/save` | Panel **Guardar borrador** | Sincroniza meta, multimedia y campos en borrador; **no** publica |
+| `POST /api/admin/form/publish` | Panel **Publicar cambios** o integración (body vacío) | Guarda borrador y cambia la publicación activa |
 
-El panel acumula cambios en el navegador y publica con un solo `POST /api/admin/form/publish` con `fields[]`. Las rutas `PUT/POST/DELETE` legacy solo mutan `form_drafts*` y nunca llaman a `publish` internamente.
+El panel sube multimedia pendiente y sincroniza el borrador con `POST /api/admin/form/draft/save` o publica con `POST /api/admin/form/publish` (mismo payload `fields[]`). Las rutas `PUT/POST/DELETE` legacy solo mutan partes del borrador y no sustituyen ese flujo.
 
 Detalle en Swagger `/docs`.

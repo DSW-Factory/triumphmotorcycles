@@ -14,6 +14,7 @@ describe("prepareAndPublish atomicidad", () => {
     const body = source.slice(fnStart, fnEnd);
 
     expect(body).toContain("$transaction");
+    expect(body).toContain("syncDraftFromDtoInTransaction");
     expect(body).toContain("publishDraftInTransaction");
     expect(body).not.toMatch(/}\s*;\s*return this\.publish\(userId\)/);
   });

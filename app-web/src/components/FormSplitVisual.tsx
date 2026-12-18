@@ -45,6 +45,7 @@ export function FormSplitVisual({ modelName = "", config }: FormSplitVisualProps
       {mode === "image" && imageSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          key={imageSrc}
           className={styles.visualMedia}
           src={imageSrc}
           alt={config?.image?.alt ?? "Imagen del formulario"}
@@ -53,6 +54,7 @@ export function FormSplitVisual({ modelName = "", config }: FormSplitVisualProps
         />
       ) : mode === "video" && videoSrc ? (
         <video
+          key={`${videoSrc}|${posterSrc ?? ""}`}
           ref={videoRef}
           className={styles.visualMedia}
           src={videoSrc}

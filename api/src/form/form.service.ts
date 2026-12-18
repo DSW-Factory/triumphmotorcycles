@@ -169,17 +169,59 @@ export class FormService {
     return { ok: true };
   }
 
+  async saveDraftFromDto(dto: PublishDraftDto, userId: string) {
+    await ensureDraftInitialized(this.prisma);
+    const draft = await this.prisma.$transaction((tx) =>
+      this.syncDraftFromDtoInTransaction(tx, dto),
+    );
+    await this.audit.log({
+      userId,
+      action: "form.draft.save",
+      entityType: "FormDraft",
+      entityId: draft.id,
+    });
+    return { ok: true, draft };
+  }
+
   async prepareAndPublish(dto: PublishDraftDto, userId: string) {
     await ensureDraftInitialized(this.prisma);
+
+    const publication = await this.prisma.$transaction(async (tx) => {
+      const draft = await this.syncDraftFromDtoInTransaction(tx, dto);
+      const enabledFields = draft.fields
+        .filter((field) => field.enabled)
+        .map((field) => ({
+          ...field,
+          options: field.options.filter((option) => option.enabled),
+        }));
+      if (enabledFields.length === 0) {
+        throw new ApiError(400, "DRAFT_INVALID", "El borrador no tiene campos habilitados para publicar.");
+      }
+      return this.publishDraftInTransaction(tx, { ...draft, fields: enabledFields }, userId);
+    });
+
+    await this.audit.log({
+      userId,
+      action: "form.publish",
+      entityType: "FormPublication",
+      entityId: publication.id,
+      metadata: { version: publication.version },
+    });
+
+    void this.requestFrontendFormRevalidation();
+
+    return { ok: true, publication };
+  }
+
+  private async syncDraftFromDtoInTransaction(tx: Prisma.TransactionClient, dto: PublishDraftDto) {
     if (!dto.fields?.length) {
-      throw new ApiError(400, "DRAFT_INVALID", "El borrador no tiene campos para publicar.");
+      throw new ApiError(400, "DRAFT_INVALID", "El borrador no tiene campos para guardar.");
     }
 
     const deleted = new Set(dto.deletedFieldIds ?? []);
     const savedIds: string[] = [];
 
-    const publication = await this.prisma.$transaction(async (tx) => {
-      await tx.formDraft.update({
+    await tx.formDraft.update({
         where: { id: "singleton" },
         data: {
           title: dto.title,
@@ -254,34 +296,19 @@ export class FormService {
         where: { draftId: "singleton", id: { notIn: savedIds } },
       });
 
-      const draft = await tx.formDraft.findUnique({
-        where: { id: "singleton" },
-        include: {
-          fields: {
-            where: { enabled: true },
-            orderBy: { position: "asc" },
-            include: { options: { where: { enabled: true }, orderBy: { position: "asc" } } },
-          },
+    const draft = await tx.formDraft.findUnique({
+      where: { id: "singleton" },
+      include: {
+        fields: {
+          orderBy: { position: "asc" },
+          include: { options: { orderBy: { position: "asc" } } },
         },
-      });
-      if (!draft || draft.fields.length === 0) {
-        throw new ApiError(400, "DRAFT_INVALID", "El borrador no tiene campos habilitados para publicar.");
-      }
-
-      return this.publishDraftInTransaction(tx, draft, userId);
+      },
     });
-
-    await this.audit.log({
-      userId,
-      action: "form.publish",
-      entityType: "FormPublication",
-      entityId: publication.id,
-      metadata: { version: publication.version },
-    });
-
-    void this.requestFrontendFormRevalidation();
-
-    return { ok: true, publication };
+    if (!draft) {
+      throw new ApiError(500, "DRAFT_SYNC_FAILED", "No se pudo leer el borrador guardado.");
+    }
+    return draft;
   }
 
   async publish(userId: string) {
