@@ -3,6 +3,15 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminFetch } from "@/lib/api/admin-client";
+import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
+import {
+  EMPTY_LEAD_FILTERS,
+  LEAD_FILTER_DEBOUNCE_MS,
+  type LeadFilters,
+  areLeadFiltersEmpty,
+  buildLeadsSearchParams,
+  leadFiltersForQuery,
+} from "@/lib/leads/lead-list-filters";
 import { leadStatusBadgeClass, leadStatusLabel } from "@/lib/leads/lead-status";
 import t from "@/components/admin/AdminTriumphPages.module.css";
 
@@ -27,24 +36,6 @@ type DealerOptionsResponse = {
   options: Array<{ label: string; value: string }>;
 };
 
-type LeadFilters = {
-  status: string;
-  dealerId: string;
-  email: string;
-  from: string;
-  to: string;
-  q: string;
-};
-
-const EMPTY_FILTERS: LeadFilters = {
-  status: "",
-  dealerId: "",
-  email: "",
-  from: "",
-  to: "",
-  q: "",
-};
-
 const STATUS_OPTIONS = [
   { value: "", label: "Todos los estados" },
   { value: "RECEIVED", label: "Recibida" },
@@ -58,8 +49,7 @@ export default function AdminLeadsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [draftFilters, setDraftFilters] = useState<LeadFilters>(EMPTY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState<LeadFilters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<LeadFilters>(EMPTY_LEAD_FILTERS);
   const [dealerOptions, setDealerOptions] = useState<DealerOptionsResponse["options"]>([]);
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [demoExistingCount, setDemoExistingCount] = useState(0);
@@ -69,6 +59,14 @@ export default function AdminLeadsPage() {
   const [listGeneration, setListGeneration] = useState(0);
 
   const pageSize = 20;
+
+  const debouncedEmail = useDebouncedValue(filters.email, LEAD_FILTER_DEBOUNCE_MS);
+  const debouncedQ = useDebouncedValue(filters.q, LEAD_FILTER_DEBOUNCE_MS);
+
+  const queryFilters = useMemo(
+    () => leadFiltersForQuery(filters, { email: debouncedEmail, q: debouncedQ }),
+    [filters.status, filters.dealerId, filters.from, filters.to, debouncedEmail, debouncedQ],
+  );
 
   const statusCounts = useMemo(() => {
     const counts = { RECEIVED: 0, PROCESSING: 0, CLOSED: 0 };
@@ -113,37 +111,43 @@ export default function AdminLeadsPage() {
   }, [loadDealers, loadDemoStatus]);
 
   useEffect(() => {
-    const params = new URLSearchParams({
-      page: String(page),
-      pageSize: String(pageSize),
-    });
-    for (const [key, value] of Object.entries(appliedFilters)) {
-      if (value.trim()) params.set(key, value.trim());
-    }
+    const controller = new AbortController();
+    const params = buildLeadsSearchParams(page, pageSize, queryFilters);
     setLoading(true);
     setError("");
-    void adminFetch<LeadsResponse>(`/api/admin/leads?${params.toString()}`)
+
+    void adminFetch<LeadsResponse>(`/api/admin/leads?${params.toString()}`, { signal: controller.signal })
       .then((data) => {
+        if (controller.signal.aborted) return;
         setItems(data.items);
         setTotal(data.total);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Error"))
-      .finally(() => setLoading(false));
-  }, [page, appliedFilters, listGeneration]);
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        if (err instanceof Error && err.name === "AbortError") return;
+        setError(err instanceof Error ? err.message : "Error");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-  const hasAppliedFilters = Object.values(appliedFilters).some((v) => v.trim().length > 0);
-  const hasDraftChanges = JSON.stringify(draftFilters) !== JSON.stringify(appliedFilters);
+    return () => controller.abort();
+  }, [page, queryFilters, listGeneration]);
 
-  function applyFilters() {
+  function updateFilter<K extends keyof LeadFilters>(key: K, value: LeadFilters[K]) {
     setPage(1);
-    setAppliedFilters({ ...draftFilters });
+    setFilters((prev) => ({ ...prev, [key]: value }));
   }
 
   function clearFilters() {
-    setDraftFilters(EMPTY_FILTERS);
-    setAppliedFilters(EMPTY_FILTERS);
+    const queryEmpty = areLeadFiltersEmpty(queryFilters);
+    const uiEmpty = areLeadFiltersEmpty(filters);
+    if (queryEmpty && uiEmpty && page === 1) return;
+    setFilters(EMPTY_LEAD_FILTERS);
     setPage(1);
   }
+
+  const showClearFilters = !areLeadFiltersEmpty(filters) || !areLeadFiltersEmpty(queryFilters);
 
   async function runDemo(action: "seed" | "clear") {
     setDemoBusy(true);
@@ -247,15 +251,22 @@ export default function AdminLeadsPage() {
         )}
       </div>
 
-      <div className={t.filtersCard}>
-        <h2 className={t.filtersCardTitle}>Filtros</h2>
+      <div className={t.filtersCard} aria-busy={loading}>
+        <div className={t.filtersCardHead}>
+          <h2 className={t.filtersCardTitle}>Filtros</h2>
+          {loading ? (
+            <span className={t.filtersLoading} role="status">
+              Actualizando…
+            </span>
+          ) : null}
+        </div>
         <div className={`${t.filtersRow} ${t.filtersRowPrimary}`}>
           <label className={t.field}>
             Estado
             <select
               className={t.control}
-              value={draftFilters.status}
-              onChange={(e) => setDraftFilters({ ...draftFilters, status: e.target.value })}
+              value={filters.status}
+              onChange={(e) => updateFilter("status", e.target.value)}
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value || "all"} value={opt.value}>
@@ -268,8 +279,8 @@ export default function AdminLeadsPage() {
             Concesionario
             <select
               className={t.control}
-              value={draftFilters.dealerId}
-              onChange={(e) => setDraftFilters({ ...draftFilters, dealerId: e.target.value })}
+              value={filters.dealerId}
+              onChange={(e) => updateFilter("dealerId", e.target.value)}
             >
               <option value="">Todos los concesionarios</option>
               {dealerOptions.map((opt) => (
@@ -286,8 +297,8 @@ export default function AdminLeadsPage() {
               type="email"
               autoComplete="off"
               placeholder="correo@ejemplo.com"
-              value={draftFilters.email}
-              onChange={(e) => setDraftFilters({ ...draftFilters, email: e.target.value })}
+              value={filters.email}
+              onChange={(e) => updateFilter("email", e.target.value)}
             />
           </label>
         </div>
@@ -297,8 +308,8 @@ export default function AdminLeadsPage() {
             <input
               className={t.control}
               placeholder="Texto o número de solicitud…"
-              value={draftFilters.q}
-              onChange={(e) => setDraftFilters({ ...draftFilters, q: e.target.value })}
+              value={filters.q}
+              onChange={(e) => updateFilter("q", e.target.value)}
             />
           </label>
           <label className={t.field}>
@@ -306,8 +317,8 @@ export default function AdminLeadsPage() {
             <input
               className={t.control}
               type="date"
-              value={draftFilters.from}
-              onChange={(e) => setDraftFilters({ ...draftFilters, from: e.target.value })}
+              value={filters.from}
+              onChange={(e) => updateFilter("from", e.target.value)}
             />
           </label>
           <label className={t.field}>
@@ -315,131 +326,120 @@ export default function AdminLeadsPage() {
             <input
               className={t.control}
               type="date"
-              value={draftFilters.to}
-              onChange={(e) => setDraftFilters({ ...draftFilters, to: e.target.value })}
+              value={filters.to}
+              onChange={(e) => updateFilter("to", e.target.value)}
             />
           </label>
         </div>
-        <div className={t.filtersActions}>
-          <button
-            type="button"
-            className={t.btnPrimary}
-            disabled={!hasDraftChanges}
-            onClick={applyFilters}
-          >
-            Aplicar filtros
-          </button>
-          <button
-            type="button"
-            className={t.btnSecondary}
-            disabled={!hasAppliedFilters && !hasDraftChanges}
-            onClick={clearFilters}
-          >
-            Limpiar filtros
-          </button>
-        </div>
+        {showClearFilters ? (
+          <div className={t.filtersActions}>
+            <button type="button" className={t.btnGhost} onClick={clearFilters}>
+              Limpiar filtros
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {error ? <p className={t.error}>{error}</p> : null}
 
-      {loading ? <p className={t.loading}>Cargando solicitudes…</p> : null}
+      <div className={loading && items.length > 0 ? t.listUpdating : undefined} aria-live="polite">
+        {!loading && items.length === 0 ? (
+          <p className={t.emptyState}>No hay solicitudes que coincidan con los filtros.</p>
+        ) : null}
 
-      {!loading && items.length === 0 ? (
-        <p className={t.emptyState}>No hay solicitudes que coincidan con los filtros.</p>
-      ) : null}
-
-      {!loading && items.length > 0 ? (
-        <>
-          <div className={t.tableDesktopOnly}>
-            <div className={t.tableWrap}>
-              <table className={t.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">Contacto</th>
-                    <th scope="col">Email</th>
-                    <th scope="col">Teléfono</th>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Form</th>
-                    <th scope="col" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => (
-                    <tr key={item.id}>
-                      <td>
-                        {item.submissionNumber}
-                        {item.isDemo ? (
-                          <span className={`${t.badge} ${t.badgeDemo}`} style={{ marginLeft: "0.35rem" }}>
-                            Demo
-                          </span>
-                        ) : null}
-                      </td>
-                      <td>
-                        {item.preview.firstName} {item.preview.lastName}
-                      </td>
-                      <td>{item.preview.email || "—"}</td>
-                      <td>{item.preview.phone || "—"}</td>
-                      <td>
-                        {new Date(item.submittedAt).toLocaleString("es-AR", {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        })}
-                      </td>
-                      <td>
-                        <span className={`${t.badge} ${leadStatusBadgeClass(item.status)}`}>
-                          {leadStatusLabel(item.status)}
-                        </span>
-                      </td>
-                      <td>v{item.publicationVersion}</td>
-                      <td>
-                        <Link href={`/admin/leads/${item.id}`} className={t.linkAction}>
-                          Detalle
-                        </Link>
-                      </td>
+        {items.length > 0 ? (
+          <>
+            <div className={t.tableDesktopOnly}>
+              <div className={t.tableWrap}>
+                <table className={t.table}>
+                  <thead>
+                    <tr>
+                      <th scope="col">#</th>
+                      <th scope="col">Contacto</th>
+                      <th scope="col">Email</th>
+                      <th scope="col">Teléfono</th>
+                      <th scope="col">Fecha</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Form</th>
+                      <th scope="col" />
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {items.map((item) => (
+                      <tr key={item.id}>
+                        <td>
+                          {item.submissionNumber}
+                          {item.isDemo ? (
+                            <span className={`${t.badge} ${t.badgeDemo}`} style={{ marginLeft: "0.35rem" }}>
+                              Demo
+                            </span>
+                          ) : null}
+                        </td>
+                        <td>
+                          {item.preview.firstName} {item.preview.lastName}
+                        </td>
+                        <td>{item.preview.email || "—"}</td>
+                        <td>{item.preview.phone || "—"}</td>
+                        <td>
+                          {new Date(item.submittedAt).toLocaleString("es-AR", {
+                            dateStyle: "short",
+                            timeStyle: "short",
+                          })}
+                        </td>
+                        <td>
+                          <span className={`${t.badge} ${leadStatusBadgeClass(item.status)}`}>
+                            {leadStatusLabel(item.status)}
+                          </span>
+                        </td>
+                        <td>v{item.publicationVersion}</td>
+                        <td>
+                          <Link href={`/admin/leads/${item.id}`} className={t.linkAction}>
+                            Detalle
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
 
-          <div className={t.tableMobileOnly} aria-hidden={loading}>
-            {items.map((item) => (
-              <article key={item.id} className={t.leadCard}>
-                <div className={t.leadCardHead}>
-                  <div>
-                    <p className={t.metricHint}>#{item.submissionNumber}</p>
-                    <h2 className={t.leadCardName}>
-                      {item.preview.firstName} {item.preview.lastName}
-                    </h2>
-                    <p className={t.leadCardMeta}>
-                      {item.preview.email}
-                      {item.preview.phone ? ` · ${item.preview.phone}` : ""}
-                    </p>
+            <div className={t.tableMobileOnly}>
+              {items.map((item) => (
+                <article key={item.id} className={t.leadCard}>
+                  <div className={t.leadCardHead}>
+                    <div>
+                      <p className={t.metricHint}>#{item.submissionNumber}</p>
+                      <h2 className={t.leadCardName}>
+                        {item.preview.firstName} {item.preview.lastName}
+                      </h2>
+                      <p className={t.leadCardMeta}>
+                        {item.preview.email}
+                        {item.preview.phone ? ` · ${item.preview.phone}` : ""}
+                      </p>
+                    </div>
+                    <span className={`${t.badge} ${leadStatusBadgeClass(item.status)}`}>
+                      {leadStatusLabel(item.status)}
+                    </span>
                   </div>
-                  <span className={`${t.badge} ${leadStatusBadgeClass(item.status)}`}>
-                    {leadStatusLabel(item.status)}
-                  </span>
-                </div>
-                <p className={t.leadCardMeta}>
-                  {new Date(item.submittedAt).toLocaleString("es-AR")}
-                  {item.isDemo ? (
-                    <>
-                      {" "}
-                      · <span className={`${t.badge} ${t.badgeDemo}`}>Demo</span>
-                    </>
-                  ) : null}
-                </p>
-                <Link href={`/admin/leads/${item.id}`} className={t.linkAction}>
-                  Ver detalle
-                </Link>
-              </article>
-            ))}
-          </div>
-        </>
-      ) : null}
+                  <p className={t.leadCardMeta}>
+                    {new Date(item.submittedAt).toLocaleString("es-AR")}
+                    {item.isDemo ? (
+                      <>
+                        {" "}
+                        · <span className={`${t.badge} ${t.badgeDemo}`}>Demo</span>
+                      </>
+                    ) : null}
+                  </p>
+                  <Link href={`/admin/leads/${item.id}`} className={t.linkAction}>
+                    Ver detalle
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </>
+        ) : null}
+      </div>
 
       <div className={t.pagination}>
         <button
