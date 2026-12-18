@@ -110,6 +110,7 @@ export class FormMediaService {
     } else {
       res.setHeader("Content-Type", type);
     }
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     createReadStream(full).pipe(res);
   }
 

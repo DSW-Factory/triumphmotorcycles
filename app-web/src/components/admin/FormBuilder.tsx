@@ -10,7 +10,10 @@ import {
   fetchApiHealth,
 } from "@/lib/api/admin-client";
 import type { FormSplitVisualConfig, FormSplitVisualMode } from "@/lib/form/split-visual";
-import { resolveFormMediaUrl } from "@/lib/form/split-visual";
+import {
+  compactSplitVisual,
+  resolveSplitVisualPreviewSrc,
+} from "@/lib/form/split-visual";
 import { AdminAlertDialog, type AdminAlertDialogProps } from "@/components/admin/AdminAlertDialog";
 import { uniqueOptionValue } from "@/lib/form/option-value";
 import { FIELD_TYPES_ORDERED, fieldTypeLabel, type LabeledFieldType } from "@/lib/form/field-type-labels";
@@ -133,6 +136,49 @@ function validateField(field: DraftField): string | null {
   return null;
 }
 
+function buildDraftSyncPayload(
+  draft: Draft,
+  baseline: Draft,
+  fields: DraftField[],
+  splitVisual: FormSplitVisualConfig,
+) {
+  const deletedFieldIds = baseline.fields
+    .map((f) => f.id)
+    .filter((id) => !id.startsWith("temp_") && !draft.fields.some((f) => f.id === id));
+
+  return {
+    title: draft.title,
+    description: draft.description,
+    submitButtonText: draft.submitButtonText,
+    successMessage: draft.successMessage,
+    errorMessage: draft.errorMessage,
+    consentLabel: draft.consentLabel,
+    consentRequired: draft.consentRequired,
+    consentHelperText: draft.consentHelperText,
+    requiredFieldsHint: draft.requiredFieldsHint,
+    splitVisual: compactSplitVisual(splitVisual),
+    deletedFieldIds,
+    fields: fields.map((field, index) => ({
+      id: field.id.startsWith("temp_") ? undefined : field.id,
+      key: field.key,
+      label: field.label,
+      placeholder: field.placeholder,
+      description: field.description,
+      type: field.type,
+      required: field.required,
+      enabled: field.enabled,
+      position: index,
+      validationConfig: field.validationConfig ?? {},
+      options: field.options.map((opt, optIndex) => ({
+        label: opt.label,
+        value: opt.value,
+        position: optIndex,
+        enabled: opt.enabled,
+      })),
+    })),
+  };
+}
+
 function validateDraft(draft: Draft): string | null {
   for (const field of draft.fields) {
     const err = validateField(field);
@@ -159,7 +205,6 @@ export function FormBuilder() {
   const [alert, setAlert] = useState<AlertConfig | null>(null);
   const [alertBusy, setAlertBusy] = useState(false);
   const [pendingMedia, setPendingMedia] = useState<PendingMediaFiles>({});
-  const [mediaPreviewUrls, setMediaPreviewUrls] = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState<FormBuilderTab>("general");
   const loadSeq = useRef(0);
 
@@ -217,7 +262,6 @@ export function FormBuilder() {
     setBaseline(normalized);
     setDraft(normalized);
     setPendingMedia({});
-    setMediaPreviewUrls({});
     setSelectedId((current) => {
       if (current && normalized.fields.some((f) => f.id === current)) {
         return current;
@@ -260,20 +304,27 @@ export function FormBuilder() {
     })();
   }, [loadDraft, showSuccess]);
 
-  useEffect(() => {
-  const urls: Record<string, string> = {};
-    for (const [key, file] of Object.entries(pendingMedia)) {
-      if (file) {
-        urls[key] = URL.createObjectURL(file);
-      }
+  const mediaPreviewUrls = useMemo(() => {
+    const urls: Record<string, string> = {};
+    if (pendingMedia.video) {
+      urls.video = URL.createObjectURL(pendingMedia.video);
     }
-    setMediaPreviewUrls(urls);
+    if (pendingMedia.poster) {
+      urls.poster = URL.createObjectURL(pendingMedia.poster);
+    }
+    if (pendingMedia.image) {
+      urls.image = URL.createObjectURL(pendingMedia.image);
+    }
+    return urls;
+  }, [pendingMedia.video, pendingMedia.poster, pendingMedia.image]);
+
+  useEffect(() => {
     return () => {
-      for (const url of Object.values(urls)) {
+      for (const url of Object.values(mediaPreviewUrls)) {
         URL.revokeObjectURL(url);
       }
     };
-  }, [pendingMedia]);
+  }, [mediaPreviewUrls]);
 
   const fields = useMemo(
     () => (draft ? [...draft.fields].sort((a, b) => a.position - b.position) : []),
@@ -357,13 +408,70 @@ export function FormBuilder() {
           },
         };
       }
-      return { config: next, uploadedPaths };
+      return { config: compactSplitVisual(next), uploadedPaths };
     } catch (err) {
       if (uploadedPaths.length > 0) {
         await adminDiscardFormMedia(uploadedPaths).catch(() => undefined);
       }
       throw err;
     }
+  }
+
+  async function syncDraftWithServer(mode: "save" | "publish") {
+    if (!draft || !baseline) return;
+    setBusy(true);
+    let uploadedPaths: string[] = [];
+    try {
+      const uploadResult = await uploadPendingSplitVisual(draft.splitVisual);
+      uploadedPaths = uploadResult.uploadedPaths;
+      const splitVisual = uploadResult.config;
+      const validationError = validateDraft({ ...draft, splitVisual });
+      if (validationError) {
+        throw new Error(validationError);
+      }
+
+      const payload = buildDraftSyncPayload(draft, baseline, fields, splitVisual);
+
+      if (mode === "publish") {
+        await adminFetch("/api/admin/form/publish", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        await revalidatePublishedFormCache();
+        setAlert(null);
+        showSuccess(
+          "Cambios publicados",
+          "La nueva versión del formulario y del panel visual está disponible en el sitio.",
+        );
+      } else {
+        await adminFetch("/api/admin/form/draft/save", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        setAlert(null);
+        showSuccess(
+          "Borrador guardado",
+          "Los cambios quedaron en el borrador. El sitio público no cambió hasta que publiques.",
+        );
+      }
+
+      setPendingMedia({});
+      await loadDraft();
+    } catch (err) {
+      if (uploadedPaths.length > 0) {
+        await adminDiscardFormMedia(uploadedPaths).catch(() => undefined);
+      }
+      setAlert(null);
+      showError(err instanceof Error ? err.message : "Error de API");
+      throw err;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function requestSaveDraft() {
+    if (!draft || !baseline || !isDirty) return;
+    void syncDraftWithServer("save");
   }
 
   function requestPublish() {
@@ -377,75 +485,7 @@ export function FormBuilder() {
       cancelLabel: "Cancelar",
       showCancel: true,
       onConfirm: async () => {
-        setBusy(true);
-        let uploadedPaths: string[] = [];
-        try {
-          const uploadResult = await uploadPendingSplitVisual(draft.splitVisual);
-          uploadedPaths = uploadResult.uploadedPaths;
-          const splitVisual = uploadResult.config;
-          const validationError = validateDraft({ ...draft, splitVisual });
-          if (validationError) {
-            throw new Error(validationError);
-          }
-
-          const deletedFieldIds = baseline.fields
-            .map((f) => f.id)
-            .filter((id) => !id.startsWith("temp_") && !draft.fields.some((f) => f.id === id));
-
-          const payload = {
-            title: draft.title,
-            description: draft.description,
-            submitButtonText: draft.submitButtonText,
-            successMessage: draft.successMessage,
-            errorMessage: draft.errorMessage,
-            consentLabel: draft.consentLabel,
-            consentRequired: draft.consentRequired,
-            consentHelperText: draft.consentHelperText,
-            requiredFieldsHint: draft.requiredFieldsHint,
-            splitVisual,
-            deletedFieldIds,
-            fields: fields.map((field, index) => ({
-              id: field.id.startsWith("temp_") ? undefined : field.id,
-              key: field.key,
-              label: field.label,
-              placeholder: field.placeholder,
-              description: field.description,
-              type: field.type,
-              required: field.required,
-              enabled: field.enabled,
-              position: index,
-              validationConfig: field.validationConfig ?? {},
-              options: field.options.map((opt, optIndex) => ({
-                label: opt.label,
-                value: opt.value,
-                position: optIndex,
-                enabled: opt.enabled,
-              })),
-            })),
-          };
-
-          await adminFetch("/api/admin/form/publish", {
-            method: "POST",
-            body: JSON.stringify(payload),
-          });
-          await revalidatePublishedFormCache();
-          setPendingMedia({});
-          await loadDraft();
-          setAlert(null);
-          showSuccess(
-            "Cambios publicados",
-            "La nueva versión del formulario y del panel visual está disponible en el sitio.",
-          );
-        } catch (err) {
-          if (uploadedPaths.length > 0) {
-            await adminDiscardFormMedia(uploadedPaths).catch(() => undefined);
-          }
-          setAlert(null);
-          showError(err instanceof Error ? err.message : "Error de API");
-          throw err;
-        } finally {
-          setBusy(false);
-        }
+        await syncDraftWithServer("publish");
       },
     });
   }
@@ -485,6 +525,14 @@ export function FormBuilder() {
               Cambios pendientes
             </span>
           ) : null}
+          <button
+            type="button"
+            className={f.btnSecondary}
+            disabled={busy || !isDirty}
+            onClick={requestSaveDraft}
+          >
+            Guardar borrador
+          </button>
           <button
             type="button"
             className={f.btnPrimary}
@@ -759,14 +807,24 @@ function SplitVisualEditor({
   onConfigChange: (config: FormSplitVisualConfig) => void;
   onPendingChange: (next: PendingMediaFiles) => void;
 }) {
-  const previewVideo =
-    previewUrls.video ??
-    (config.video?.src ? resolveFormMediaUrl(config.video.src) : undefined);
-  const previewPoster =
-    previewUrls.poster ??
-    (config.poster?.src ? resolveFormMediaUrl(config.poster.src) : undefined);
-  const previewImage =
-    previewUrls.image ?? (config.image?.src ? resolveFormMediaUrl(config.image.src) : undefined);
+  const previewVideo = resolveSplitVisualPreviewSrc(
+    config.mode,
+    "video",
+    config,
+    previewUrls.video,
+  );
+  const previewPoster = resolveSplitVisualPreviewSrc(
+    config.mode,
+    "poster",
+    config,
+    previewUrls.poster,
+  );
+  const previewImage = resolveSplitVisualPreviewSrc(
+    config.mode,
+    "image",
+    config,
+    previewUrls.image,
+  );
 
   function setMode(mode: FormSplitVisualMode) {
     onConfigChange({ ...config, enabled: mode !== "none", mode });
@@ -812,9 +870,10 @@ function SplitVisualEditor({
                   className={f.control}
                   accept="video/mp4,video/webm"
                   disabled={disabled}
-                  onChange={(e) =>
-                    onPendingChange({ ...pending, video: e.target.files?.[0] ?? undefined })
-                  }
+                  onChange={(e) => {
+                    onPendingChange({ ...pending, video: e.target.files?.[0] ?? undefined });
+                    e.target.value = "";
+                  }}
                 />
               </label>
               <label className={f.field}>
@@ -824,13 +883,15 @@ function SplitVisualEditor({
                   className={f.control}
                   accept="image/webp,image/jpeg,image/png"
                   disabled={disabled}
-                  onChange={(e) =>
-                    onPendingChange({ ...pending, poster: e.target.files?.[0] ?? undefined })
-                  }
+                  onChange={(e) => {
+                    onPendingChange({ ...pending, poster: e.target.files?.[0] ?? undefined });
+                    e.target.value = "";
+                  }}
                 />
               </label>
               {previewVideo ? (
                 <video
+                  key={`${previewVideo}|${previewPoster ?? ""}`}
                   className={`${f.mediaPreview} ${f.span2}`}
                   src={previewVideo}
                   poster={previewPoster}
@@ -848,9 +909,10 @@ function SplitVisualEditor({
                   className={f.control}
                   accept="image/webp,image/jpeg,image/png"
                   disabled={disabled}
-                  onChange={(e) =>
-                    onPendingChange({ ...pending, image: e.target.files?.[0] ?? undefined })
-                  }
+                  onChange={(e) => {
+                    onPendingChange({ ...pending, image: e.target.files?.[0] ?? undefined });
+                    e.target.value = "";
+                  }}
                 />
               </label>
               <LabelInput
@@ -871,7 +933,12 @@ function SplitVisualEditor({
               />
               {previewImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img className={`${f.mediaPreview} ${f.span2}`} src={previewImage} alt={config.image?.alt ?? ""} />
+                <img
+                  key={previewImage}
+                  className={`${f.mediaPreview} ${f.span2}`}
+                  src={previewImage}
+                  alt={config.image?.alt ?? ""}
+                />
               ) : null}
             </>
           )}
@@ -883,13 +950,12 @@ function SplitVisualEditor({
               disabled={disabled}
               onClick={() => {
                 onPendingChange({});
-                onConfigChange({
-                  enabled: config.enabled,
-                  mode: config.mode,
-                  video: undefined,
-                  poster: undefined,
-                  image: undefined,
-                });
+                onConfigChange(
+                  compactSplitVisual({
+                    enabled: false,
+                    mode: "none",
+                  }),
+                );
               }}
             >
               Quitar multimedia
