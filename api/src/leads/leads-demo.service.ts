@@ -46,15 +46,55 @@ export class LeadsDemoService {
     const models = catalog.models.filter((m) => m.active);
     const dealers = catalog.dealers.filter((d) => d.active);
     const statuses: LeadSubmissionStatus[] = ["RECEIVED", "PROCESSING", "CLOSED"];
-    const firstNames = ["Martín", "Camila", "Lucas", "Sofía", "Diego", "Valentina", "Juan", "Florencia"];
-    const lastNames = ["García", "Fernández", "López", "Martínez", "Rodríguez", "Pérez", "Sánchez", "Romero"];
+    const firstNames = [
+      "Martín",
+      "Camila",
+      "Lucas",
+      "Sofía",
+      "Diego",
+      "Valentina",
+      "Juan",
+      "Florencia",
+      "Agustín",
+      "Lucía",
+      "Tomás",
+      "Micaela",
+      "Nicolás",
+      "Carolina",
+      "Federico",
+      "Julieta",
+      "Bruno",
+      "Mariana",
+    ];
+    const lastNames = [
+      "García",
+      "Fernández",
+      "López",
+      "Martínez",
+      "Rodríguez",
+      "Pérez",
+      "Sánchez",
+      "Romero",
+      "Torres",
+      "Álvarez",
+      "Gómez",
+      "Díaz",
+      "Herrera",
+      "Acosta",
+      "Ríos",
+      "Molina",
+      "Castro",
+      "Silva",
+    ];
     const messages = [
       "Quiero información sobre financiación.",
       "¿Hay unidades disponibles?",
       "Me interesa un test ride.",
-      "",
       "Consulta por garantía y service.",
       "Quiero cotización con mi moto usada.",
+      "¿Cuál es el tiempo de entrega estimado?",
+      "Busco información sobre accesorios OEM.",
+      "Me gustaría conocer planes para mi empresa.",
     ];
 
     const now = Date.now();

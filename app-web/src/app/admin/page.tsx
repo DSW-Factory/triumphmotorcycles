@@ -3,30 +3,49 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { adminFetch } from "@/lib/api/admin-client";
-import styles from "./admin.module.css";
+import { useAdminSession } from "@/components/admin/AdminSessionContext";
+import t from "@/components/admin/AdminTriumphPages.module.css";
 
 type MetricsResponse = {
   metrics: {
     totalSubmissions: number;
     monthSubmissions: number;
     publishedForm: { version: number; title: string; publishedAt: string } | null;
+    statusCounts: { RECEIVED: number; PROCESSING: number; CLOSED: number };
   };
 };
 
 type RecentResponse = {
   items: Array<{
+    id: string;
     submissionNumber: number;
     submittedAt: string;
+    status: string;
     firstName: string;
     lastName: string;
     email: string;
   }>;
 };
 
+function statusLabel(status: string) {
+  if (status === "PROCESSING") return "En proceso";
+  if (status === "CLOSED") return "Cerrada";
+  return "Recibida";
+}
+
+function statusBadgeClass(status: string) {
+  if (status === "PROCESSING") return t.badgeProcessing;
+  if (status === "CLOSED") return t.badgeClosed;
+  return t.badgeReceived;
+}
+
 export default function AdminDashboardPage() {
+  const session = useAdminSession();
   const [metrics, setMetrics] = useState<MetricsResponse["metrics"] | null>(null);
   const [recent, setRecent] = useState<RecentResponse["items"]>([]);
   const [error, setError] = useState("");
+
+  const welcomeName = session?.name?.trim() || session?.email || "Administrador";
 
   useEffect(() => {
     void (async () => {
@@ -45,67 +64,130 @@ export default function AdminDashboardPage() {
 
   if (error) {
     return (
-      <p className={styles.error}>
-        {error} <Link href="/admin/login">Ir a login</Link>
+      <p className={t.error}>
+        {error}{" "}
+        <Link href="/admin/login" className={t.linkAction}>
+          Ir a login
+        </Link>
       </p>
     );
   }
 
+  const statusCounts = metrics?.statusCounts;
+
   return (
-    <section aria-labelledby="admin-dashboard-title">
-      <header className={styles.pageHeader}>
-        <h1 id="admin-dashboard-title" className={styles.pageTitle}>
-          Dashboard
-        </h1>
-        <p className={styles.pageSubtitle}>Resumen de solicitudes y formulario publicado.</p>
+    <section className={t.shell} aria-labelledby="admin-dashboard-title">
+      <header className={t.hero}>
+        <div>
+          <h1 id="admin-dashboard-title" className={t.heroTitle}>
+            Bienvenido, {welcomeName}
+          </h1>
+          <p className={t.heroSubtitle}>
+            Vista general de solicitudes del formulario público y del formulario publicado en el sitio.
+          </p>
+        </div>
+        <div className={t.heroAside}>
+          <Link className={t.btnPrimary} href="/admin/leads">
+            Ver solicitudes
+          </Link>
+        </div>
       </header>
-      <div className={styles.cardGrid}>
-        <article className={styles.card}>
-          <p className={styles.metric}>{metrics?.totalSubmissions ?? "—"}</p>
-          <p className={styles.label}>Total de solicitudes</p>
+
+      <div className={t.metricGrid}>
+        <article className={`${t.metricCard} ${t.metricCardDark}`}>
+          <p className={t.metricValue}>{metrics?.totalSubmissions ?? "—"}</p>
+          <p className={t.metricLabel}>Solicitudes totales</p>
+          <p className={t.metricHint}>Todas las consultas registradas en el sistema</p>
         </article>
-        <article className={styles.card}>
-          <p className={styles.metric}>{metrics?.monthSubmissions ?? "—"}</p>
-          <p className={styles.label}>Solicitudes del mes</p>
+        <article className={t.metricCard}>
+          <p className={t.metricValue}>{metrics?.monthSubmissions ?? "—"}</p>
+          <p className={t.metricLabel}>Este mes</p>
+          <p className={t.metricHint}>Envíos desde el primer día del mes en curso</p>
         </article>
-        <article className={styles.card}>
-          <p className={styles.metric}>v{metrics?.publishedForm?.version ?? "—"}</p>
-          <p className={styles.label}>Formulario publicado</p>
+        <article className={t.metricCard}>
+          <p className={t.metricValue}>v{metrics?.publishedForm?.version ?? "—"}</p>
+          <p className={t.metricLabel}>Formulario publicado</p>
+          <p className={t.metricHint}>
+            {metrics?.publishedForm?.title?.trim() ? metrics.publishedForm.title : "Sin título en publicación"}
+          </p>
         </article>
       </div>
 
-      <h2 className={styles.sectionTitle}>Envíos recientes</h2>
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Fecha</th>
-              <th>Contacto</th>
-              <th>Email</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recent.length === 0 ? (
-              <tr>
-                <td colSpan={4} className={styles.emptyState}>
-                  No hay envíos recientes para mostrar.
-                </td>
-              </tr>
-            ) : (
-              recent.map((item) => (
-                <tr key={item.submissionNumber}>
-                  <td>{item.submissionNumber}</td>
-                  <td>{new Date(item.submittedAt).toLocaleString("es-AR")}</td>
-                  <td>
-                    {item.firstName} {item.lastName}
-                  </td>
-                  <td>{item.email}</td>
+      {statusCounts ? (
+        <div className={t.panel}>
+          <h2 className={t.panelTitle}>Solicitudes por estado</h2>
+          <div className={t.statusStrip}>
+            <span className={`${t.badge} ${t.badgeReceived}`}>
+              Recibidas · {statusCounts.RECEIVED}
+            </span>
+            <span className={`${t.badge} ${t.badgeProcessing}`}>
+              En proceso · {statusCounts.PROCESSING}
+            </span>
+            <span className={`${t.badge} ${t.badgeClosed}`}>Cerradas · {statusCounts.CLOSED}</span>
+          </div>
+        </div>
+      ) : null}
+
+      <div className={t.panel}>
+        <h2 className={t.panelTitle}>Accesos rápidos</h2>
+        <div className={t.quickLinks}>
+          <Link href="/admin/form" className={t.quickLink}>
+            <strong>Formulario</strong>
+            <span>Editar campos y publicar cambios al sitio</span>
+          </Link>
+          <Link href="/admin/leads" className={t.quickLink}>
+            <strong>Solicitudes</strong>
+            <span>Revisar consultas y abrir cada envío</span>
+          </Link>
+          <Link href="/admin/users" className={t.quickLink}>
+            <strong>Usuarios</strong>
+            <span>Administrar accesos al panel</span>
+          </Link>
+        </div>
+      </div>
+
+      <div className={t.panel}>
+        <h2 className={t.panelTitle}>Actividad reciente</h2>
+        {recent.length === 0 ? (
+          <p className={t.emptyState}>Todavía no hay solicitudes para mostrar.</p>
+        ) : (
+          <div className={t.tableWrap}>
+            <table className={t.table}>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Contacto</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col" />
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {recent.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.submissionNumber}</td>
+                    <td>{new Date(item.submittedAt).toLocaleString("es-AR")}</td>
+                    <td>
+                      {item.firstName} {item.lastName}
+                    </td>
+                    <td>{item.email || "—"}</td>
+                    <td>
+                      <span className={`${t.badge} ${statusBadgeClass(item.status)}`}>
+                        {statusLabel(item.status)}
+                      </span>
+                    </td>
+                    <td>
+                      <Link href={`/admin/leads/${item.id}`} className={t.linkAction}>
+                        Ver
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   );
