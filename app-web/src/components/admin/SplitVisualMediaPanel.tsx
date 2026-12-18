@@ -26,6 +26,7 @@ type SplitVisualMediaPanelProps = {
   uploading: boolean;
   onConfigChange: (config: FormSplitVisualConfig) => void;
   onPendingChange: (next: PendingMediaFiles) => void;
+  onCommitMediaFile: (slot: FormMediaSlot, file: File) => Promise<void>;
 };
 
 function specLines(slot: FormMediaSlot): string[] {
@@ -57,6 +58,7 @@ export function SplitVisualMediaPanel({
   uploading,
   onConfigChange,
   onPendingChange,
+  onCommitMediaFile,
 }: SplitVisualMediaPanelProps) {
   const [slotErrors, setSlotErrors] = useState<Partial<Record<FormMediaSlot, string>>>({});
   const [validatingSlot, setValidatingSlot] = useState<FormMediaSlot | null>(null);
@@ -131,7 +133,14 @@ export function SplitVisualMediaPanel({
       delete next[slot];
       return next;
     });
-    onPendingChange({ ...pending, [slot]: file });
+    try {
+      await onCommitMediaFile(slot, file);
+    } catch (err) {
+      setSlotErrors((prev) => ({
+        ...prev,
+        [slot]: err instanceof Error ? err.message : "No se pudo guardar el archivo.",
+      }));
+    }
   }
 
   function clearSlot(slot: FormMediaSlot) {
