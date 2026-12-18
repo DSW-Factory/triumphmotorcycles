@@ -6,7 +6,11 @@
   --t-red: #cd192d;
   --t-cream: #f6eede;
   --t-silver: #aaaaaa;
+  --t-graphite: #4d4d4d;
+  --t-gray-50: #fafafa;
+  --t-gray-100: #f3f3f3;
   --t-radius: 8px;
+  --t-radius-sm: 6px;
   --t-radius-lg: 12px;
   --t-shadow: 0 12px 40px rgb(0 0 0 / 8%);
   font-family: var(--font-sans);
@@ -110,7 +114,9 @@
 }
 
 .btnSecondary:hover:not(:disabled) {
-  background: var(--t-cream);
+  background: var(--t-gray-100);
+  color: var(--t-black);
+  border-color: var(--t-black);
 }
 
 .btnSecondary:disabled {
@@ -262,13 +268,32 @@
   border-radius: var(--t-radius);
   background: var(--t-white);
   color: var(--t-black);
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.control:hover:not(:disabled) {
+  border-color: var(--t-black);
+  background: var(--t-gray-50);
+  color: var(--t-black);
 }
 
 .control:focus-visible {
   outline: none;
-  border-color: var(--t-blue);
-  box-shadow: 0 0 0 3px rgb(0 98 200 / 22%);
+  border-color: var(--t-black);
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 12%);
+  background: var(--t-white);
+  color: var(--t-black);
+}
+
+.control:disabled {
+  background: var(--t-gray-100);
+  color: var(--t-graphite);
+  cursor: not-allowed;
+}
+
+.control option {
+  background: var(--t-white);
+  color: var(--t-black);
 }
 
 .tableWrap {

@@ -1,4 +1,5 @@
 import { getPublicApiBaseUrl, joinApiUrl } from "@/config/api";
+import { clearCachedAdminSession } from "@/lib/api/admin-session-store";
 
 const CSRF_COOKIE_NAME = "triumph_csrf";
 const CSRF_HEADER = "x-csrf-token";
@@ -86,6 +87,9 @@ export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T
   });
   const body = (await response.json().catch(() => ({}))) as T & ApiErrorPayload;
   if (!response.ok) {
+    if (response.status === 401) {
+      clearCachedAdminSession();
+    }
     throw new Error(formatAdminApiError(response.status, body, requestUrl));
   }
   return body;
@@ -126,6 +130,7 @@ export async function adminLogout(): Promise<void> {
     await adminFetch("/api/admin/auth/logout", { method: "POST" });
   } finally {
     setAdminCsrfToken(undefined);
+    clearCachedAdminSession();
   }
 }
 

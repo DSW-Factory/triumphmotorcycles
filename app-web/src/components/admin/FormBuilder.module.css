@@ -6,7 +6,12 @@
   --t-red: #cd192d;
   --t-cream: #f6eede;
   --t-silver: #aaaaaa;
+  --t-gray-50: #fafafa;
+  --t-gray-100: #f3f3f3;
+  --t-gray-200: #e5e5e5;
+  --t-gray-700: #4d4d4d;
   --t-radius: 8px;
+  --t-radius-sm: 6px;
   --t-radius-lg: 12px;
   --t-shadow: 0 12px 40px rgb(0 0 0 / 8%);
   font-family: var(--font-sans);
@@ -117,7 +122,9 @@
 }
 
 .btnSecondary:hover:not(:disabled) {
-  background: var(--t-cream);
+  background: var(--t-gray-100);
+  color: var(--t-black);
+  border-color: var(--t-black);
 }
 
 .btnSecondary:disabled {
@@ -170,14 +177,20 @@
   }
 }
 
-.tab:hover:not(:disabled) {
-  background: var(--t-cream);
+.tab:hover:not(:disabled):not(.tabActive) {
+  background: var(--t-gray-100);
+  color: var(--t-black);
 }
 
 .tabActive {
   background: var(--t-black);
   color: var(--t-white);
   box-shadow: 0 4px 14px rgb(0 0 0 / 15%);
+}
+
+.tabActive:hover:not(:disabled) {
+  background: var(--t-black);
+  color: var(--t-white);
 }
 
 .tab:disabled {
@@ -262,17 +275,28 @@
 
 .control:hover:not(:disabled) {
   border-color: var(--t-black);
+  background: var(--t-gray-50);
+  color: var(--t-black);
 }
 
 .control:focus-visible {
   outline: none;
-  border-color: var(--t-blue);
-  box-shadow: 0 0 0 3px rgb(0 98 200 / 22%);
+  border-color: var(--t-black);
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 12%);
+  background: var(--t-white);
+  color: var(--t-black);
 }
 
 .control:disabled {
-  background: var(--t-cream);
-  opacity: 0.85;
+  background: var(--t-gray-100);
+  color: var(--t-gray-700);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.control option {
+  background: var(--t-white);
+  color: var(--t-black);
 }
 
 .textarea {
@@ -342,6 +366,7 @@
 
 .fieldCard:hover {
   border-color: var(--t-black);
+  background: var(--t-white);
 }
 
 .fieldCardActive {
@@ -361,9 +386,23 @@
   padding: 0.75rem;
   border: none;
   background: transparent;
+  color: var(--t-black);
   text-align: left;
   cursor: pointer;
   font-family: inherit;
+  border-radius: calc(var(--t-radius) - 2px);
+  transition: background 140ms ease;
+}
+
+.fieldPick:hover {
+  background: var(--t-gray-50);
+  color: var(--t-black);
+}
+
+.fieldPick:focus-visible {
+  outline: none;
+  background: var(--t-gray-100);
+  box-shadow: inset 0 0 0 2px var(--t-black);
 }
 
 .dragHandle {
