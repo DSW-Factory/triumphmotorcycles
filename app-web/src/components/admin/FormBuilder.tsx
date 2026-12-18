@@ -189,6 +189,32 @@ function assertPersistableSplitVisual(config: FormSplitVisualConfig): FormSplitV
   return config;
 }
 
+function assertServerPersistedSplitVisual(
+  expected: FormSplitVisualConfig,
+  actual: FormSplitVisualConfig,
+) {
+  const want = compactSplitVisual(expected);
+  const got = compactSplitVisual(actual);
+  const paths = (config: FormSplitVisualConfig) =>
+    [config.image?.src, config.video?.src, config.poster?.src].filter(Boolean) as string[];
+
+  if (want.mode !== got.mode || want.enabled !== got.enabled) {
+    throw new Error(
+      "El servidor no confirmó la configuración multimedia guardada. La vista previa no cambió.",
+    );
+  }
+  for (const path of paths(want)) {
+    if (!paths(got).includes(path)) {
+      throw new Error(
+        "El servidor no devolvió la referencia multimedia guardada. La imagen o el video no quedaron guardados.",
+      );
+    }
+  }
+}
+
+const MEDIA_PERSIST_FAILURE_MESSAGE =
+  "No se pudo guardar la imagen o el video en el borrador. La vista previa anterior se restauró.";
+
 function validateDraft(draft: Draft, pending: PendingMediaFiles): string | null {
   for (const field of draft.fields) {
     const err = validateField(field);
@@ -290,26 +316,15 @@ export function FormBuilder() {
     return { bootstrap: data.bootstrap?.source, draft: normalized };
   }, []);
 
-  const persistSplitVisualDraftMeta = useCallback(
-    async (splitVisual: FormSplitVisualConfig, sourceDraft: Draft) => {
-      await adminFetch("/api/admin/form/draft", {
-        method: "PUT",
-        body: JSON.stringify({
-          title: sourceDraft.title,
-          description: sourceDraft.description,
-          submitButtonText: sourceDraft.submitButtonText,
-          successMessage: sourceDraft.successMessage,
-          errorMessage: sourceDraft.errorMessage,
-          consentLabel: sourceDraft.consentLabel,
-          consentRequired: sourceDraft.consentRequired,
-          consentHelperText: sourceDraft.consentHelperText,
-          requiredFieldsHint: sourceDraft.requiredFieldsHint,
-          splitVisual: assertPersistableSplitVisual(compactSplitVisual(splitVisual)),
-        }),
-      });
-    },
-    [],
-  );
+  const persistSplitVisualDraftMeta = useCallback(async (splitVisual: FormSplitVisualConfig) => {
+    const payload = assertPersistableSplitVisual(compactSplitVisual(splitVisual));
+    const data = await adminFetch<{ draft: Draft }>("/api/admin/form/draft", {
+      method: "PUT",
+      body: JSON.stringify({ splitVisual: payload }),
+    });
+    assertServerPersistedSplitVisual(payload, normalizeDraft(data.draft).splitVisual);
+    return payload;
+  }, []);
 
   const commitMediaFile = useCallback(
     async (slot: FormMediaSlot, file: File) => {
@@ -317,18 +332,19 @@ export function FormBuilder() {
       if (!sourceDraft) {
         throw new Error("El borrador aún no está listo.");
       }
+      const previousSplitVisual = sourceDraft.splitVisual;
       setMediaUploading(true);
       let uploadedPath: string | undefined;
       try {
         const uploaded = await adminUploadFormMedia(file);
         uploadedPath = uploaded.publicPath;
         const nextSplitVisual = applyUploadedFormMedia(sourceDraft.splitVisual, slot, uploaded);
+        const persistedSplitVisual = await persistSplitVisualDraftMeta(nextSplitVisual);
         setDraft((current) =>
-          current ? { ...current, splitVisual: nextSplitVisual } : current,
+          current ? { ...current, splitVisual: persistedSplitVisual } : current,
         );
-        await persistSplitVisualDraftMeta(nextSplitVisual, sourceDraft);
         setBaseline((current) =>
-          current ? { ...current, splitVisual: nextSplitVisual } : current,
+          current ? { ...current, splitVisual: persistedSplitVisual } : current,
         );
         setPendingMedia((prev) => {
           const next = { ...prev };
@@ -336,10 +352,19 @@ export function FormBuilder() {
           return next;
         });
       } catch (err) {
+        setDraft((current) =>
+          current ? { ...current, splitVisual: previousSplitVisual } : current,
+        );
         if (uploadedPath) {
           await adminDiscardFormMedia([uploadedPath]).catch(() => undefined);
         }
-        throw err;
+        if (!uploadedPath) {
+          throw err;
+        }
+        if (err instanceof Error && err.message.includes("El servidor")) {
+          throw err;
+        }
+        throw new Error(MEDIA_PERSIST_FAILURE_MESSAGE);
       } finally {
         setMediaUploading(false);
       }

@@ -721,49 +721,53 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     expect(pubVersionAfter.publication.version).toBe(pubVersionBefore.publication.version);
   });
 
-  it("multimedia: PUT draft persiste referencia de imagen en PostgreSQL", async () => {
+  it("multimedia: subida de imagen + PUT draft persiste y recupera tras nuevo login", async () => {
     await login();
-    const storedName = `integration-${Date.now()}.webp`;
-    const posterBytes = readFileSync(
-      resolve(__dirname, "../../../app-web/public/images/form-split-tiger-1200-action.webp"),
-    );
-    writeFileSync(join(formMediaDir, storedName), posterBytes);
-    const publicPath = `/api/public/form-media/${storedName}`;
-
-    const draftRes = await authed().get("/api/admin/form/draft").expect(200);
-    const draft = (draftRes.body as { draft: Record<string, unknown> }).draft as {
-      title: string;
-      description: string;
-      submitButtonText: string;
-      successMessage: string;
-      errorMessage: string;
-      consentLabel: string | null;
-      consentRequired: boolean;
-      consentHelperText: string | null;
-      requiredFieldsHint: string;
-    };
+    const imagePath = resolve(__dirname, "../fixtures/form-split-800x1120.webp");
+    const uploadRes = await authed()
+      .post("/api/admin/form/media")
+      .attach("file", imagePath)
+      .expect(200);
+    const media = (uploadRes.body as { media: { publicPath: string; width: number; height: number } })
+      .media;
+    expect(media.publicPath).toMatch(/^\/api\/public\/form-media\//);
+    expect(media.width).toBe(800);
+    expect(media.height).toBe(1120);
+    const filename = basename(media.publicPath);
+    expect(existsSync(join(formMediaDir, filename))).toBe(true);
 
     await authed()
       .put("/api/admin/form/draft")
       .send({
-        ...draft,
         splitVisual: {
           enabled: true,
           mode: "image",
-          image: { src: publicPath, width: 800, height: 1120, alt: "Integración" },
+          image: {
+            src: media.publicPath,
+            width: media.width,
+            height: media.height,
+            alt: "Integración imagen",
+          },
         },
       })
       .expect(200);
+
+    const afterPut = await authed().get("/api/admin/form/draft").expect(200);
+    const putImageSrc = (
+      afterPut.body as { draft: { splitVisual: { image: { src: string } } } }
+    ).draft.splitVisual.image.src;
+    expect(putImageSrc).toBe(media.publicPath);
 
     cookies = {};
     csrfToken = "";
     await login();
 
     const afterRelogin = await authed().get("/api/admin/form/draft").expect(200);
-    const imageSrc = (
+    const reloginImageSrc = (
       afterRelogin.body as { draft: { splitVisual: { image: { src: string } } } }
     ).draft.splitVisual.image.src;
-    expect(imageSrc).toBe(publicPath);
-    await request(app.getHttpServer()).get(`/api/public/form-media/${storedName}`).expect(200);
+    expect(reloginImageSrc).toBe(media.publicPath);
+
+    await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
   });
 });

@@ -1,9 +1,13 @@
 import { Type } from "class-transformer";
-import { IsArray, IsOptional, IsString, ValidateNested } from "class-validator";
-import { UpdateDraftDto } from "./update-draft.dto";
+import { IsArray, IsObject, IsOptional, IsString, ValidateNested } from "class-validator";
+import { FormDraftMetaDto } from "./form-draft-meta.dto";
 import { UpsertDraftFieldDto } from "./upsert-draft-field.dto";
 
-export class PublishDraftDto extends UpdateDraftDto {
+export class PublishDraftDto extends FormDraftMetaDto {
+  @IsOptional()
+  @IsObject()
+  splitVisual?: Record<string, unknown>;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => UpsertDraftFieldDto)
