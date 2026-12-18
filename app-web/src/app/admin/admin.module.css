@@ -441,6 +441,107 @@
 }
 
 /* Form builder */
+.formBuilderTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--admin-border);
+  padding-bottom: var(--space-2);
+}
+
+.formBuilderTab {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.formBuilderTab:hover:not(:disabled) {
+  border-color: var(--color-line-strong);
+}
+
+.formBuilderTabActive {
+  border-color: var(--color-black);
+  box-shadow: inset 0 0 0 1px var(--color-black);
+  font-weight: var(--font-weight-medium);
+}
+
+.formBuilderTab:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.formTabPanel {
+  width: 100%;
+}
+
+.formGeneralGrid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 56rem) {
+  .formGeneralGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .formGeneralGridWide {
+    grid-column: 1 / -1;
+  }
+}
+
+.formFieldsLayout {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 56rem) {
+  .formFieldsLayout {
+    grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+  }
+}
+
+.fieldEditorGrid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 40rem) {
+  .fieldEditorGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fieldEditorFull {
+    grid-column: 1 / -1;
+  }
+}
+
+.optionRowCompact {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+@media (max-width: 39.9rem) {
+  .optionRowCompact {
+    grid-template-columns: 1fr;
+  }
+}
+
 .builderGrid {
   display: grid;
   gap: var(--space-5);
