@@ -2,7 +2,8 @@ import type { FormEvent, ReactNode, RefObject } from "react";
 import { FormSplitVisual } from "@/components/FormSplitVisual";
 import { LeadSplitFormIntro } from "@/components/LeadSplitFormIntro";
 import { formBackgroundCssVars } from "@/config/formBackground";
-import { formSplitVisualEnabled } from "@/config/formSplitVisual";
+import { formSplitVisual } from "@/config/formSplitVisual";
+import { splitVisualActive, type FormSplitVisualConfig } from "@/lib/form/split-visual";
 import { campaign } from "@/content/campaign";
 import type { CatalogDealer, CatalogModel } from "@/lib/catalog";
 import {
@@ -75,7 +76,13 @@ export function LeadForm({
   const privacy = content.privacy;
   const submitting = status.state === "submitting";
   const errorFields = LEAD_FIELDS.filter((field) => errors[field]);
-  const split = formSplitVisualEnabled();
+  const splitConfig: FormSplitVisualConfig = {
+    enabled: formSplitVisual.enabled,
+    mode: "video",
+    video: { ...formSplitVisual.video },
+    poster: { ...formSplitVisual.poster },
+  };
+  const split = splitVisualActive(splitConfig);
   const bgStyle = split ? undefined : formBackgroundCssVars();
 
   function register(field: LeadField | "submit") {
@@ -334,7 +341,7 @@ export function LeadForm({
       {split ? (
         <div className={styles.splitContainer}>
           <div className={styles.splitCluster}>
-            <FormSplitVisual modelName={selectedModelName} />
+            <FormSplitVisual modelName={selectedModelName} config={splitConfig} />
             {formColumn}
           </div>
         </div>

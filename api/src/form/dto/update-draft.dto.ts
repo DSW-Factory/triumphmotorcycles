@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString, MinLength } from "class-validator";
+import { IsBoolean, IsObject, IsOptional, IsString, MinLength } from "class-validator";
 
 export class UpdateDraftDto {
   @IsString()
@@ -35,4 +35,8 @@ export class UpdateDraftDto {
   @IsString()
   @MinLength(1)
   requiredFieldsHint!: string;
+
+  @IsOptional()
+  @IsObject()
+  splitVisual?: Record<string, unknown>;
 }

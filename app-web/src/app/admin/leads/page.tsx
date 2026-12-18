@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminFetch } from "@/lib/api/admin-client";
 import styles from "../admin.module.css";
 
@@ -19,12 +19,19 @@ type LeadsResponse = {
   pageSize: number;
 };
 
+type DealerOptionsResponse = {
+  ok: boolean;
+  fieldKey: string;
+  options: Array<{ label: string; value: string }>;
+};
+
 const EMPTY_FILTERS = {
   firstName: "",
   lastName: "",
   email: "",
   phone: "",
   status: "",
+  dealerId: "",
   from: "",
   to: "",
   q: "",
@@ -44,6 +51,10 @@ export default function AdminLeadsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [dealerOptions, setDealerOptions] = useState<DealerOptionsResponse["options"]>([]);
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoMessage, setDemoMessage] = useState("");
 
   const pageSize = 20;
 
@@ -56,6 +67,22 @@ export default function AdminLeadsPage() {
     }
     return counts;
   }, [items]);
+
+  const loadDealers = useCallback(async () => {
+    try {
+      const data = await adminFetch<DealerOptionsResponse>("/api/admin/leads/filter-options/dealers");
+      setDealerOptions(data.options);
+    } catch {
+      setDealerOptions([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDealers();
+    void adminFetch<{ ok: boolean; enabled: boolean }>("/api/admin/leads/demo/status")
+      .then((data) => setDemoEnabled(data.enabled))
+      .catch(() => setDemoEnabled(false));
+  }, [loadDealers]);
 
   useEffect(() => {
     const params = new URLSearchParams({
@@ -78,6 +105,37 @@ export default function AdminLeadsPage() {
 
   const hasFilters = Object.values(filters).some((v) => v.trim().length > 0);
 
+  const dateRangeLabel = useMemo(() => {
+    if (filters.from && filters.to) return `${filters.from} → ${filters.to}`;
+    if (filters.from) return `Desde ${filters.from}`;
+    if (filters.to) return `Hasta ${filters.to}`;
+    return "";
+  }, [filters.from, filters.to]);
+
+  async function runDemo(action: "seed" | "clear") {
+    setDemoBusy(true);
+    setDemoMessage("");
+    try {
+      if (action === "seed") {
+        const result = await adminFetch<{ created: number }>("/api/admin/leads/demo/seed", {
+          method: "POST",
+        });
+        setDemoMessage(`Se cargaron ${result.created} solicitudes de prueba.`);
+      } else {
+        const result = await adminFetch<{ deleted: number }>("/api/admin/leads/demo", {
+          method: "DELETE",
+        });
+        setDemoMessage(`Se eliminaron ${result.deleted} solicitudes de prueba.`);
+      }
+      setPage(1);
+      setFilters({ ...filters });
+    } catch (err) {
+      setDemoMessage(err instanceof Error ? err.message : "Error");
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
   return (
     <section className={styles.leadsSection} aria-labelledby="admin-leads-title">
       <header className={styles.leadsHero}>
@@ -86,7 +144,7 @@ export default function AdminLeadsPage() {
             Solicitudes
           </h1>
           <p className={styles.pageSubtitle}>
-            Consultá envíos del formulario público, filtrá por contacto o estado y abrí cada solicitud.
+            Consultá envíos del formulario público, filtrá por contacto, concesionario o fecha y abrí cada solicitud.
           </p>
         </div>
         <dl className={styles.leadsStats} aria-label="Resumen de la página actual">
@@ -108,6 +166,31 @@ export default function AdminLeadsPage() {
           </div>
         </dl>
       </header>
+
+      {demoEnabled ? (
+        <div className={styles.leadsDemoTools}>
+          <p className={styles.label}>
+            Datos de prueba (solo desarrollo). Las solicitudes demo no se crean en producción.
+          </p>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.buttonSecondary}`}
+            disabled={demoBusy}
+            onClick={() => void runDemo("seed")}
+          >
+            Cargar ejemplos
+          </button>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.buttonDanger}`}
+            disabled={demoBusy}
+            onClick={() => void runDemo("clear")}
+          >
+            Limpiar ejemplos
+          </button>
+          {demoMessage ? <p className={styles.label}>{demoMessage}</p> : null}
+        </div>
+      ) : null}
 
       <div className={styles.leadsToolbar}>
         <div className={styles.leadsSearchRow}>
@@ -138,6 +221,22 @@ export default function AdminLeadsPage() {
               </option>
             ))}
           </select>
+          <select
+            className={`${styles.input} ${styles.leadsStatusSelect}`}
+            value={filters.dealerId}
+            onChange={(e) => {
+              setPage(1);
+              setFilters({ ...filters, dealerId: e.target.value });
+            }}
+            aria-label="Filtrar por concesionario"
+          >
+            <option value="">Todos los concesionarios</option>
+            {dealerOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
           {hasFilters ? (
             <button
               type="button"
@@ -151,6 +250,12 @@ export default function AdminLeadsPage() {
             </button>
           ) : null}
         </div>
+
+        {dateRangeLabel ? (
+          <p className={styles.label} role="status">
+            Rango de fechas: {dateRangeLabel}
+          </p>
+        ) : null}
 
         <details className={styles.leadsFiltersDetails}>
           <summary>Filtros avanzados</summary>
@@ -191,26 +296,32 @@ export default function AdminLeadsPage() {
                 setFilters({ ...filters, phone: e.target.value });
               }}
             />
-            <input
-              className={styles.input}
-              type="date"
-              aria-label="Desde"
-              value={filters.from}
-              onChange={(e) => {
-                setPage(1);
-                setFilters({ ...filters, from: e.target.value });
-              }}
-            />
-            <input
-              className={styles.input}
-              type="date"
-              aria-label="Hasta"
-              value={filters.to}
-              onChange={(e) => {
-                setPage(1);
-                setFilters({ ...filters, to: e.target.value });
-              }}
-            />
+            <div className={styles.leadsDateFilters}>
+              <label>
+                Desde
+                <input
+                  className={styles.input}
+                  type="date"
+                  value={filters.from}
+                  onChange={(e) => {
+                    setPage(1);
+                    setFilters({ ...filters, from: e.target.value });
+                  }}
+                />
+              </label>
+              <label>
+                Hasta
+                <input
+                  className={styles.input}
+                  type="date"
+                  value={filters.to}
+                  onChange={(e) => {
+                    setPage(1);
+                    setFilters({ ...filters, to: e.target.value });
+                  }}
+                />
+              </label>
+            </div>
           </div>
         </details>
       </div>

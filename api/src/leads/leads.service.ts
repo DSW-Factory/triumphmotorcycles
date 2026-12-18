@@ -81,6 +81,7 @@ export class LeadsService {
     status?: string;
     from?: string;
     to?: string;
+    dealerId?: string;
   }) {
     const where: Prisma.LeadSubmissionWhereInput = { AND: [] };
     const and = where.AND as Prisma.LeadSubmissionWhereInput[];
@@ -90,9 +91,32 @@ export class LeadsService {
     }
     if (params.from || params.to) {
       const submittedAt: Prisma.DateTimeFilter = {};
-      if (params.from) submittedAt.gte = new Date(params.from);
-      if (params.to) submittedAt.lte = new Date(params.to);
+      if (params.from) {
+        const start = new Date(`${params.from}T00:00:00.000Z`);
+        submittedAt.gte = start;
+      }
+      if (params.to) {
+        const end = new Date(`${params.to}T23:59:59.999Z`);
+        submittedAt.lte = end;
+      }
       and.push({ submittedAt });
+    }
+
+    if (params.dealerId?.trim()) {
+      const dealerValue = params.dealerId.trim();
+      and.push({
+        answers: {
+          some: {
+            OR: [
+              { fieldKey: "dealerId", value: dealerValue },
+              {
+                fieldKey: { contains: "dealer", mode: "insensitive" },
+                value: dealerValue,
+              },
+            ],
+          },
+        },
+      });
     }
 
     const fieldFilter = (fieldKey: string, value: string) => ({

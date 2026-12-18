@@ -1,8 +1,25 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { memoryStorage } from "multer";
 import { ApiTags } from "@nestjs/swagger";
 import { AdminAuthGuard, AuthedRequest } from "../auth/auth.guard";
 import { CsrfGuard } from "../auth/csrf.guard";
 import { FormService } from "./form.service";
+import { FormMediaService } from "./form-media.service";
+import { PublishDraftDto } from "./dto/publish-draft.dto";
 import { UpdateDraftDto } from "./dto/update-draft.dto";
 import { UpsertDraftFieldDto } from "./dto/upsert-draft-field.dto";
 import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
@@ -11,7 +28,10 @@ import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
 @Controller("api/admin/form")
 @UseGuards(AdminAuthGuard, CsrfGuard)
 export class FormAdminController {
-  constructor(private readonly form: FormService) {}
+  constructor(
+    private readonly form: FormService,
+    private readonly media: FormMediaService,
+  ) {}
 
   @Get("draft")
   getDraft() {
@@ -39,8 +59,24 @@ export class FormAdminController {
   }
 
   @Post("publish")
-  publish(@Req() req: AuthedRequest) {
+  publish(@Body() body: PublishDraftDto | Record<string, never>, @Req() req: AuthedRequest) {
+    const payload = body as PublishDraftDto;
+    if (payload && Array.isArray(payload.fields)) {
+      return this.form.prepareAndPublish(payload, req.adminUser!.id);
+    }
     return this.form.publish(req.adminUser!.id);
+  }
+
+  @Post("media")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      storage: memoryStorage(),
+      limits: { fileSize: 40 * 1024 * 1024 },
+    }),
+  )
+  uploadMedia(@UploadedFile() file: Express.Multer.File) {
+    const uploaded = this.media.assertUpload(file);
+    return { ok: true, media: uploaded };
   }
 
   @Get("publications")

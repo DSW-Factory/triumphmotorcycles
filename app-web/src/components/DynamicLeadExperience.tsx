@@ -10,7 +10,8 @@ import { submitDynamicLead } from "@/lib/lead/submit-dynamic";
 import { FormSplitVisual } from "@/components/FormSplitVisual";
 import { LeadSplitFormIntro } from "@/components/LeadSplitFormIntro";
 import { campaign } from "@/content/campaign";
-import { formSplitVisualEnabled } from "@/config/formSplitVisual";
+import { formSplitVisual } from "@/config/formSplitVisual";
+import { splitVisualActive, type FormSplitVisualConfig } from "@/lib/form/split-visual";
 import styles from "./LeadForm.module.css";
 
 type DynamicLeadExperienceProps = {
@@ -79,7 +80,17 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
     setStatus("idle");
   }
 
-  const split = formSplitVisualEnabled();
+  const splitConfig: FormSplitVisualConfig | null =
+    form.splitVisual ??
+    (formSplitVisual.enabled
+      ? {
+          enabled: true,
+          mode: "video",
+          video: { ...formSplitVisual.video },
+          poster: { ...formSplitVisual.poster },
+        }
+      : null);
+  const split = splitVisualActive(splitConfig);
 
   const selectedModelName = useMemo(() => {
     const modelField = orderedFields.find((field) => field.key === "modelId");
@@ -179,7 +190,7 @@ export function DynamicLeadExperience({ form, initialModelId = "" }: DynamicLead
       {split ? (
         <div className={styles.splitContainer}>
           <div className={styles.splitCluster}>
-            <FormSplitVisual modelName={selectedModelName} />
+            <FormSplitVisual modelName={selectedModelName} config={splitConfig} />
             {formColumn}
           </div>
         </div>

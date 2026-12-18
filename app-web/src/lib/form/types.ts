@@ -21,6 +21,8 @@ export type PublicFormField = {
   options: { label: string; value: string }[];
 };
 
+import type { FormSplitVisualConfig } from "./split-visual";
+
 export type PublicFormConfig = {
   id: string;
   version: number;
@@ -33,5 +35,6 @@ export type PublicFormConfig = {
   consentRequired: boolean;
   consentHelperText: string | null;
   requiredFieldsHint: string;
+  splitVisual?: FormSplitVisualConfig | null;
   fields: PublicFormField[];
 };

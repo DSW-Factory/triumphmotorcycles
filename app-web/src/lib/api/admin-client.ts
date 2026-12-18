@@ -67,7 +67,8 @@ export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T
   }
 
   const headers = new Headers(init?.headers ?? {});
-  if (!headers.has("Content-Type") && init?.body) {
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  if (!headers.has("Content-Type") && init?.body && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
   if (methodNeedsCsrf(init?.method)) {
@@ -88,6 +89,28 @@ export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T
     throw new Error(formatAdminApiError(response.status, body, requestUrl));
   }
   return body;
+}
+
+export async function adminUploadFormMedia(file: File): Promise<{
+  publicPath: string;
+  kind: "image" | "video";
+  width: number;
+  height: number;
+  alt: string;
+}> {
+  const form = new FormData();
+  form.append("file", file);
+  const result = await adminFetch<{
+    ok: boolean;
+    media: {
+      publicPath: string;
+      kind: "image" | "video";
+      width: number;
+      height: number;
+      alt: string;
+    };
+  }>("/api/admin/form/media", { method: "POST", body: form });
+  return result.media;
 }
 
 export async function adminLogout(): Promise<void> {

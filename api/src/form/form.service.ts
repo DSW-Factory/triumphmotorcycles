@@ -6,7 +6,9 @@ import { PrismaService } from "../prisma/prisma.service";
 import { UpdateDraftDto } from "./dto/update-draft.dto";
 import { UpsertDraftFieldDto } from "./dto/upsert-draft-field.dto";
 import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
+import { PublishDraftDto } from "./dto/publish-draft.dto";
 import { ensureDraftInitialized } from "./form-draft.bootstrap";
+import { DEFAULT_SPLIT_VISUAL, parseSplitVisual } from "./form-split-visual";
 
 @Injectable()
 export class FormService {
@@ -38,6 +40,9 @@ export class FormService {
         consentRequired: dto.consentRequired,
         consentHelperText: dto.consentHelperText,
         requiredFieldsHint: dto.requiredFieldsHint,
+        ...(dto.splitVisual !== undefined
+          ? { splitVisual: dto.splitVisual as Prisma.InputJsonValue }
+          : {}),
       },
     });
     await this.audit.log({
@@ -162,6 +167,89 @@ export class FormService {
     return { ok: true };
   }
 
+  async prepareAndPublish(dto: PublishDraftDto, userId: string) {
+    await ensureDraftInitialized(this.prisma);
+    if (!dto.fields?.length) {
+      throw new ApiError(400, "DRAFT_INVALID", "El borrador no tiene campos para publicar.");
+    }
+
+    const deleted = new Set(dto.deletedFieldIds ?? []);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.formDraft.update({
+        where: { id: "singleton" },
+        data: {
+          title: dto.title,
+          description: dto.description,
+          submitButtonText: dto.submitButtonText,
+          successMessage: dto.successMessage,
+          errorMessage: dto.errorMessage,
+          consentLabel: dto.consentLabel,
+          consentRequired: dto.consentRequired,
+          consentHelperText: dto.consentHelperText,
+          requiredFieldsHint: dto.requiredFieldsHint,
+          splitVisual: (dto.splitVisual ?? DEFAULT_SPLIT_VISUAL) as Prisma.InputJsonValue,
+        },
+      });
+
+      if (deleted.size > 0) {
+        await tx.formDraftField.deleteMany({
+          where: { draftId: "singleton", id: { in: [...deleted] } },
+        });
+      }
+
+      for (const fieldDto of dto.fields) {
+        const baseData = {
+          label: fieldDto.label,
+          placeholder: fieldDto.placeholder ?? null,
+          description: fieldDto.description ?? null,
+          type: fieldDto.type,
+          required: fieldDto.required,
+          enabled: fieldDto.enabled,
+          position: fieldDto.position,
+          validationConfig: (fieldDto.validationConfig ?? undefined) as Prisma.InputJsonValue,
+        };
+
+        let savedId: string;
+        if (fieldDto.id && !fieldDto.id.startsWith("temp_")) {
+          const existing = await tx.formDraftField.findFirst({
+            where: { id: fieldDto.id, draftId: "singleton" },
+          });
+          if (!existing) {
+            throw new ApiError(404, "FIELD_NOT_FOUND", `Campo no encontrado: ${fieldDto.key}`);
+          }
+          const updated = await tx.formDraftField.update({
+            where: { id: fieldDto.id },
+            data: { ...baseData, key: fieldDto.key },
+          });
+          savedId = updated.id;
+        } else {
+          const created = await tx.formDraftField.upsert({
+            where: { draftId_key: { draftId: "singleton", key: fieldDto.key } },
+            create: { draftId: "singleton", key: fieldDto.key, ...baseData },
+            update: { ...baseData, key: fieldDto.key },
+          });
+          savedId = created.id;
+        }
+
+        await tx.formDraftFieldOption.deleteMany({ where: { fieldId: savedId } });
+        if (fieldDto.options?.length) {
+          await tx.formDraftFieldOption.createMany({
+            data: fieldDto.options.map((opt, index) => ({
+              fieldId: savedId,
+              label: opt.label,
+              value: opt.value,
+              position: opt.position ?? index,
+              enabled: opt.enabled ?? true,
+            })),
+          });
+        }
+      }
+    });
+
+    return this.publish(userId);
+  }
+
   async publish(userId: string) {
     const { draft: ensured } = await ensureDraftInitialized(this.prisma);
     const draft = await this.prisma.formDraft.findUnique({
@@ -199,6 +287,7 @@ export class FormService {
           consentRequired: draft.consentRequired,
           consentHelperText: draft.consentHelperText,
           requiredFieldsHint: draft.requiredFieldsHint,
+          splitVisual: (parseSplitVisual(draft.splitVisual) ?? DEFAULT_SPLIT_VISUAL) as Prisma.InputJsonValue,
           status: "PUBLISHED",
           publishedAt: new Date(),
           createdById: userId,
@@ -315,6 +404,7 @@ export class FormService {
         consentRequired: publication.consentRequired,
         consentHelperText: publication.consentHelperText,
         requiredFieldsHint: publication.requiredFieldsHint,
+        splitVisual: parseSplitVisual(publication.splitVisual) ?? DEFAULT_SPLIT_VISUAL,
         fields: publication.fields.map((f) => ({
           key: f.key,
           label: f.label,
@@ -328,6 +418,20 @@ export class FormService {
         })),
       },
     };
+  }
+
+  async getPublishedDealerFilterOptions() {
+    const publication = await this.getPublishedPublicationRecord();
+    if (!publication) {
+      return { ok: true, options: [] as { label: string; value: string }[] };
+    }
+    const dealerField =
+      publication.fields.find((f) => f.key === "dealerId") ??
+      publication.fields.find((f) => f.type === "SELECT" && f.label.toLowerCase().includes("concesionario"));
+    const options =
+      dealerField?.options.map((o) => ({ label: o.label, value: o.value })) ??
+      ([] as { label: string; value: string }[]);
+    return { ok: true, fieldKey: dealerField?.key ?? "dealerId", options };
   }
 
   async getPublishedPublicationRecord() {

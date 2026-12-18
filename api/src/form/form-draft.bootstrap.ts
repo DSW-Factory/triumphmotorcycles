@@ -1,6 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { DEFAULT_DRAFT_META, buildDefaultFieldSpecs } from "./form-defaults";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { DEFAULT_DRAFT_META, buildDefaultFieldSpecs, type DefaultFieldOption } from "./form-defaults";
+import { DEFAULT_SPLIT_VISUAL } from "./form-split-visual";
 
 const DRAFT_ID = "singleton";
 
@@ -51,6 +54,7 @@ async function createDraftFromPublication(
       consentRequired: publication.consentRequired,
       consentHelperText: publication.consentHelperText,
       requiredFieldsHint: publication.requiredFieldsHint,
+      splitVisual: publication.splitVisual ?? undefined,
     },
   });
 
@@ -87,12 +91,40 @@ async function createDraftFromPublication(
   return tx.formDraft.findUniqueOrThrow({ where: { id: DRAFT_ID }, include: draftInclude });
 }
 
+function loadCatalogOptions(): {
+  modelOptions: DefaultFieldOption[];
+  dealerOptions: DefaultFieldOption[];
+} {
+  try {
+    const path = resolve(__dirname, "../../../app-web/src/content/catalog.json");
+    const catalog = JSON.parse(readFileSync(path, "utf8")) as {
+      models: { id: string; name: string; active: boolean }[];
+      dealers: { id: string; name: string; active: boolean }[];
+    };
+    return {
+      modelOptions: catalog.models
+        .filter((m) => m.active)
+        .map((m, i) => ({ label: m.name, value: m.id, position: i, enabled: true })),
+      dealerOptions: catalog.dealers
+        .filter((d) => d.active)
+        .map((d, i) => ({ label: d.name, value: d.id, position: i, enabled: true })),
+    };
+  } catch {
+    return { modelOptions: [], dealerOptions: [] };
+  }
+}
+
 async function createDefaultDraft(tx: Prisma.TransactionClient) {
   await tx.formDraft.create({
-    data: { id: DRAFT_ID, ...DEFAULT_DRAFT_META },
+    data: {
+      id: DRAFT_ID,
+      ...DEFAULT_DRAFT_META,
+      splitVisual: DEFAULT_SPLIT_VISUAL as unknown as Prisma.InputJsonValue,
+    },
   });
 
-  for (const field of buildDefaultFieldSpecs()) {
+  const catalog = loadCatalogOptions();
+  for (const field of buildDefaultFieldSpecs(catalog)) {
     const saved = await tx.formDraftField.create({
       data: {
         draftId: DRAFT_ID,
