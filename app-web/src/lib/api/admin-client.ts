@@ -91,6 +91,14 @@ export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T
   return body;
 }
 
+export async function adminDiscardFormMedia(paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  await adminFetch("/api/admin/form/media/discard", {
+    method: "POST",
+    body: JSON.stringify({ paths }),
+  });
+}
+
 export async function adminUploadFormMedia(file: File): Promise<{
   publicPath: string;
   kind: "image" | "video";

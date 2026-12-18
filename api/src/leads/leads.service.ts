@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { ApiError } from "../common/errors";
 import { FormService } from "../form/form.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { argentinaDayEndUtc, argentinaDayStartUtc } from "./argentina-date-range";
 import { LeadValidationService } from "./lead-validation.service";
 
 class HttpValidationError extends HttpException {
@@ -91,13 +92,15 @@ export class LeadsService {
     }
     if (params.from || params.to) {
       const submittedAt: Prisma.DateTimeFilter = {};
-      if (params.from) {
-        const start = new Date(`${params.from}T00:00:00.000Z`);
-        submittedAt.gte = start;
-      }
-      if (params.to) {
-        const end = new Date(`${params.to}T23:59:59.999Z`);
-        submittedAt.lte = end;
+      try {
+        if (params.from) {
+          submittedAt.gte = argentinaDayStartUtc(params.from.trim());
+        }
+        if (params.to) {
+          submittedAt.lte = argentinaDayEndUtc(params.to.trim());
+        }
+      } catch {
+        throw new ApiError(400, "INVALID_DATE_FILTER", "Fecha de filtro inválida.");
       }
       and.push({ submittedAt });
     }

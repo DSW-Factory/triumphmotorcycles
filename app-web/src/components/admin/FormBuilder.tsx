@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { revalidatePublishedFormCache } from "@/app/actions/revalidate-published-form";
 import { formSplitVisual as staticSplitDefaults } from "@/config/formSplitVisual";
-import { adminFetch, adminUploadFormMedia, fetchApiHealth } from "@/lib/api/admin-client";
+import {
+  adminDiscardFormMedia,
+  adminFetch,
+  adminUploadFormMedia,
+  fetchApiHealth,
+} from "@/lib/api/admin-client";
 import type { FormSplitVisualConfig, FormSplitVisualMode } from "@/lib/form/split-visual";
 import { resolveFormMediaUrl } from "@/lib/form/split-visual";
 import { AdminAlertDialog, type AdminAlertDialogProps } from "@/components/admin/AdminAlertDialog";
@@ -318,42 +323,55 @@ export function FormBuilder() {
     }
   }
 
-  async function uploadPendingSplitVisual(config: FormSplitVisualConfig): Promise<FormSplitVisualConfig> {
+  async function uploadPendingSplitVisual(
+    config: FormSplitVisualConfig,
+  ): Promise<{ config: FormSplitVisualConfig; uploadedPaths: string[] }> {
     let next = { ...config };
-    if (pendingMedia.video) {
-      const uploaded = await adminUploadFormMedia(pendingMedia.video);
-      next = {
-        ...next,
-        mode: "video",
-        video: { src: uploaded.publicPath, width: uploaded.width, height: uploaded.height },
-      };
+    const uploadedPaths: string[] = [];
+    try {
+      if (pendingMedia.video) {
+        const uploaded = await adminUploadFormMedia(pendingMedia.video);
+        uploadedPaths.push(uploaded.publicPath);
+        next = {
+          ...next,
+          mode: "video",
+          video: { src: uploaded.publicPath, width: uploaded.width, height: uploaded.height },
+        };
+      }
+      if (pendingMedia.poster) {
+        const uploaded = await adminUploadFormMedia(pendingMedia.poster);
+        uploadedPaths.push(uploaded.publicPath);
+        next = {
+          ...next,
+          poster: {
+            src: uploaded.publicPath,
+            width: uploaded.width,
+            height: uploaded.height,
+            alt: next.poster?.alt ?? "",
+          },
+        };
+      }
+      if (pendingMedia.image) {
+        const uploaded = await adminUploadFormMedia(pendingMedia.image);
+        uploadedPaths.push(uploaded.publicPath);
+        next = {
+          ...next,
+          mode: "image",
+          image: {
+            src: uploaded.publicPath,
+            width: uploaded.width,
+            height: uploaded.height,
+            alt: next.image?.alt ?? "",
+          },
+        };
+      }
+      return { config: next, uploadedPaths };
+    } catch (err) {
+      if (uploadedPaths.length > 0) {
+        await adminDiscardFormMedia(uploadedPaths).catch(() => undefined);
+      }
+      throw err;
     }
-    if (pendingMedia.poster) {
-      const uploaded = await adminUploadFormMedia(pendingMedia.poster);
-      next = {
-        ...next,
-        poster: {
-          src: uploaded.publicPath,
-          width: uploaded.width,
-          height: uploaded.height,
-          alt: next.poster?.alt ?? "",
-        },
-      };
-    }
-    if (pendingMedia.image) {
-      const uploaded = await adminUploadFormMedia(pendingMedia.image);
-      next = {
-        ...next,
-        mode: "image",
-        image: {
-          src: uploaded.publicPath,
-          width: uploaded.width,
-          height: uploaded.height,
-          alt: next.image?.alt ?? "",
-        },
-      };
-    }
-    return next;
   }
 
   function requestPublish() {
@@ -368,8 +386,11 @@ export function FormBuilder() {
       showCancel: true,
       onConfirm: async () => {
         setBusy(true);
+        let uploadedPaths: string[] = [];
         try {
-          const splitVisual = await uploadPendingSplitVisual(draft.splitVisual);
+          const uploadResult = await uploadPendingSplitVisual(draft.splitVisual);
+          uploadedPaths = uploadResult.uploadedPaths;
+          const splitVisual = uploadResult.config;
           const validationError = validateDraft({ ...draft, splitVisual });
           if (validationError) {
             throw new Error(validationError);
@@ -424,6 +445,9 @@ export function FormBuilder() {
             "La nueva versión del formulario y del panel visual está disponible en el sitio.",
           );
         } catch (err) {
+          if (uploadedPaths.length > 0) {
+            await adminDiscardFormMedia(uploadedPaths).catch(() => undefined);
+          }
           setAlert(null);
           showError(err instanceof Error ? err.message : "Error de API");
           throw err;

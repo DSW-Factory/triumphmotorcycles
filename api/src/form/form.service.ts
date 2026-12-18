@@ -9,12 +9,14 @@ import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
 import { PublishDraftDto } from "./dto/publish-draft.dto";
 import { ensureDraftInitialized } from "./form-draft.bootstrap";
 import { DEFAULT_SPLIT_VISUAL, parseSplitVisual } from "./form-split-visual";
+import { extractFormMediaPublicPaths, FormMediaService } from "./form-media.service";
 
 @Injectable()
 export class FormService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly media: FormMediaService,
   ) {}
 
   async getDraft() {
@@ -396,6 +398,39 @@ export class FormService {
     } catch {
       /* optional hook; admin UI also revalidates via server action */
     }
+  }
+
+  async discardUnreferencedFormMedia(paths: string[]) {
+    const referenced = new Set<string>();
+    const draft = await this.prisma.formDraft.findUnique({
+      where: { id: "singleton" },
+      select: { splitVisual: true },
+    });
+    for (const path of extractFormMediaPublicPaths(draft?.splitVisual)) {
+      referenced.add(path);
+    }
+    const publications = await this.prisma.formPublication.findMany({
+      select: { splitVisual: true },
+    });
+    for (const publication of publications) {
+      for (const path of extractFormMediaPublicPaths(publication.splitVisual)) {
+        referenced.add(path);
+      }
+    }
+
+    const removed: string[] = [];
+    const skipped: string[] = [];
+    for (const path of paths) {
+      if (referenced.has(path)) {
+        skipped.push(path);
+        continue;
+      }
+      if (this.media.deleteByPublicPath(path)) {
+        removed.push(path);
+      }
+    }
+
+    return { ok: true, removed, skipped };
   }
 
   async listPublications(page = 1, pageSize = 20) {

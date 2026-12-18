@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import type { Response } from "express";
 import { ApiError } from "../common/errors";
@@ -9,6 +9,22 @@ const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
+
+const PUBLIC_MEDIA_PREFIX = "/api/public/form-media/";
+
+export function extractFormMediaPublicPaths(value: unknown): string[] {
+  const text = JSON.stringify(value ?? {});
+  const matches = text.match(/\/api\/public\/form-media\/[a-zA-Z0-9._-]+/g) ?? [];
+  return [...new Set(matches)];
+}
+
+export function filenameFromPublicPath(publicPath: string): string | null {
+  if (!publicPath.startsWith(PUBLIC_MEDIA_PREFIX)) {
+    return null;
+  }
+  const filename = publicPath.slice(PUBLIC_MEDIA_PREFIX.length);
+  return /^[a-zA-Z0-9._-]+$/.test(filename) ? filename : null;
+}
 
 export type UploadedFormMedia = {
   /** Ruta pública servida por la API (`/api/public/form-media/...`). */
@@ -95,5 +111,18 @@ export class FormMediaService {
       res.setHeader("Content-Type", type);
     }
     createReadStream(full).pipe(res);
+  }
+
+  deleteByPublicPath(publicPath: string): boolean {
+    const filename = filenameFromPublicPath(publicPath);
+    if (!filename) {
+      return false;
+    }
+    const full = join(this.mediaDir, filename);
+    if (!existsSync(full)) {
+      return false;
+    }
+    unlinkSync(full);
+    return true;
   }
 }

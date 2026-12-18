@@ -23,6 +23,7 @@ import { PublishDraftDto } from "./dto/publish-draft.dto";
 import { UpdateDraftDto } from "./dto/update-draft.dto";
 import { UpsertDraftFieldDto } from "./dto/upsert-draft-field.dto";
 import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
+import { DiscardMediaDto } from "./dto/discard-media.dto";
 
 @ApiTags("admin-form")
 @Controller("api/admin/form")
@@ -38,16 +39,19 @@ export class FormAdminController {
     return this.form.getDraft();
   }
 
+  /** Legacy / integración: actualiza solo el borrador; no publica al sitio. */
   @Put("draft")
   updateDraft(@Body() body: UpdateDraftDto, @Req() req: AuthedRequest) {
     return this.form.updateDraft(body, req.adminUser!.id);
   }
 
+  /** Legacy / integración: campos del borrador únicamente; no publica al sitio. */
   @Post("fields")
   upsertField(@Body() body: UpsertDraftFieldDto, @Req() req: AuthedRequest) {
     return this.form.upsertField(body, req.adminUser!.id);
   }
 
+  /** Legacy / integración: elimina del borrador; la publicación activa no cambia hasta publicar. */
   @Delete("fields/:id")
   deleteField(@Param("id") id: string, @Req() req: AuthedRequest) {
     return this.form.deleteField(id, req.adminUser!.id);
@@ -77,6 +81,12 @@ export class FormAdminController {
   uploadMedia(@UploadedFile() file: Express.Multer.File) {
     const uploaded = this.media.assertUpload(file);
     return { ok: true, media: uploaded };
+  }
+
+  /** Elimina archivos subidos que no estén referenciados en borrador ni publicaciones. */
+  @Post("media/discard")
+  discardMedia(@Body() body: DiscardMediaDto) {
+    return this.form.discardUnreferencedFormMedia(body.paths);
   }
 
   @Get("publications")
