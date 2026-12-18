@@ -30,8 +30,7 @@ type DealerOptionsResponse = {
 type LeadFilters = {
   status: string;
   dealerId: string;
-  emailFrom: string;
-  emailTo: string;
+  email: string;
   from: string;
   to: string;
   q: string;
@@ -40,8 +39,7 @@ type LeadFilters = {
 const EMPTY_FILTERS: LeadFilters = {
   status: "",
   dealerId: "",
-  emailFrom: "",
-  emailTo: "",
+  email: "",
   from: "",
   to: "",
   q: "",
@@ -282,27 +280,14 @@ export default function AdminLeadsPage() {
             </select>
           </label>
           <label className={t.field}>
-            Email desde
+            Email
             <input
               className={t.control}
-              type="text"
-              inputMode="email"
+              type="email"
               autoComplete="off"
-              placeholder="ej. a@…"
-              value={draftFilters.emailFrom}
-              onChange={(e) => setDraftFilters({ ...draftFilters, emailFrom: e.target.value })}
-            />
-          </label>
-          <label className={t.field}>
-            Email hasta
-            <input
-              className={t.control}
-              type="text"
-              inputMode="email"
-              autoComplete="off"
-              placeholder="ej. z@…"
-              value={draftFilters.emailTo}
-              onChange={(e) => setDraftFilters({ ...draftFilters, emailTo: e.target.value })}
+              placeholder="correo@ejemplo.com"
+              value={draftFilters.email}
+              onChange={(e) => setDraftFilters({ ...draftFilters, email: e.target.value })}
             />
           </label>
         </div>

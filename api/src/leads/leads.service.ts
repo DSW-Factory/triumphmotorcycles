@@ -79,8 +79,6 @@ export class LeadsService {
     firstName?: string;
     lastName?: string;
     email?: string;
-    emailFrom?: string;
-    emailTo?: string;
     phone?: string;
     status?: string;
     from?: string;
@@ -137,15 +135,6 @@ export class LeadsService {
     if (params.firstName?.trim()) and.push(fieldFilter("firstName", params.firstName.trim()));
     if (params.lastName?.trim()) and.push(fieldFilter("lastName", params.lastName.trim()));
     if (params.email?.trim()) and.push(fieldFilter("email", params.email.trim()));
-
-    if (params.emailFrom?.trim() || params.emailTo?.trim()) {
-      const value: Prisma.StringFilter = { mode: "insensitive" };
-      if (params.emailFrom?.trim()) value.gte = params.emailFrom.trim();
-      if (params.emailTo?.trim()) value.lte = params.emailTo.trim();
-      and.push({
-        answers: { some: { fieldKey: "email", value } },
-      });
-    }
     if (params.phone?.trim()) and.push(fieldFilter("phone", params.phone.trim()));
 
     if (params.q?.trim()) {
