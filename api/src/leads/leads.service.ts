@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { ApiError } from "../common/errors";
 import { FormService } from "../form/form.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { argentinaDayEndUtc, argentinaDayStartUtc } from "./argentina-date-range";
 import { LeadValidationService } from "./lead-validation.service";
 
 class HttpValidationError extends HttpException {
@@ -81,6 +82,7 @@ export class LeadsService {
     status?: string;
     from?: string;
     to?: string;
+    dealerId?: string;
   }) {
     const where: Prisma.LeadSubmissionWhereInput = { AND: [] };
     const and = where.AND as Prisma.LeadSubmissionWhereInput[];
@@ -90,9 +92,34 @@ export class LeadsService {
     }
     if (params.from || params.to) {
       const submittedAt: Prisma.DateTimeFilter = {};
-      if (params.from) submittedAt.gte = new Date(params.from);
-      if (params.to) submittedAt.lte = new Date(params.to);
+      try {
+        if (params.from) {
+          submittedAt.gte = argentinaDayStartUtc(params.from.trim());
+        }
+        if (params.to) {
+          submittedAt.lte = argentinaDayEndUtc(params.to.trim());
+        }
+      } catch {
+        throw new ApiError(400, "INVALID_DATE_FILTER", "Fecha de filtro inválida.");
+      }
       and.push({ submittedAt });
+    }
+
+    if (params.dealerId?.trim()) {
+      const dealerValue = params.dealerId.trim();
+      and.push({
+        answers: {
+          some: {
+            OR: [
+              { fieldKey: "dealerId", value: dealerValue },
+              {
+                fieldKey: { contains: "dealer", mode: "insensitive" },
+                value: dealerValue,
+              },
+            ],
+          },
+        },
+      });
     }
 
     const fieldFilter = (fieldKey: string, value: string) => ({

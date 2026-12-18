@@ -6,13 +6,17 @@ import { PrismaService } from "../prisma/prisma.service";
 import { UpdateDraftDto } from "./dto/update-draft.dto";
 import { UpsertDraftFieldDto } from "./dto/upsert-draft-field.dto";
 import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
+import { PublishDraftDto } from "./dto/publish-draft.dto";
 import { ensureDraftInitialized } from "./form-draft.bootstrap";
+import { DEFAULT_SPLIT_VISUAL, parseSplitVisual } from "./form-split-visual";
+import { extractFormMediaPublicPaths, FormMediaService } from "./form-media.service";
 
 @Injectable()
 export class FormService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly media: FormMediaService,
   ) {}
 
   async getDraft() {
@@ -38,6 +42,9 @@ export class FormService {
         consentRequired: dto.consentRequired,
         consentHelperText: dto.consentHelperText,
         requiredFieldsHint: dto.requiredFieldsHint,
+        ...(dto.splitVisual !== undefined
+          ? { splitVisual: dto.splitVisual as Prisma.InputJsonValue }
+          : {}),
       },
     });
     await this.audit.log({
@@ -162,6 +169,121 @@ export class FormService {
     return { ok: true };
   }
 
+  async prepareAndPublish(dto: PublishDraftDto, userId: string) {
+    await ensureDraftInitialized(this.prisma);
+    if (!dto.fields?.length) {
+      throw new ApiError(400, "DRAFT_INVALID", "El borrador no tiene campos para publicar.");
+    }
+
+    const deleted = new Set(dto.deletedFieldIds ?? []);
+    const savedIds: string[] = [];
+
+    const publication = await this.prisma.$transaction(async (tx) => {
+      await tx.formDraft.update({
+        where: { id: "singleton" },
+        data: {
+          title: dto.title,
+          description: dto.description,
+          submitButtonText: dto.submitButtonText,
+          successMessage: dto.successMessage,
+          errorMessage: dto.errorMessage,
+          consentLabel: dto.consentLabel,
+          consentRequired: dto.consentRequired,
+          consentHelperText: dto.consentHelperText,
+          requiredFieldsHint: dto.requiredFieldsHint,
+          splitVisual: (dto.splitVisual ?? DEFAULT_SPLIT_VISUAL) as Prisma.InputJsonValue,
+        },
+      });
+
+      if (deleted.size > 0) {
+        await tx.formDraftField.deleteMany({
+          where: { draftId: "singleton", id: { in: [...deleted] } },
+        });
+      }
+
+      for (const fieldDto of dto.fields) {
+        const baseData = {
+          label: fieldDto.label,
+          placeholder: fieldDto.placeholder ?? null,
+          description: fieldDto.description ?? null,
+          type: fieldDto.type,
+          required: fieldDto.required,
+          enabled: fieldDto.enabled,
+          position: fieldDto.position,
+          validationConfig: (fieldDto.validationConfig ?? undefined) as Prisma.InputJsonValue,
+        };
+
+        let savedId: string;
+        if (fieldDto.id && !fieldDto.id.startsWith("temp_")) {
+          const existing = await tx.formDraftField.findFirst({
+            where: { id: fieldDto.id, draftId: "singleton" },
+          });
+          if (!existing) {
+            throw new ApiError(404, "FIELD_NOT_FOUND", `Campo no encontrado: ${fieldDto.key}`);
+          }
+          const updated = await tx.formDraftField.update({
+            where: { id: fieldDto.id },
+            data: { ...baseData, key: fieldDto.key },
+          });
+          savedId = updated.id;
+        } else {
+          const created = await tx.formDraftField.upsert({
+            where: { draftId_key: { draftId: "singleton", key: fieldDto.key } },
+            create: { draftId: "singleton", key: fieldDto.key, ...baseData },
+            update: { ...baseData, key: fieldDto.key },
+          });
+          savedId = created.id;
+        }
+        savedIds.push(savedId);
+
+        await tx.formDraftFieldOption.deleteMany({ where: { fieldId: savedId } });
+        if (fieldDto.options?.length) {
+          await tx.formDraftFieldOption.createMany({
+            data: fieldDto.options.map((opt, index) => ({
+              fieldId: savedId,
+              label: opt.label,
+              value: opt.value,
+              position: opt.position ?? index,
+              enabled: opt.enabled ?? true,
+            })),
+          });
+        }
+      }
+
+      await tx.formDraftField.deleteMany({
+        where: { draftId: "singleton", id: { notIn: savedIds } },
+      });
+
+      const draft = await tx.formDraft.findUnique({
+        where: { id: "singleton" },
+        include: {
+          fields: {
+            where: { enabled: true },
+            orderBy: { position: "asc" },
+            include: { options: { where: { enabled: true }, orderBy: { position: "asc" } } },
+          },
+        },
+      });
+      if (!draft || draft.fields.length === 0) {
+        throw new ApiError(400, "DRAFT_INVALID", "El borrador no tiene campos habilitados para publicar.");
+      }
+
+      return this.publishDraftInTransaction(tx, draft, userId);
+    });
+
+    await this.audit.log({
+      userId,
+      action: "form.publish",
+      entityType: "FormPublication",
+      entityId: publication.id,
+      metadata: { version: publication.version },
+    });
+
+    void this.requestFrontendFormRevalidation();
+
+    return { ok: true, publication };
+  }
+
   async publish(userId: string) {
     const { draft: ensured } = await ensureDraftInitialized(this.prisma);
     const draft = await this.prisma.formDraft.findUnique({
@@ -178,63 +300,9 @@ export class FormService {
       throw new ApiError(400, "DRAFT_INVALID", "El borrador no tiene campos habilitados para publicar.");
     }
 
-    const maxVersion = await this.prisma.formPublication.aggregate({ _max: { version: true } });
-    const nextVersion = (maxVersion._max.version ?? 0) + 1;
-
-    const publication = await this.prisma.$transaction(async (tx) => {
-      await tx.formPublication.updateMany({
-        where: { status: "PUBLISHED" },
-        data: { status: "ARCHIVED" },
-      });
-
-      const pub = await tx.formPublication.create({
-        data: {
-          version: nextVersion,
-          title: draft.title,
-          description: draft.description,
-          submitButtonText: draft.submitButtonText,
-          successMessage: draft.successMessage,
-          errorMessage: draft.errorMessage,
-          consentLabel: draft.consentLabel,
-          consentRequired: draft.consentRequired,
-          consentHelperText: draft.consentHelperText,
-          requiredFieldsHint: draft.requiredFieldsHint,
-          status: "PUBLISHED",
-          publishedAt: new Date(),
-          createdById: userId,
-        },
-      });
-
-      for (const field of draft.fields) {
-        const pubField = await tx.formPublicationField.create({
-          data: {
-            publicationId: pub.id,
-            key: field.key,
-            label: field.label,
-            placeholder: field.placeholder,
-            description: field.description,
-            type: field.type,
-            required: field.required,
-            enabled: field.enabled,
-            position: field.position,
-            validationConfig: field.validationConfig ?? undefined,
-          },
-        });
-        if (field.options.length > 0) {
-          await tx.formPublicationFieldOption.createMany({
-            data: field.options.map((opt) => ({
-              fieldId: pubField.id,
-              label: opt.label,
-              value: opt.value,
-              position: opt.position,
-              enabled: opt.enabled,
-            })),
-          });
-        }
-      }
-
-      return pub;
-    });
+    const publication = await this.prisma.$transaction(async (tx) =>
+      this.publishDraftInTransaction(tx, draft, userId),
+    );
 
     await this.audit.log({
       userId,
@@ -247,6 +315,73 @@ export class FormService {
     void this.requestFrontendFormRevalidation();
 
     return { ok: true, publication };
+  }
+
+  private async publishDraftInTransaction(
+    tx: Prisma.TransactionClient,
+    draft: Prisma.FormDraftGetPayload<{
+      include: {
+        fields: { include: { options: true } };
+      };
+    }>,
+    userId: string,
+  ) {
+    const maxVersion = await tx.formPublication.aggregate({ _max: { version: true } });
+    const nextVersion = (maxVersion._max.version ?? 0) + 1;
+
+    await tx.formPublication.updateMany({
+      where: { status: "PUBLISHED" },
+      data: { status: "ARCHIVED" },
+    });
+
+    const pub = await tx.formPublication.create({
+      data: {
+        version: nextVersion,
+        title: draft.title,
+        description: draft.description,
+        submitButtonText: draft.submitButtonText,
+        successMessage: draft.successMessage,
+        errorMessage: draft.errorMessage,
+        consentLabel: draft.consentLabel,
+        consentRequired: draft.consentRequired,
+        consentHelperText: draft.consentHelperText,
+        requiredFieldsHint: draft.requiredFieldsHint,
+        splitVisual: (parseSplitVisual(draft.splitVisual) ?? DEFAULT_SPLIT_VISUAL) as Prisma.InputJsonValue,
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+        createdById: userId,
+      },
+    });
+
+    for (const field of draft.fields) {
+      const pubField = await tx.formPublicationField.create({
+        data: {
+          publicationId: pub.id,
+          key: field.key,
+          label: field.label,
+          placeholder: field.placeholder,
+          description: field.description,
+          type: field.type,
+          required: field.required,
+          enabled: field.enabled,
+          position: field.position,
+          validationConfig: field.validationConfig ?? undefined,
+        },
+      });
+      if (field.options.length > 0) {
+        await tx.formPublicationFieldOption.createMany({
+          data: field.options.map((opt) => ({
+            fieldId: pubField.id,
+            label: opt.label,
+            value: opt.value,
+            position: opt.position,
+            enabled: opt.enabled,
+          })),
+        });
+      }
+    }
+
+    return pub;
   }
 
   private async requestFrontendFormRevalidation(): Promise<void> {
@@ -263,6 +398,39 @@ export class FormService {
     } catch {
       /* optional hook; admin UI also revalidates via server action */
     }
+  }
+
+  async discardUnreferencedFormMedia(paths: string[]) {
+    const referenced = new Set<string>();
+    const draft = await this.prisma.formDraft.findUnique({
+      where: { id: "singleton" },
+      select: { splitVisual: true },
+    });
+    for (const path of extractFormMediaPublicPaths(draft?.splitVisual)) {
+      referenced.add(path);
+    }
+    const publications = await this.prisma.formPublication.findMany({
+      select: { splitVisual: true },
+    });
+    for (const publication of publications) {
+      for (const path of extractFormMediaPublicPaths(publication.splitVisual)) {
+        referenced.add(path);
+      }
+    }
+
+    const removed: string[] = [];
+    const skipped: string[] = [];
+    for (const path of paths) {
+      if (referenced.has(path)) {
+        skipped.push(path);
+        continue;
+      }
+      if (this.media.deleteByPublicPath(path)) {
+        removed.push(path);
+      }
+    }
+
+    return { ok: true, removed, skipped };
   }
 
   async listPublications(page = 1, pageSize = 20) {
@@ -315,6 +483,7 @@ export class FormService {
         consentRequired: publication.consentRequired,
         consentHelperText: publication.consentHelperText,
         requiredFieldsHint: publication.requiredFieldsHint,
+        splitVisual: parseSplitVisual(publication.splitVisual) ?? DEFAULT_SPLIT_VISUAL,
         fields: publication.fields.map((f) => ({
           key: f.key,
           label: f.label,
@@ -328,6 +497,20 @@ export class FormService {
         })),
       },
     };
+  }
+
+  async getPublishedDealerFilterOptions() {
+    const publication = await this.getPublishedPublicationRecord();
+    if (!publication) {
+      return { ok: true, options: [] as { label: string; value: string }[] };
+    }
+    const dealerField =
+      publication.fields.find((f) => f.key === "dealerId") ??
+      publication.fields.find((f) => f.type === "SELECT" && f.label.toLowerCase().includes("concesionario"));
+    const options =
+      dealerField?.options.map((o) => ({ label: o.label, value: o.value })) ??
+      ([] as { label: string; value: string }[]);
+    return { ok: true, fieldKey: dealerField?.key ?? "dealerId", options };
   }
 
   async getPublishedPublicationRecord() {

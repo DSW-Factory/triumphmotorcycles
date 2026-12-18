@@ -3,7 +3,15 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { revalidatePublishedFormCache } from "@/app/actions/revalidate-published-form";
-import { adminFetch, fetchApiHealth } from "@/lib/api/admin-client";
+import { formSplitVisual as staticSplitDefaults } from "@/config/formSplitVisual";
+import {
+  adminDiscardFormMedia,
+  adminFetch,
+  adminUploadFormMedia,
+  fetchApiHealth,
+} from "@/lib/api/admin-client";
+import type { FormSplitVisualConfig, FormSplitVisualMode } from "@/lib/form/split-visual";
+import { resolveFormMediaUrl } from "@/lib/form/split-visual";
 import { AdminAlertDialog, type AdminAlertDialogProps } from "@/components/admin/AdminAlertDialog";
 import styles from "@/app/admin/admin.module.css";
 
@@ -52,6 +60,7 @@ type Draft = {
   consentRequired: boolean;
   consentHelperText: string | null;
   requiredFieldsHint: string;
+  splitVisual: FormSplitVisualConfig;
   fields: DraftField[];
 };
 
@@ -65,7 +74,38 @@ type AlertConfig = {
   onConfirm: () => void | Promise<void>;
 };
 
-const emptyField = (position: number): Partial<DraftField> => ({
+type PendingMediaFiles = {
+  video?: File;
+  poster?: File;
+  image?: File;
+};
+
+function defaultSplitVisual(): FormSplitVisualConfig {
+  return {
+    enabled: staticSplitDefaults.enabled,
+    mode: "video",
+    video: { ...staticSplitDefaults.video },
+    poster: { ...staticSplitDefaults.poster },
+  };
+}
+
+function normalizeDraft(raw: Omit<Draft, "splitVisual"> & { splitVisual?: FormSplitVisualConfig | null }): Draft {
+  return {
+    ...raw,
+    splitVisual: raw.splitVisual ?? defaultSplitVisual(),
+    fields: raw.fields.map((f) => ({
+      ...f,
+      options: [...f.options].sort((a, b) => a.position - b.position),
+    })),
+  };
+}
+
+function draftSignature(draft: Draft): string {
+  return JSON.stringify(draft);
+}
+
+const emptyField = (position: number): DraftField => ({
+  id: `temp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
   key: `campo_${Date.now()}`,
   label: "Nuevo campo",
   placeholder: "",
@@ -102,7 +142,24 @@ function validateField(field: DraftField): string | null {
   return null;
 }
 
+function validateDraft(draft: Draft): string | null {
+  for (const field of draft.fields) {
+    const err = validateField(field);
+    if (err) {
+      return `«${field.label}»: ${err}`;
+    }
+  }
+  if (draft.splitVisual.enabled && draft.splitVisual.mode === "video" && !draft.splitVisual.video?.src) {
+    return "Configurá un video o cambiá el modo del panel lateral.";
+  }
+  if (draft.splitVisual.enabled && draft.splitVisual.mode === "image" && !draft.splitVisual.image?.src) {
+    return "Configurá una imagen para el panel lateral.";
+  }
+  return null;
+}
+
 export function FormBuilder() {
+  const [baseline, setBaseline] = useState<Draft | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -110,7 +167,15 @@ export function FormBuilder() {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [alert, setAlert] = useState<AlertConfig | null>(null);
   const [alertBusy, setAlertBusy] = useState(false);
+  const [pendingMedia, setPendingMedia] = useState<PendingMediaFiles>({});
+  const [mediaPreviewUrls, setMediaPreviewUrls] = useState<Record<string, string>>({});
   const loadSeq = useRef(0);
+
+  const isDirty = useMemo(() => {
+    if (!baseline || !draft) return false;
+    const mediaPending = Boolean(pendingMedia.video || pendingMedia.poster || pendingMedia.image);
+    return mediaPending || draftSignature(baseline) !== draftSignature(draft);
+  }, [baseline, draft, pendingMedia]);
 
   const showAlert = useCallback((config: AlertConfig) => {
     setAlert(config);
@@ -148,21 +213,6 @@ export function FormBuilder() {
     [showAlert],
   );
 
-  const runMutation = useCallback(
-    async (fn: () => Promise<void>, success: { title: string; message: string }) => {
-      setBusy(true);
-      try {
-        await fn();
-        showSuccess(success.title, success.message);
-      } catch (err) {
-        showError(err instanceof Error ? err.message : "Error de API");
-      } finally {
-        setBusy(false);
-      }
-    },
-    [showError, showSuccess],
-  );
-
   const loadDraft = useCallback(async (): Promise<string | undefined> => {
     const seq = ++loadSeq.current;
     const data = await adminFetch<{ draft: Draft; bootstrap?: { source: string } }>(
@@ -171,12 +221,16 @@ export function FormBuilder() {
     if (seq !== loadSeq.current) {
       return undefined;
     }
-    setDraft(data.draft);
+    const normalized = normalizeDraft(data.draft);
+    setBaseline(normalized);
+    setDraft(normalized);
+    setPendingMedia({});
+    setMediaPreviewUrls({});
     setSelectedId((current) => {
-      if (current && data.draft.fields.some((f) => f.id === current)) {
+      if (current && normalized.fields.some((f) => f.id === current)) {
         return current;
       }
-      return data.draft.fields[0]?.id ?? null;
+      return normalized.fields[0]?.id ?? null;
     });
     return data.bootstrap?.source;
   }, []);
@@ -214,135 +268,186 @@ export function FormBuilder() {
     })();
   }, [loadDraft, showSuccess]);
 
+  useEffect(() => {
+  const urls: Record<string, string> = {};
+    for (const [key, file] of Object.entries(pendingMedia)) {
+      if (file) {
+        urls[key] = URL.createObjectURL(file);
+      }
+    }
+    setMediaPreviewUrls(urls);
+    return () => {
+      for (const url of Object.values(urls)) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [pendingMedia]);
+
   const fields = useMemo(
     () => (draft ? [...draft.fields].sort((a, b) => a.position - b.position) : []),
     [draft],
   );
   const selected = fields.find((f) => f.id === selectedId) ?? null;
 
-  async function saveMeta() {
+  function updateDraft(next: Draft) {
+    setDraft(next);
+  }
+
+  function reorderLocal(nextIds: string[]) {
     if (!draft) return;
-    await runMutation(async () => {
-      await adminFetch("/api/admin/form/draft", {
-        method: "PUT",
-        body: JSON.stringify({
-          title: draft.title,
-          description: draft.description,
-          submitButtonText: draft.submitButtonText,
-          successMessage: draft.successMessage,
-          errorMessage: draft.errorMessage,
-          consentLabel: draft.consentLabel,
-          consentRequired: draft.consentRequired,
-          consentHelperText: draft.consentHelperText,
-          requiredFieldsHint: draft.requiredFieldsHint,
-        }),
-      });
-    }, { title: "Borrador guardado", message: "La configuración general del borrador se guardó correctamente." });
+    const map = new Map(draft.fields.map((f) => [f.id, f]));
+    const reordered = nextIds
+      .map((id, index) => {
+        const field = map.get(id);
+        return field ? { ...field, position: index } : null;
+      })
+      .filter((f): f is DraftField => f !== null);
+    updateDraft({ ...draft, fields: reordered });
   }
 
-  async function saveField(field: DraftField) {
-    const validationError = validateField(field);
-    if (validationError) {
-      showError(validationError, "Revisá el campo");
-      return;
+  function createFieldLocal() {
+    if (!draft) return;
+    const field = emptyField(draft.fields.length);
+    updateDraft({ ...draft, fields: [...draft.fields, field] });
+    setSelectedId(field.id);
+  }
+
+  function removeFieldLocal(fieldId: string) {
+    if (!draft) return;
+    updateDraft({
+      ...draft,
+      fields: draft.fields.filter((f) => f.id !== fieldId),
+    });
+    if (selectedId === fieldId) {
+      setSelectedId(null);
     }
-    await runMutation(async () => {
-      await adminFetch("/api/admin/form/fields", {
-        method: "POST",
-        body: JSON.stringify({
-          id: field.id,
-          key: field.key,
-          label: field.label,
-          placeholder: field.placeholder,
-          description: field.description,
-          type: field.type,
-          required: field.required,
-          enabled: field.enabled,
-          position: field.position,
-          validationConfig: field.validationConfig ?? {},
-          options: field.options.map((opt, index) => ({
-            label: opt.label,
-            value: opt.value,
-            position: index,
-            enabled: opt.enabled,
-          })),
-        }),
-      });
-      await loadDraft();
-    }, {
-      title: "Campo guardado",
-      message: `El campo «${field.label}» se guardó en el borrador.`,
-    });
   }
 
-  async function createField() {
-    const next = emptyField(fields.length);
-    await runMutation(async () => {
-      await adminFetch("/api/admin/form/fields", {
-        method: "POST",
-        body: JSON.stringify({
-          key: next.key,
-          label: next.label,
-          placeholder: next.placeholder,
-          description: next.description,
-          type: next.type,
-          required: next.required,
-          enabled: next.enabled,
-          position: next.position,
-          validationConfig: {},
-          options: [],
-        }),
-      });
-      await loadDraft();
-    }, { title: "Campo creado", message: "El nuevo campo se agregó al borrador." });
-  }
-
-  function requestDeleteField(field: DraftField) {
-    showAlert({
-      title: "¿Eliminar este campo?",
-      message: `Se eliminará el campo «${field.label}» del borrador del formulario. Esta acción no debe modificar las solicitudes históricas existentes.`,
-      variant: "destructive",
-      confirmLabel: "Eliminar campo",
-      cancelLabel: "Cancelar",
-      showCancel: true,
-      onConfirm: async () => {
-        setBusy(true);
-        try {
-          await adminFetch(`/api/admin/form/fields/${field.id}`, { method: "DELETE" });
-          if (selectedId === field.id) {
-            setSelectedId(null);
-          }
-          await loadDraft();
-          setAlert(null);
-          showSuccess("Campo eliminado", `«${field.label}» se eliminó del borrador.`);
-        } catch (err) {
-          setAlert(null);
-          showError(err instanceof Error ? err.message : "Error de API");
-          throw err;
-        } finally {
-          setBusy(false);
-        }
-      },
-    });
+  async function uploadPendingSplitVisual(
+    config: FormSplitVisualConfig,
+  ): Promise<{ config: FormSplitVisualConfig; uploadedPaths: string[] }> {
+    let next = { ...config };
+    const uploadedPaths: string[] = [];
+    try {
+      if (pendingMedia.video) {
+        const uploaded = await adminUploadFormMedia(pendingMedia.video);
+        uploadedPaths.push(uploaded.publicPath);
+        next = {
+          ...next,
+          mode: "video",
+          video: { src: uploaded.publicPath, width: uploaded.width, height: uploaded.height },
+        };
+      }
+      if (pendingMedia.poster) {
+        const uploaded = await adminUploadFormMedia(pendingMedia.poster);
+        uploadedPaths.push(uploaded.publicPath);
+        next = {
+          ...next,
+          poster: {
+            src: uploaded.publicPath,
+            width: uploaded.width,
+            height: uploaded.height,
+            alt: next.poster?.alt ?? "",
+          },
+        };
+      }
+      if (pendingMedia.image) {
+        const uploaded = await adminUploadFormMedia(pendingMedia.image);
+        uploadedPaths.push(uploaded.publicPath);
+        next = {
+          ...next,
+          mode: "image",
+          image: {
+            src: uploaded.publicPath,
+            width: uploaded.width,
+            height: uploaded.height,
+            alt: next.image?.alt ?? "",
+          },
+        };
+      }
+      return { config: next, uploadedPaths };
+    } catch (err) {
+      if (uploadedPaths.length > 0) {
+        await adminDiscardFormMedia(uploadedPaths).catch(() => undefined);
+      }
+      throw err;
+    }
   }
 
   function requestPublish() {
+    if (!draft || !baseline) return;
     showAlert({
-      title: "¿Publicar una nueva versión?",
+      title: "¿Publicar todos los cambios?",
       message:
-        "El sitio público usará esta configuración del borrador sin redeploy. Las solicitudes ya recibidas conservan su snapshot histórico.",
+        "Se guardará el borrador completo y el sitio público usará esta versión sin redeploy. Las solicitudes ya recibidas conservan su snapshot histórico.",
       variant: "default",
-      confirmLabel: "Publicar",
+      confirmLabel: "Publicar cambios",
       cancelLabel: "Cancelar",
       showCancel: true,
       onConfirm: async () => {
         setBusy(true);
+        let uploadedPaths: string[] = [];
         try {
-          await adminFetch("/api/admin/form/publish", { method: "POST" });
+          const uploadResult = await uploadPendingSplitVisual(draft.splitVisual);
+          uploadedPaths = uploadResult.uploadedPaths;
+          const splitVisual = uploadResult.config;
+          const validationError = validateDraft({ ...draft, splitVisual });
+          if (validationError) {
+            throw new Error(validationError);
+          }
+
+          const deletedFieldIds = baseline.fields
+            .map((f) => f.id)
+            .filter((id) => !id.startsWith("temp_") && !draft.fields.some((f) => f.id === id));
+
+          const payload = {
+            title: draft.title,
+            description: draft.description,
+            submitButtonText: draft.submitButtonText,
+            successMessage: draft.successMessage,
+            errorMessage: draft.errorMessage,
+            consentLabel: draft.consentLabel,
+            consentRequired: draft.consentRequired,
+            consentHelperText: draft.consentHelperText,
+            requiredFieldsHint: draft.requiredFieldsHint,
+            splitVisual,
+            deletedFieldIds,
+            fields: fields.map((field, index) => ({
+              id: field.id.startsWith("temp_") ? undefined : field.id,
+              key: field.key,
+              label: field.label,
+              placeholder: field.placeholder,
+              description: field.description,
+              type: field.type,
+              required: field.required,
+              enabled: field.enabled,
+              position: index,
+              validationConfig: field.validationConfig ?? {},
+              options: field.options.map((opt, optIndex) => ({
+                label: opt.label,
+                value: opt.value,
+                position: optIndex,
+                enabled: opt.enabled,
+              })),
+            })),
+          };
+
+          await adminFetch("/api/admin/form/publish", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
           await revalidatePublishedFormCache();
+          setPendingMedia({});
+          await loadDraft();
           setAlert(null);
-          showSuccess("Versión publicada", "La nueva versión del formulario está disponible en el sitio.");
+          showSuccess(
+            "Cambios publicados",
+            "La nueva versión del formulario y del panel visual está disponible en el sitio.",
+          );
         } catch (err) {
+          if (uploadedPaths.length > 0) {
+            await adminDiscardFormMedia(uploadedPaths).catch(() => undefined);
+          }
           setAlert(null);
           showError(err instanceof Error ? err.message : "Error de API");
           throw err;
@@ -351,22 +456,6 @@ export function FormBuilder() {
         }
       },
     });
-  }
-
-  async function reorder(nextIds: string[]) {
-    setBusy(true);
-    try {
-      await adminFetch("/api/admin/form/fields/reorder", {
-        method: "PUT",
-        body: JSON.stringify({ orderedFieldIds: nextIds }),
-      });
-      await loadDraft();
-    } catch (err) {
-      showError(err instanceof Error ? err.message : "No se pudo reordenar.");
-      await loadDraft();
-    } finally {
-      setBusy(false);
-    }
   }
 
   if (!draft) {
@@ -389,10 +478,29 @@ export function FormBuilder() {
   return (
     <section aria-labelledby="admin-form-title">
       <header className={styles.pageHeader}>
-        <h1 id="admin-form-title" className={styles.pageTitle}>
-          Formulario
-        </h1>
-        <p className={styles.pageSubtitle}>Editá el borrador, los campos y publicá una nueva versión al sitio.</p>
+        <div>
+          <h1 id="admin-form-title" className={styles.pageTitle}>
+            Formulario
+          </h1>
+          <p className={styles.pageSubtitle}>
+            Editá campos y configuración; los cambios se aplican al sitio solo al publicar.
+          </p>
+        </div>
+        <div className={styles.actionsRow}>
+          {isDirty ? (
+            <span className={styles.pendingBadge} role="status">
+              Cambios pendientes
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className={styles.button}
+            disabled={busy || !isDirty}
+            onClick={requestPublish}
+          >
+            Publicar cambios
+          </button>
+        </div>
       </header>
 
       <Box className={styles.builderGrid}>
@@ -403,44 +511,44 @@ export function FormBuilder() {
               label="Título"
               value={draft.title}
               disabled={busy}
-              onChange={(v) => setDraft({ ...draft, title: v })}
+              onChange={(v) => updateDraft({ ...draft, title: v })}
             />
             <LabelTextarea
               label="Descripción"
               value={draft.description}
               disabled={busy}
-              onChange={(v) => setDraft({ ...draft, description: v })}
+              onChange={(v) => updateDraft({ ...draft, description: v })}
             />
             <LabelInput
               label="Texto del botón"
               value={draft.submitButtonText}
               disabled={busy}
-              onChange={(v) => setDraft({ ...draft, submitButtonText: v })}
+              onChange={(v) => updateDraft({ ...draft, submitButtonText: v })}
             />
             <LabelInput
               label="Mensaje de éxito"
               value={draft.successMessage}
               disabled={busy}
-              onChange={(v) => setDraft({ ...draft, successMessage: v })}
+              onChange={(v) => updateDraft({ ...draft, successMessage: v })}
             />
             <LabelInput
               label="Mensaje de error"
               value={draft.errorMessage}
               disabled={busy}
-              onChange={(v) => setDraft({ ...draft, errorMessage: v })}
+              onChange={(v) => updateDraft({ ...draft, errorMessage: v })}
             />
             <LabelInput
               label="Texto de consentimiento"
               value={draft.consentLabel ?? ""}
               disabled={busy}
-              onChange={(v) => setDraft({ ...draft, consentLabel: v || null })}
+              onChange={(v) => updateDraft({ ...draft, consentLabel: v || null })}
             />
             <label className={styles.checkRow}>
               <input
                 type="checkbox"
                 disabled={busy}
                 checked={draft.consentRequired}
-                onChange={(e) => setDraft({ ...draft, consentRequired: e.target.checked })}
+                onChange={(e) => updateDraft({ ...draft, consentRequired: e.target.checked })}
               />
               Consentimiento obligatorio
             </label>
@@ -448,28 +556,24 @@ export function FormBuilder() {
               label="Ayuda de privacidad"
               value={draft.consentHelperText ?? ""}
               disabled={busy}
-              onChange={(v) => setDraft({ ...draft, consentHelperText: v || null })}
+              onChange={(v) => updateDraft({ ...draft, consentHelperText: v || null })}
             />
             <LabelInput
               label="Hint de obligatorios"
               value={draft.requiredFieldsHint}
               disabled={busy}
-              onChange={(v) => setDraft({ ...draft, requiredFieldsHint: v })}
+              onChange={(v) => updateDraft({ ...draft, requiredFieldsHint: v })}
             />
           </Box>
-          <Box className={styles.actionsRow}>
-            <button
-              type="button"
-              className={`${styles.button} ${styles.buttonSecondary}`}
-              disabled={busy}
-              onClick={() => void saveMeta()}
-            >
-              Guardar borrador
-            </button>
-            <button type="button" className={styles.button} disabled={busy} onClick={requestPublish}>
-              Publicar cambios
-            </button>
-          </Box>
+
+          <SplitVisualEditor
+            disabled={busy}
+            config={draft.splitVisual}
+            pending={pendingMedia}
+            previewUrls={mediaPreviewUrls}
+            onConfigChange={(splitVisual) => updateDraft({ ...draft, splitVisual })}
+            onPendingChange={setPendingMedia}
+          />
         </Box>
 
         <Box className={styles.panelCard}>
@@ -479,9 +583,9 @@ export function FormBuilder() {
               type="button"
               className={`${styles.button} ${styles.buttonSecondary}`}
               disabled={busy}
-              onClick={() => void createField()}
+              onClick={createFieldLocal}
             >
-              + Crear campo
+              + Agregar campo
             </button>
           </Box>
           <ul className={styles.fieldList}>
@@ -499,7 +603,7 @@ export function FormBuilder() {
                   const to = ids.indexOf(field.id);
                   ids.splice(from, 1);
                   ids.splice(to, 0, draggingId);
-                  void reorder(ids);
+                  reorderLocal(ids);
                   setDraggingId(null);
                 }}
               >
@@ -515,6 +619,9 @@ export function FormBuilder() {
                   <span>
                     <strong>{field.label}</strong>
                     <span className={styles.label}> ({field.key})</span>
+                    {fieldNeedsOptions(field.type) ? (
+                      <span className={styles.label}> · {field.options.length} opciones</span>
+                    ) : null}
                   </span>
                 </button>
               </li>
@@ -531,14 +638,13 @@ export function FormBuilder() {
               key={selected.id}
               field={selected}
               disabled={busy}
-              onPreviewChange={(next) => {
-                setDraft({
+              onChange={(next) => {
+                updateDraft({
                   ...draft,
                   fields: draft.fields.map((f) => (f.id === next.id ? next : f)),
                 });
               }}
-              onSave={(fieldToSave) => void saveField(fieldToSave)}
-              onDelete={() => requestDeleteField(selected)}
+              onRemove={() => removeFieldLocal(selected.id)}
             />
           )}
         </Box>
@@ -584,67 +690,199 @@ export function FormBuilder() {
   );
 }
 
+function SplitVisualEditor({
+  config,
+  disabled,
+  pending,
+  previewUrls,
+  onConfigChange,
+  onPendingChange,
+}: {
+  config: FormSplitVisualConfig;
+  disabled: boolean;
+  pending: PendingMediaFiles;
+  previewUrls: Record<string, string>;
+  onConfigChange: (config: FormSplitVisualConfig) => void;
+  onPendingChange: (next: PendingMediaFiles) => void;
+}) {
+  const previewVideo =
+    previewUrls.video ??
+    (config.video?.src ? resolveFormMediaUrl(config.video.src) : undefined);
+  const previewPoster =
+    previewUrls.poster ??
+    (config.poster?.src ? resolveFormMediaUrl(config.poster.src) : undefined);
+  const previewImage =
+    previewUrls.image ?? (config.image?.src ? resolveFormMediaUrl(config.image.src) : undefined);
+
+  function setMode(mode: FormSplitVisualMode) {
+    onConfigChange({ ...config, enabled: mode !== "none", mode });
+  }
+
+  return (
+    <Box className={`${styles.formStack} ${styles.splitVisualBlock}`}>
+      <h3 className={styles.subheading}>Panel lateral (imagen o video)</h3>
+      <label className={styles.checkRow}>
+        <input
+          type="checkbox"
+          disabled={disabled}
+          checked={config.enabled && config.mode !== "none"}
+          onChange={(e) => setMode(e.target.checked ? "video" : "none")}
+        />
+        Mostrar panel multimedia junto al formulario
+      </label>
+      {config.enabled && config.mode !== "none" ? (
+        <>
+          <label>
+            Tipo de contenido
+            <select
+              className={styles.input}
+              disabled={disabled}
+              value={config.mode}
+              onChange={(e) => setMode(e.target.value as FormSplitVisualMode)}
+            >
+              <option value="video">Video con póster</option>
+              <option value="image">Imagen estática</option>
+            </select>
+          </label>
+
+          {config.mode === "video" ? (
+            <>
+              <label>
+                Video (MP4 / WebM, máx. 40 MB)
+                <input
+                  type="file"
+                  className={styles.input}
+                  accept="video/mp4,video/webm"
+                  disabled={disabled}
+                  onChange={(e) =>
+                    onPendingChange({ ...pending, video: e.target.files?.[0] ?? undefined })
+                  }
+                />
+              </label>
+              <label>
+                Póster (WebP / JPEG / PNG, máx. 5 MB)
+                <input
+                  type="file"
+                  className={styles.input}
+                  accept="image/webp,image/jpeg,image/png"
+                  disabled={disabled}
+                  onChange={(e) =>
+                    onPendingChange({ ...pending, poster: e.target.files?.[0] ?? undefined })
+                  }
+                />
+              </label>
+              {previewVideo ? (
+                <video className={styles.splitVisualPreview} src={previewVideo} poster={previewPoster} controls muted />
+              ) : null}
+            </>
+          ) : (
+            <>
+              <label>
+                Imagen (WebP / JPEG / PNG, máx. 5 MB)
+                <input
+                  type="file"
+                  className={styles.input}
+                  accept="image/webp,image/jpeg,image/png"
+                  disabled={disabled}
+                  onChange={(e) =>
+                    onPendingChange({ ...pending, image: e.target.files?.[0] ?? undefined })
+                  }
+                />
+              </label>
+              <LabelInput
+                label="Texto alternativo"
+                value={config.image?.alt ?? ""}
+                disabled={disabled}
+                onChange={(alt) =>
+                  onConfigChange({
+                    ...config,
+                    image: {
+                      src: config.image?.src ?? "",
+                      width: config.image?.width ?? 800,
+                      height: config.image?.height ?? 1120,
+                      alt,
+                    },
+                  })
+                }
+              />
+              {previewImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className={styles.splitVisualPreview} src={previewImage} alt={config.image?.alt ?? ""} />
+              ) : null}
+            </>
+          )}
+
+          <button
+            type="button"
+            className={`${styles.button} ${styles.buttonSecondary}`}
+            disabled={disabled}
+            onClick={() => {
+              onPendingChange({});
+              onConfigChange({
+                enabled: config.enabled,
+                mode: config.mode,
+                video: undefined,
+                poster: undefined,
+                image: undefined,
+              });
+            }}
+          >
+            Quitar multimedia
+          </button>
+        </>
+      ) : null}
+    </Box>
+  );
+}
+
 function FieldEditor({
   field,
   disabled,
-  onPreviewChange,
-  onSave,
-  onDelete,
+  onChange,
+  onRemove,
 }: {
   field: DraftField;
   disabled: boolean;
-  onPreviewChange: (field: DraftField) => void;
-  onSave: (field: DraftField) => void;
-  onDelete: () => void;
+  onChange: (field: DraftField) => void;
+  onRemove: () => void;
 }) {
-  const [local, setLocal] = useState<DraftField>(field);
-
-  useEffect(() => {
-    setLocal(field);
-  }, [field]);
-
-  const update = (next: DraftField) => {
-    setLocal(next);
-    onPreviewChange(next);
-  };
-
-  const hasOptions = fieldNeedsOptions(local.type);
+  const hasOptions = fieldNeedsOptions(field.type);
   const maxLength =
-    typeof local.validationConfig?.maxLength === "number" ? local.validationConfig.maxLength : "";
+    typeof field.validationConfig?.maxLength === "number" ? field.validationConfig.maxLength : "";
 
   return (
     <Box className={styles.formStack}>
       <LabelInput
         label="Clave (estable)"
-        value={local.key}
+        value={field.key}
         disabled={disabled}
-        onChange={(v) => update({ ...local, key: v })}
+        onChange={(v) => onChange({ ...field, key: v })}
       />
       <LabelInput
         label="Etiqueta"
-        value={local.label}
+        value={field.label}
         disabled={disabled}
-        onChange={(v) => update({ ...local, label: v })}
+        onChange={(v) => onChange({ ...field, label: v })}
       />
       <LabelInput
         label="Placeholder"
-        value={local.placeholder ?? ""}
+        value={field.placeholder ?? ""}
         disabled={disabled}
-        onChange={(v) => update({ ...local, placeholder: v || null })}
+        onChange={(v) => onChange({ ...field, placeholder: v || null })}
       />
       <LabelTextarea
         label="Descripción"
-        value={local.description ?? ""}
+        value={field.description ?? ""}
         disabled={disabled}
-        onChange={(v) => update({ ...local, description: v || null })}
+        onChange={(v) => onChange({ ...field, description: v || null })}
       />
       <label>
         Tipo
         <select
           className={styles.input}
-          value={local.type}
+          value={field.type}
           disabled={disabled}
-          onChange={(e) => update({ ...local, type: e.target.value as FieldType })}
+          onChange={(e) => onChange({ ...field, type: e.target.value as FieldType })}
         >
           {FIELD_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -657,8 +895,8 @@ function FieldEditor({
         <input
           type="checkbox"
           disabled={disabled}
-          checked={local.required}
-          onChange={(e) => update({ ...local, required: e.target.checked })}
+          checked={field.required}
+          onChange={(e) => onChange({ ...field, required: e.target.checked })}
         />
         Obligatorio
       </label>
@@ -666,20 +904,20 @@ function FieldEditor({
         <input
           type="checkbox"
           disabled={disabled}
-          checked={local.enabled}
-          onChange={(e) => update({ ...local, enabled: e.target.checked })}
+          checked={field.enabled}
+          onChange={(e) => onChange({ ...field, enabled: e.target.checked })}
         />
-        Activo en borrador
+        Activo en formulario
       </label>
-      {(local.type === "TEXT" || local.type === "TEXTAREA") && (
+      {(field.type === "TEXT" || field.type === "TEXTAREA") && (
         <LabelInput
           label="Máximo de caracteres"
           value={String(maxLength)}
           disabled={disabled}
           onChange={(v) =>
-            update({
-              ...local,
-              validationConfig: { ...local.validationConfig, maxLength: Number(v) || undefined },
+            onChange({
+              ...field,
+              validationConfig: { ...field.validationConfig, maxLength: Number(v) || undefined },
             })
           }
         />
@@ -687,21 +925,18 @@ function FieldEditor({
       {hasOptions ? (
         <OptionsEditor
           disabled={disabled}
-          options={local.options}
-          onChange={(options) => update({ ...local, options })}
+          options={field.options}
+          onChange={(options) => onChange({ ...field, options })}
         />
       ) : null}
       <Box className={styles.actionsRow}>
-        <button type="button" className={styles.button} disabled={disabled} onClick={() => onSave(local)}>
-          Guardar campo en borrador
-        </button>
         <button
           type="button"
           className={`${styles.button} ${styles.buttonDanger}`}
           disabled={disabled}
-          onClick={onDelete}
+          onClick={onRemove}
         >
-          Eliminar campo
+          Quitar campo (pendiente de publicar)
         </button>
       </Box>
     </Box>
@@ -717,9 +952,22 @@ function OptionsEditor({
   disabled: boolean;
   onChange: (options: FieldOption[]) => void;
 }) {
+  const move = (index: number, delta: number) => {
+    const next = [...options];
+    const to = index + delta;
+    if (to < 0 || to >= next.length) return;
+    const [item] = next.splice(index, 1);
+    if (!item) return;
+    next.splice(to, 0, item);
+    onChange(next.map((opt, i) => ({ ...opt, position: i })));
+  };
+
   return (
     <Box className={styles.formStack}>
       <h3 className={styles.subheading}>Opciones</h3>
+      {options.length === 0 ? (
+        <p className={styles.label}>Sin opciones. Agregá al menos una para publicar.</p>
+      ) : null}
       {options.map((opt, index) => (
         <Box key={`${opt.value}-${index}`} className={styles.optionRow}>
           <input
@@ -731,7 +979,7 @@ function OptionsEditor({
               next[index] = { ...opt, label: e.target.value };
               onChange(next);
             }}
-            placeholder="Etiqueta"
+            placeholder="Etiqueta visible"
           />
           <input
             className={styles.input}
@@ -742,7 +990,7 @@ function OptionsEditor({
               next[index] = { ...opt, value: e.target.value };
               onChange(next);
             }}
-            placeholder="Valor"
+            placeholder="Valor guardado"
           />
           <label className={styles.checkRow}>
             <input
@@ -757,6 +1005,26 @@ function OptionsEditor({
             />
             Activa
           </label>
+          <div className={styles.optionOrderBtns}>
+            <button
+              type="button"
+              className={`${styles.button} ${styles.buttonSecondary}`}
+              disabled={disabled || index === 0}
+              onClick={() => move(index, -1)}
+              aria-label="Subir opción"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className={`${styles.button} ${styles.buttonSecondary}`}
+              disabled={disabled || index === options.length - 1}
+              onClick={() => move(index, 1)}
+              aria-label="Bajar opción"
+            >
+              ↓
+            </button>
+          </div>
           <button
             type="button"
             className={`${styles.button} ${styles.buttonSecondary}`}

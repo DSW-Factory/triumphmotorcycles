@@ -1,14 +1,20 @@
-import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
+import { Controller, Delete, Get, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { AdminAuthGuard } from "../auth/auth.guard";
 import { CsrfGuard } from "../auth/csrf.guard";
+import { FormService } from "../form/form.service";
+import { LeadsDemoService } from "./leads-demo.service";
 import { LeadsService } from "./leads.service";
 
 @ApiTags("admin-leads")
 @Controller("api/admin/leads")
 @UseGuards(AdminAuthGuard, CsrfGuard)
 export class LeadsAdminController {
-  constructor(private readonly leads: LeadsService) {}
+  constructor(
+    private readonly leads: LeadsService,
+    private readonly demo: LeadsDemoService,
+    private readonly form: FormService,
+  ) {}
 
   @Get()
   list(
@@ -22,6 +28,7 @@ export class LeadsAdminController {
     @Query("status") status?: string,
     @Query("from") from?: string,
     @Query("to") to?: string,
+    @Query("dealerId") dealerId?: string,
   ) {
     return this.leads.list({
       page: Number(page),
@@ -34,7 +41,28 @@ export class LeadsAdminController {
       status,
       from,
       to,
+      dealerId,
     });
+  }
+
+  @Get("filter-options/dealers")
+  dealerFilterOptions() {
+    return this.form.getPublishedDealerFilterOptions();
+  }
+
+  @Get("demo/status")
+  demoStatus() {
+    return { ok: true, enabled: this.demo.toolsEnabled() };
+  }
+
+  @Post("demo/seed")
+  seedDemo() {
+    return this.demo.seed();
+  }
+
+  @Delete("demo")
+  clearDemo() {
+    return this.demo.clear();
   }
 
   @Get(":id")

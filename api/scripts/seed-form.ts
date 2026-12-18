@@ -2,6 +2,7 @@ import { FormFieldType, PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DEFAULT_DRAFT_META, buildDefaultFieldSpecs } from "../src/form/form-defaults";
+import { DEFAULT_SPLIT_VISUAL } from "../src/form/form-split-visual";
 
 const prisma = new PrismaClient();
 
@@ -32,8 +33,8 @@ async function main() {
 
   await prisma.formDraft.upsert({
     where: { id: "singleton" },
-    create: { id: "singleton", ...DEFAULT_DRAFT_META },
-    update: {},
+    create: { id: "singleton", ...DEFAULT_DRAFT_META, splitVisual: DEFAULT_SPLIT_VISUAL },
+    update: { splitVisual: DEFAULT_SPLIT_VISUAL },
   });
 
   const fields = buildDefaultFieldSpecs({ modelOptions, dealerOptions });
@@ -92,6 +93,7 @@ async function main() {
           consentRequired: draft.consentRequired,
           consentHelperText: draft.consentHelperText,
           requiredFieldsHint: draft.requiredFieldsHint,
+          splitVisual: draft.splitVisual ?? DEFAULT_SPLIT_VISUAL,
           status: "PUBLISHED",
           publishedAt: new Date(),
         },

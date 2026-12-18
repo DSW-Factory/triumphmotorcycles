@@ -80,6 +80,7 @@ model FormDraft {
   consentRequired    Boolean  @default(false) @map("consent_required")
   consentHelperText  String?  @map("consent_helper_text")
   requiredFieldsHint String   @default("Los campos marcados con * son obligatorios.") @map("required_fields_hint")
+  splitVisual        Json?    @map("split_visual")
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
@@ -138,6 +139,7 @@ model FormPublication {
   consentRequired  Boolean               @default(false) @map("consent_required")
   consentHelperText String?              @map("consent_helper_text")
   requiredFieldsHint String               @map("required_fields_hint")
+  splitVisual        Json?                @map("split_visual")
   status           FormPublicationStatus @default(PUBLISHED)
   publishedAt      DateTime              @map("published_at")
   createdAt        DateTime              @default(now()) @map("created_at")

@@ -101,8 +101,21 @@ Health check: `GET /health`
 | Público | `GET /api/public/form`, `POST /api/leads` |
 | Auth | `POST /api/admin/auth/login`, `POST /api/admin/auth/logout`, `GET /api/admin/auth/me` |
 | Dashboard | `GET /api/admin/dashboard/metrics`, `GET /api/admin/dashboard/recent-submissions` |
-| Formulario | `GET/PUT /api/admin/form/draft`, `POST /api/admin/form/publish`, `GET /api/admin/form/publications`, `POST /api/admin/form/fields`, … |
+| Formulario | `GET /api/admin/form/draft`, `POST /api/admin/form/publish` (payload completo o vacío legacy), `POST /api/admin/form/media`, … |
 | Leads | `GET /api/admin/leads`, `GET /api/admin/leads/:id` |
 | Auditoría | `GET /api/admin/audit-logs` |
+
+### Borrador vs publicación (formulario admin)
+
+| Ruta | Uso actual | Efecto |
+|------|------------|--------|
+| `GET /api/admin/form/draft` | Panel `/admin/form` | Lee borrador |
+| `PUT /api/admin/form/draft` | Tests de integración; **no** usa el panel React | Actualiza meta del borrador; **no publica** |
+| `POST /api/admin/form/fields` | Tests de integración; **no** usa el panel | Upsert campo en borrador; **no publica** |
+| `DELETE /api/admin/form/fields/:id` | Tests de integración; **no** usa el panel | Elimina del borrador; **no publica** |
+| `PUT /api/admin/form/fields/reorder` | **No** usa el panel | Reordena borrador; **no publica** |
+| `POST /api/admin/form/publish` | Panel (payload completo) o integración (body vacío) | Única vía que cambia la publicación activa |
+
+El panel acumula cambios en el navegador y publica con un solo `POST /api/admin/form/publish` con `fields[]`. Las rutas `PUT/POST/DELETE` legacy solo mutan `form_drafts*` y nunca llaman a `publish` internamente.
 
 Detalle en Swagger `/docs`.

@@ -20,7 +20,8 @@
     "prisma:migrate:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate",
     "bootstrap": "tsx scripts/bootstrap.ts",
-    "seed:form": "tsx scripts/seed-form.ts"
+    "seed:form": "tsx scripts/seed-form.ts",
+    "seed:demo-leads": "tsx scripts/seed-demo-leads.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",
@@ -46,6 +47,7 @@
     "@types/cookie-parser": "^1.4.9",
     "@types/express": "^5.0.3",
     "@types/express-session": "^1.18.2",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.20.7",
     "@types/supertest": "^6.0.3",
     "eslint": "^9.39.5",

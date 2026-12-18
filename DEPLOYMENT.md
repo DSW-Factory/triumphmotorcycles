@@ -20,8 +20,36 @@ Este documento describe los pasos **manuales** posteriores al merge del código.
    - `DATABASE_URL` (hostname interno)
    - `CORS_ORIGINS=https://tu-preview.vercel.app,https://www.triumphmotorcycles.com.ar` (ajustar)
    - `FRONTEND_URL` (URL canónica del frontend)
+   - `FORM_MEDIA_DIR=/data/form-media` (ver §2.2 si el panel sube imágenes/videos al formulario)
 4. Dominio HTTPS para la API (p. ej. `https://api.tudominio.internal` o subdominio público solo para API)
 5. Verificar `GET https://<api>/health`
+
+### 2.2 Multimedia del formulario (`FORM_MEDIA_DIR`)
+
+Los archivos subidos desde `/admin/form` (video/imagen lateral) se guardan en disco en la API, **no** en Vercel. Sin volumen persistente, un redeploy borra los archivos y las URLs `/api/public/form-media/...` dejarán de funcionar.
+
+| Concepto | Valor recomendado |
+|--------|-------------------|
+| Variable de entorno | `FORM_MEDIA_DIR=/data/form-media` |
+| Ruta **dentro del contenedor** | `/data/form-media` |
+| Volumen EasyPanel | Montar volumen persistente en `/data/form-media` |
+| Default si omitís la variable | `data/form-media` relativo al `cwd` del proceso (efímero en contenedor) |
+
+**Pasos en EasyPanel**
+
+1. En el servicio API → **Volumes** → agregar volumen persistente.
+2. **Mount path** (en el contenedor): `/data/form-media`.
+3. En **Environment**, definir `FORM_MEDIA_DIR=/data/form-media`.
+4. Redeploy/restart del servicio API.
+
+**Verificación tras reinicio o redeploy**
+
+1. Subir una imagen y un video desde `/admin/form`, publicar cambios.
+2. Anotar las URLs devueltas (p. ej. `https://<api-host>/api/public/form-media/<uuid>.webp`).
+3. Reiniciar el contenedor de la API o redeploy sin tocar el volumen.
+4. `curl -I "https://<api-host>/api/public/form-media/<archivo>"` debe responder **200** y `Content-Type` acorde (image/webp, video/mp4, etc.).
+
+Las rutas estáticas del frontend (`/video/…`, `/images/form-split-…`) siguen sirviéndose desde Vercel y no usan este volumen.
 
 ## 3. Migraciones iniciales
 
