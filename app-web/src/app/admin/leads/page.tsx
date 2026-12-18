@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "@/lib/api/admin-client";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import {
@@ -57,6 +57,7 @@ export default function AdminLeadsPage() {
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoMessage, setDemoMessage] = useState("");
   const [listGeneration, setListGeneration] = useState(0);
+  const listFetchSeqRef = useRef(0);
 
   const pageSize = 20;
 
@@ -111,6 +112,7 @@ export default function AdminLeadsPage() {
   }, [loadDealers, loadDemoStatus]);
 
   useEffect(() => {
+    const fetchSeq = ++listFetchSeqRef.current;
     const controller = new AbortController();
     const params = buildLeadsSearchParams(page, pageSize, queryFilters);
     setLoading(true);
@@ -118,16 +120,19 @@ export default function AdminLeadsPage() {
 
     void adminFetch<LeadsResponse>(`/api/admin/leads?${params.toString()}`, { signal: controller.signal })
       .then((data) => {
+        if (fetchSeq !== listFetchSeqRef.current) return;
         if (controller.signal.aborted) return;
         setItems(data.items);
         setTotal(data.total);
       })
       .catch((err) => {
+        if (fetchSeq !== listFetchSeqRef.current) return;
         if (controller.signal.aborted) return;
         if (err instanceof Error && err.name === "AbortError") return;
         setError(err instanceof Error ? err.message : "Error");
       })
       .finally(() => {
+        if (fetchSeq !== listFetchSeqRef.current) return;
         if (!controller.signal.aborted) setLoading(false);
       });
 
