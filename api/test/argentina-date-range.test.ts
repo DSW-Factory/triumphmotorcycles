@@ -42,4 +42,13 @@ describe("argentina-date-range", () => {
   it("rechaza fechas mal formadas", () => {
     expect(() => argentinaDayStartUtc("18-12-2026")).toThrow();
   });
+
+  it("resuelve rangos en tiempo acotado (sin búsqueda iterativa)", () => {
+    const start = performance.now();
+    for (let i = 0; i < 2000; i += 1) {
+      argentinaDayStartUtc("2026-06-15");
+      argentinaDayEndUtc("2026-12-18");
+    }
+    expect(performance.now() - start).toBeLessThan(50);
+  });
 });

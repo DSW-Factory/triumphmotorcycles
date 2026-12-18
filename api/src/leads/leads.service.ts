@@ -7,6 +7,8 @@ import { argentinaDayEndUtc, argentinaDayStartUtc } from "./argentina-date-range
 import { DEMO_LEAD_SOURCE } from "./leads-demo.service";
 import { LeadValidationService } from "./lead-validation.service";
 
+const LEAD_LIST_PREVIEW_FIELD_KEYS = ["firstName", "lastName", "email", "phone"] as const;
+
 class HttpValidationError extends HttpException {
   constructor(errors: Record<string, string>) {
     super(
@@ -162,7 +164,10 @@ export class LeadsService {
         take: params.pageSize,
         include: {
           publication: { select: { version: true } },
-          answers: true,
+          answers: {
+            where: { fieldKey: { in: [...LEAD_LIST_PREVIEW_FIELD_KEYS] } },
+            select: { fieldKey: true, value: true },
+          },
         },
       }),
       this.prisma.leadSubmission.count({ where }),
