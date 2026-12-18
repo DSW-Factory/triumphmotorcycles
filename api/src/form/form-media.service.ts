@@ -4,11 +4,16 @@ import { createReadStream, existsSync, mkdirSync, unlinkSync, writeFileSync } fr
 import { extname, join, resolve } from "node:path";
 import type { Response } from "express";
 import { ApiError } from "../common/errors";
+import { readImageDimensions } from "./form-media-image";
+import {
+  FORM_SPLIT_MEDIA,
+  validateImageDimensions,
+} from "./form-media-rules";
 
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
+const IMAGE_TYPES = new Set<string>(FORM_SPLIT_MEDIA.image.mimeTypes);
+const VIDEO_TYPES = new Set<string>(FORM_SPLIT_MEDIA.video.mimeTypes);
+const MAX_IMAGE_BYTES = FORM_SPLIT_MEDIA.image.maxBytes;
+const MAX_VIDEO_BYTES = FORM_SPLIT_MEDIA.video.maxBytes;
 
 const PUBLIC_MEDIA_PREFIX = "/api/public/form-media/";
 
@@ -55,6 +60,14 @@ export class FormMediaService {
       if (file.size > MAX_IMAGE_BYTES) {
         throw new ApiError(400, "FILE_TOO_LARGE", "La imagen supera el tamaño permitido (5 MB).");
       }
+      const dimensions = readImageDimensions(file.buffer);
+      if (!dimensions) {
+        throw new ApiError(400, "FILE_DECODE_FAILED", "No se pudo leer la imagen.");
+      }
+      const dimensionError = validateImageDimensions(dimensions.width, dimensions.height);
+      if (dimensionError) {
+        throw new ApiError(400, "FILE_DIMENSIONS_INVALID", dimensionError);
+      }
       const ext = extname(file.originalname).toLowerCase() || ".webp";
       const name = `${randomUUID()}${ext}`;
       const dest = join(this.mediaDir, name);
@@ -62,8 +75,8 @@ export class FormMediaService {
       return {
         publicPath: `/api/public/form-media/${name}`,
         kind: "image",
-        width: 800,
-        height: 1120,
+        width: dimensions.width,
+        height: dimensions.height,
         alt: "",
       };
     }
@@ -78,8 +91,8 @@ export class FormMediaService {
       return {
         publicPath: `/api/public/form-media/${name}`,
         kind: "video",
-        width: 800,
-        height: 1120,
+        width: FORM_SPLIT_MEDIA.recommendedWidth,
+        height: FORM_SPLIT_MEDIA.recommendedHeight,
         alt: "",
       };
     }
