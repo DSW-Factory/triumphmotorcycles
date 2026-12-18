@@ -13,7 +13,10 @@ import {
 import type { FormSplitVisualConfig, FormSplitVisualMode } from "@/lib/form/split-visual";
 import { resolveFormMediaUrl } from "@/lib/form/split-visual";
 import { AdminAlertDialog, type AdminAlertDialogProps } from "@/components/admin/AdminAlertDialog";
+import { uniqueOptionValue } from "@/lib/form/option-value";
 import styles from "@/app/admin/admin.module.css";
+
+type FormBuilderTab = "general" | "fields";
 
 const FIELD_TYPES = [
   "TEXT",
@@ -169,6 +172,7 @@ export function FormBuilder() {
   const [alertBusy, setAlertBusy] = useState(false);
   const [pendingMedia, setPendingMedia] = useState<PendingMediaFiles>({});
   const [mediaPreviewUrls, setMediaPreviewUrls] = useState<Record<string, string>>({});
+  const [activeTab, setActiveTab] = useState<FormBuilderTab>("general");
   const loadSeq = useRef(0);
 
   const isDirty = useMemo(() => {
@@ -503,21 +507,47 @@ export function FormBuilder() {
         </div>
       </header>
 
-      <Box className={styles.builderGrid}>
-        <Box className={styles.panelCard}>
+      <div className={styles.formBuilderTabs} role="tablist" aria-label="Secciones del formulario">
+        <button
+          type="button"
+          role="tab"
+          id="form-tab-general"
+          aria-selected={activeTab === "general"}
+          aria-controls="form-panel-general"
+          className={`${styles.formBuilderTab} ${activeTab === "general" ? styles.formBuilderTabActive : ""}`}
+          disabled={busy}
+          onClick={() => setActiveTab("general")}
+        >
+          Configuración general
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="form-tab-fields"
+          aria-selected={activeTab === "fields"}
+          aria-controls="form-panel-fields"
+          className={`${styles.formBuilderTab} ${activeTab === "fields" ? styles.formBuilderTabActive : ""}`}
+          disabled={busy}
+          onClick={() => setActiveTab("fields")}
+        >
+          Campos
+        </button>
+      </div>
+
+      {activeTab === "general" ? (
+        <div
+          className={`${styles.panelCard} ${styles.formTabPanel}`}
+          id="form-panel-general"
+          role="tabpanel"
+          aria-labelledby="form-tab-general"
+        >
           <h2>Configuración general</h2>
-          <Box className={styles.formStack}>
+          <Box className={styles.formGeneralGrid}>
             <LabelInput
               label="Título"
               value={draft.title}
               disabled={busy}
               onChange={(v) => updateDraft({ ...draft, title: v })}
-            />
-            <LabelTextarea
-              label="Descripción"
-              value={draft.description}
-              disabled={busy}
-              onChange={(v) => updateDraft({ ...draft, description: v })}
             />
             <LabelInput
               label="Texto del botón"
@@ -525,6 +555,14 @@ export function FormBuilder() {
               disabled={busy}
               onChange={(v) => updateDraft({ ...draft, submitButtonText: v })}
             />
+            <Box className={`${styles.formGeneralGridWide} ${styles.fieldEditorFull}`}>
+              <LabelTextarea
+                label="Descripción"
+                value={draft.description}
+                disabled={busy}
+                onChange={(v) => updateDraft({ ...draft, description: v })}
+              />
+            </Box>
             <LabelInput
               label="Mensaje de éxito"
               value={draft.successMessage}
@@ -537,12 +575,14 @@ export function FormBuilder() {
               disabled={busy}
               onChange={(v) => updateDraft({ ...draft, errorMessage: v })}
             />
-            <LabelInput
-              label="Texto de consentimiento"
-              value={draft.consentLabel ?? ""}
-              disabled={busy}
-              onChange={(v) => updateDraft({ ...draft, consentLabel: v || null })}
-            />
+            <Box className={styles.formGeneralGridWide}>
+              <LabelInput
+                label="Texto de consentimiento"
+                value={draft.consentLabel ?? ""}
+                disabled={busy}
+                onChange={(v) => updateDraft({ ...draft, consentLabel: v || null })}
+              />
+            </Box>
             <label className={styles.checkRow}>
               <input
                 type="checkbox"
@@ -552,18 +592,20 @@ export function FormBuilder() {
               />
               Consentimiento obligatorio
             </label>
-            <LabelTextarea
-              label="Ayuda de privacidad"
-              value={draft.consentHelperText ?? ""}
-              disabled={busy}
-              onChange={(v) => updateDraft({ ...draft, consentHelperText: v || null })}
-            />
             <LabelInput
               label="Hint de obligatorios"
               value={draft.requiredFieldsHint}
               disabled={busy}
               onChange={(v) => updateDraft({ ...draft, requiredFieldsHint: v })}
             />
+            <Box className={styles.formGeneralGridWide}>
+              <LabelTextarea
+                label="Ayuda de privacidad"
+                value={draft.consentHelperText ?? ""}
+                disabled={busy}
+                onChange={(v) => updateDraft({ ...draft, consentHelperText: v || null })}
+              />
+            </Box>
           </Box>
 
           <SplitVisualEditor
@@ -574,81 +616,88 @@ export function FormBuilder() {
             onConfigChange={(splitVisual) => updateDraft({ ...draft, splitVisual })}
             onPendingChange={setPendingMedia}
           />
-        </Box>
-
-        <Box className={styles.panelCard}>
-          <Box className={styles.rowBetween}>
-            <h2>Campos</h2>
-            <button
-              type="button"
-              className={`${styles.button} ${styles.buttonSecondary}`}
-              disabled={busy}
-              onClick={createFieldLocal}
-            >
-              + Agregar campo
-            </button>
-          </Box>
-          <ul className={styles.fieldList}>
-            {fields.map((field) => (
-              <li
-                key={field.id}
-                className={`${styles.fieldItem} ${selectedId === field.id ? styles.fieldItemActive : ""} ${!field.enabled ? styles.fieldItemDisabled : ""}`}
-                draggable={!busy}
-                onDragStart={() => setDraggingId(field.id)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => {
-                  if (busy || !draggingId || draggingId === field.id) return;
-                  const ids = fields.map((f) => f.id);
-                  const from = ids.indexOf(draggingId);
-                  const to = ids.indexOf(field.id);
-                  ids.splice(from, 1);
-                  ids.splice(to, 0, draggingId);
-                  reorderLocal(ids);
-                  setDraggingId(null);
-                }}
+        </div>
+      ) : (
+        <div
+          className={styles.formFieldsLayout}
+          id="form-panel-fields"
+          role="tabpanel"
+          aria-labelledby="form-tab-fields"
+        >
+          <Box className={styles.panelCard}>
+            <Box className={styles.rowBetween}>
+              <h2>Campos</h2>
+              <button
+                type="button"
+                className={`${styles.button} ${styles.buttonSecondary}`}
+                disabled={busy}
+                onClick={createFieldLocal}
               >
-                <button
-                  type="button"
-                  className={styles.fieldPick}
-                  disabled={busy}
-                  onClick={() => setSelectedId(field.id)}
+                + Agregar
+              </button>
+            </Box>
+            <ul className={styles.fieldList}>
+              {fields.map((field) => (
+                <li
+                  key={field.id}
+                  className={`${styles.fieldItem} ${selectedId === field.id ? styles.fieldItemActive : ""} ${!field.enabled ? styles.fieldItemDisabled : ""}`}
+                  draggable={!busy}
+                  onDragStart={() => setDraggingId(field.id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (busy || !draggingId || draggingId === field.id) return;
+                    const ids = fields.map((f) => f.id);
+                    const from = ids.indexOf(draggingId);
+                    const to = ids.indexOf(field.id);
+                    ids.splice(from, 1);
+                    ids.splice(to, 0, draggingId);
+                    reorderLocal(ids);
+                    setDraggingId(null);
+                  }}
                 >
-                  <span className={styles.dragHandle} aria-hidden="true">
-                    ⋮⋮
-                  </span>
-                  <span>
-                    <strong>{field.label}</strong>
-                    <span className={styles.label}> ({field.key})</span>
-                    {fieldNeedsOptions(field.type) ? (
-                      <span className={styles.label}> · {field.options.length} opciones</span>
-                    ) : null}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Box>
+                  <button
+                    type="button"
+                    className={styles.fieldPick}
+                    disabled={busy}
+                    onClick={() => setSelectedId(field.id)}
+                  >
+                    <span className={styles.dragHandle} aria-hidden="true">
+                      ⋮⋮
+                    </span>
+                    <span>
+                      <strong>{field.label}</strong>
+                      <span className={styles.label}> ({field.key})</span>
+                      {fieldNeedsOptions(field.type) ? (
+                        <span className={styles.label}> · {field.options.length} opciones</span>
+                      ) : null}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Box>
 
-        <Box className={styles.panelCard}>
-          <h2>Editar campo</h2>
-          {!selected ? (
-            <p className={styles.label}>Seleccioná un campo de la lista.</p>
-          ) : (
-            <FieldEditor
-              key={selected.id}
-              field={selected}
-              disabled={busy}
-              onChange={(next) => {
-                updateDraft({
-                  ...draft,
-                  fields: draft.fields.map((f) => (f.id === next.id ? next : f)),
-                });
-              }}
-              onRemove={() => removeFieldLocal(selected.id)}
-            />
-          )}
-        </Box>
-      </Box>
+          <Box className={styles.panelCard}>
+            <h2>Editar campo</h2>
+            {!selected ? (
+              <p className={styles.label}>Seleccioná un campo de la lista.</p>
+            ) : (
+              <FieldEditor
+                key={selected.id}
+                field={selected}
+                disabled={busy}
+                onChange={(next) => {
+                  updateDraft({
+                    ...draft,
+                    fields: draft.fields.map((f) => (f.id === next.id ? next : f)),
+                  });
+                }}
+                onRemove={() => removeFieldLocal(selected.id)}
+              />
+            )}
+          </Box>
+        </div>
+      )}
 
       {busy ? (
         <p className={styles.loadingBlock} aria-live="polite">
@@ -719,7 +768,7 @@ function SplitVisualEditor({
   }
 
   return (
-    <Box className={`${styles.formStack} ${styles.splitVisualBlock}`}>
+    <Box className={`${styles.formStack} ${styles.splitVisualBlock} ${styles.formGeneralGridWide}`}>
       <h3 className={styles.subheading}>Panel lateral (imagen o video)</h3>
       <label className={styles.checkRow}>
         <input
@@ -851,7 +900,7 @@ function FieldEditor({
     typeof field.validationConfig?.maxLength === "number" ? field.validationConfig.maxLength : "";
 
   return (
-    <Box className={styles.formStack}>
+    <Box className={styles.fieldEditorGrid}>
       <LabelInput
         label="Clave (estable)"
         value={field.key}
@@ -870,12 +919,6 @@ function FieldEditor({
         disabled={disabled}
         onChange={(v) => onChange({ ...field, placeholder: v || null })}
       />
-      <LabelTextarea
-        label="Descripción"
-        value={field.description ?? ""}
-        disabled={disabled}
-        onChange={(v) => onChange({ ...field, description: v || null })}
-      />
       <label>
         Tipo
         <select
@@ -891,7 +934,7 @@ function FieldEditor({
           ))}
         </select>
       </label>
-      <label className={styles.checkRow}>
+      <label className={`${styles.checkRow} ${styles.fieldEditorFull}`}>
         <input
           type="checkbox"
           disabled={disabled}
@@ -909,6 +952,14 @@ function FieldEditor({
         />
         Activo en formulario
       </label>
+      <Box className={styles.fieldEditorFull}>
+        <LabelTextarea
+          label="Descripción"
+          value={field.description ?? ""}
+          disabled={disabled}
+          onChange={(v) => onChange({ ...field, description: v || null })}
+        />
+      </Box>
       {(field.type === "TEXT" || field.type === "TEXTAREA") && (
         <LabelInput
           label="Máximo de caracteres"
@@ -923,13 +974,16 @@ function FieldEditor({
         />
       )}
       {hasOptions ? (
-        <OptionsEditor
-          disabled={disabled}
-          options={field.options}
-          onChange={(options) => onChange({ ...field, options })}
-        />
+        <Box className={styles.fieldEditorFull}>
+          <OptionsEditor
+            fieldType={field.type}
+            disabled={disabled}
+            options={field.options}
+            onChange={(options) => onChange({ ...field, options })}
+          />
+        </Box>
       ) : null}
-      <Box className={styles.actionsRow}>
+      <Box className={`${styles.actionsRow} ${styles.fieldEditorFull}`}>
         <button
           type="button"
           className={`${styles.button} ${styles.buttonDanger}`}
@@ -943,15 +997,22 @@ function FieldEditor({
   );
 }
 
+function optionsHideInternalValue(fieldType: FieldType) {
+  return fieldType === "SELECT" || fieldType === "RADIO" || fieldType === "CHECKBOX";
+}
+
 function OptionsEditor({
+  fieldType,
   options,
   disabled,
   onChange,
 }: {
+  fieldType: FieldType;
   options: FieldOption[];
   disabled: boolean;
   onChange: (options: FieldOption[]) => void;
 }) {
+  const hideValue = optionsHideInternalValue(fieldType);
   const move = (index: number, delta: number) => {
     const next = [...options];
     const to = index + delta;
@@ -969,29 +1030,35 @@ function OptionsEditor({
         <p className={styles.label}>Sin opciones. Agregá al menos una para publicar.</p>
       ) : null}
       {options.map((opt, index) => (
-        <Box key={`${opt.value}-${index}`} className={styles.optionRow}>
+        <Box
+          key={`${opt.value}-${index}`}
+          className={hideValue ? styles.optionRowCompact : styles.optionRow}
+        >
           <input
             className={styles.input}
             value={opt.label}
             disabled={disabled}
+            aria-label="Etiqueta de la opción"
             onChange={(e) => {
               const next = [...options];
               next[index] = { ...opt, label: e.target.value };
               onChange(next);
             }}
-            placeholder="Etiqueta visible"
+            placeholder="Etiqueta"
           />
-          <input
-            className={styles.input}
-            value={opt.value}
-            disabled={disabled}
-            onChange={(e) => {
-              const next = [...options];
-              next[index] = { ...opt, value: e.target.value };
-              onChange(next);
-            }}
-            placeholder="Valor guardado"
-          />
+          {!hideValue ? (
+            <input
+              className={styles.input}
+              value={opt.value}
+              disabled={disabled}
+              onChange={(e) => {
+                const next = [...options];
+                next[index] = { ...opt, value: e.target.value };
+                onChange(next);
+              }}
+              placeholder="Valor guardado"
+            />
+          ) : null}
           <label className={styles.checkRow}>
             <input
               type="checkbox"
@@ -1039,12 +1106,17 @@ function OptionsEditor({
         type="button"
         className={`${styles.button} ${styles.buttonSecondary}`}
         disabled={disabled}
-        onClick={() =>
+        onClick={() => {
+          const defaultLabel = "Nueva opción";
+          const existing = options.map((o) => o.value);
+          const value = hideValue
+            ? uniqueOptionValue(defaultLabel, existing)
+            : `opt_${Date.now()}`;
           onChange([
             ...options,
-            { label: "Nueva opción", value: `opt_${Date.now()}`, position: options.length, enabled: true },
-          ])
-        }
+            { label: defaultLabel, value, position: options.length, enabled: true },
+          ]);
+        }}
       >
         + Agregar opción
       </button>
