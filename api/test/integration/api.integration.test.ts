@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
 import { INestApplication } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 import request from "supertest";
@@ -19,9 +20,12 @@ describeIntegration("API + PostgreSQL (integración)", () => {
   let prisma: PrismaClient;
   let cookies: Record<string, string> = {};
   let csrfToken = "";
+  let formMediaDir = "";
 
   beforeAll(async () => {
     process.env.DATABASE_URL = integrationUrl;
+    formMediaDir = mkdtempSync(join(tmpdir(), "triumph-form-media-"));
+    process.env.FORM_MEDIA_DIR = formMediaDir;
     process.env.NODE_ENV = "test";
     process.env.CORS_ORIGINS = "http://localhost:3000";
     process.env.PORT = "0";
@@ -617,5 +621,153 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     expect(row?.email).toBe(mixed.trim().toLowerCase());
 
     await authed().delete(`/api/admin/users/${id}`).expect(200);
+  });
+
+  it("multimedia: subida + draft/save persiste splitVisual tras nuevo login", async () => {
+    await login();
+
+    const videoPath = resolve(__dirname, "../../../app-web/public/video/form-split-tierra.mp4");
+    const uploadRes = await authed()
+      .post("/api/admin/form/media")
+      .attach("file", videoPath)
+      .expect(200);
+    const publicPath = (uploadRes.body as { media: { publicPath: string } }).media.publicPath;
+    expect(publicPath).toMatch(/^\/api\/public\/form-media\//);
+    const filename = basename(publicPath);
+    expect(existsSync(join(formMediaDir, filename))).toBe(true);
+
+    type DraftField = {
+      id: string;
+      key: string;
+      label: string;
+      placeholder: string | null;
+      description: string | null;
+      type: string;
+      required: boolean;
+      enabled: boolean;
+      position: number;
+      validationConfig: Record<string, unknown> | null;
+      options: { label: string; value: string; position: number; enabled: boolean }[];
+    };
+
+    const draftRes = await authed().get("/api/admin/form/draft").expect(200);
+    const draft = (draftRes.body as { draft: { title: string; description: string; submitButtonText: string; successMessage: string; errorMessage: string; consentLabel: string | null; consentRequired: boolean; consentHelperText: string | null; requiredFieldsHint: string; fields: DraftField[] } }).draft;
+
+    const splitVisual = {
+      enabled: true,
+      mode: "video" as const,
+      video: { src: publicPath, width: 800, height: 1120 },
+      poster: {
+        src: "/images/form-split-tiger-1200-action.webp",
+        width: 731,
+        height: 1024,
+        alt: "Póster",
+      },
+    };
+
+    await authed()
+      .post("/api/admin/form/draft/save")
+      .send({
+        title: draft.title,
+        description: draft.description,
+        submitButtonText: draft.submitButtonText,
+        successMessage: draft.successMessage,
+        errorMessage: draft.errorMessage,
+        consentLabel: draft.consentLabel,
+        consentRequired: draft.consentRequired,
+        consentHelperText: draft.consentHelperText,
+        requiredFieldsHint: draft.requiredFieldsHint,
+        splitVisual,
+        deletedFieldIds: [],
+        fields: draft.fields.map((field, index) => ({
+          id: field.id,
+          key: field.key,
+          label: field.label,
+          placeholder: field.placeholder,
+          description: field.description,
+          type: field.type,
+          required: field.required,
+          enabled: field.enabled,
+          position: index,
+          validationConfig: field.validationConfig ?? {},
+          options: field.options,
+        })),
+      })
+      .expect(200);
+
+    const pubVersionBefore = (
+      await request(app.getHttpServer()).get("/api/public/form").expect(200)
+    ).body as { publication: { version: number } };
+
+    const afterSave = await authed().get("/api/admin/form/draft").expect(200);
+    const savedVisual = (afterSave.body as { draft: { splitVisual: { video: { src: string } } } })
+      .draft.splitVisual;
+    expect(savedVisual.video.src).toBe(publicPath);
+
+    cookies = {};
+    csrfToken = "";
+    await login();
+
+    const afterRelogin = await authed().get("/api/admin/form/draft").expect(200);
+    const reloginVisual = (afterRelogin.body as { draft: { splitVisual: { video: { src: string } } } })
+      .draft.splitVisual;
+    expect(reloginVisual.video.src).toBe(publicPath);
+
+    await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
+
+    const pubVersionAfter = (
+      await request(app.getHttpServer()).get("/api/public/form").expect(200)
+    ).body as { publication: { version: number } };
+    expect(pubVersionAfter.publication.version).toBe(pubVersionBefore.publication.version);
+  });
+
+  it("multimedia: subida de imagen + PUT draft persiste y recupera tras nuevo login", async () => {
+    await login();
+    const imagePath = resolve(__dirname, "../fixtures/form-split-800x1120.webp");
+    const uploadRes = await authed()
+      .post("/api/admin/form/media")
+      .attach("file", imagePath)
+      .expect(200);
+    const media = (uploadRes.body as { media: { publicPath: string; width: number; height: number } })
+      .media;
+    expect(media.publicPath).toMatch(/^\/api\/public\/form-media\//);
+    expect(media.width).toBe(800);
+    expect(media.height).toBe(1120);
+    const filename = basename(media.publicPath);
+    expect(existsSync(join(formMediaDir, filename))).toBe(true);
+
+    await authed()
+      .put("/api/admin/form/draft")
+      .send({
+        splitVisual: {
+          enabled: true,
+          mode: "image",
+          image: {
+            src: media.publicPath,
+            width: media.width,
+            height: media.height,
+            alt: "Integración imagen",
+          },
+        },
+      })
+      .expect(200);
+
+    const afterPut = await authed().get("/api/admin/form/draft").expect(200);
+    const putImageSrc = (
+      afterPut.body as { draft: { splitVisual: { image: { src: string } } } }
+    ).draft.splitVisual.image.src;
+    expect(putImageSrc).toBe(media.publicPath);
+
+    cookies = {};
+    csrfToken = "";
+    await login();
+
+    const afterRelogin = await authed().get("/api/admin/form/draft").expect(200);
+    const reloginImageSrc = (
+      afterRelogin.body as { draft: { splitVisual: { image: { src: string } } } }
+    ).draft.splitVisual.image.src;
+    expect(reloginImageSrc).toBe(media.publicPath);
+
+    await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
   });
 });

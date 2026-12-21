@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import type { FormSplitVisualConfig } from "@/lib/form/split-visual";
 import {
   compactSplitVisual,
+  isPersistableFormMediaSrc,
   resolveSplitVisualPreviewSrc,
 } from "@/lib/form/split-visual";
 import {
@@ -26,6 +27,8 @@ type SplitVisualMediaPanelProps = {
   uploading: boolean;
   onConfigChange: (config: FormSplitVisualConfig) => void;
   onPendingChange: (next: PendingMediaFiles) => void;
+  onCommitMediaFile: (slot: FormMediaSlot, file: File) => Promise<void>;
+  onClearMediaSlot: (slot: FormMediaSlot) => Promise<void>;
 };
 
 function specLines(slot: FormMediaSlot): string[] {
@@ -57,6 +60,8 @@ export function SplitVisualMediaPanel({
   uploading,
   onConfigChange,
   onPendingChange,
+  onCommitMediaFile,
+  onClearMediaSlot,
 }: SplitVisualMediaPanelProps) {
   const [slotErrors, setSlotErrors] = useState<Partial<Record<FormMediaSlot, string>>>({});
   const [validatingSlot, setValidatingSlot] = useState<FormMediaSlot | null>(null);
@@ -132,49 +137,56 @@ export function SplitVisualMediaPanel({
       return next;
     });
     onPendingChange({ ...pending, [slot]: file });
+    try {
+      await onCommitMediaFile(slot, file);
+    } catch (err) {
+      setSlotErrors((prev) => ({
+        ...prev,
+        [slot]: err instanceof Error ? err.message : "No se pudo guardar el archivo.",
+      }));
+    }
   }
 
-  function clearSlot(slot: FormMediaSlot) {
-    const nextPending = { ...pending };
-    delete nextPending[slot];
-    onPendingChange(nextPending);
+  async function clearSlot(slot: FormMediaSlot) {
+    if (disabled || uploading) return;
     setSlotErrors((prev) => {
       const next = { ...prev };
       delete next[slot];
       return next;
     });
+    try {
+      await onClearMediaSlot(slot);
+    } catch (err) {
+      setSlotErrors((prev) => ({
+        ...prev,
+        [slot]: err instanceof Error ? err.message : "No se pudo quitar el archivo.",
+      }));
+    }
+  }
 
-    if (slot === "image") {
-      onConfigChange(
-        compactSplitVisual({
-          enabled: true,
-          mode: "image",
-          image: undefined,
-        }),
-      );
-      return;
+  function slotPersistedSrc(slot: FormMediaSlot): string | undefined {
+    if (slot === "image") return config.image?.src;
+    if (slot === "video") return config.video?.src;
+    return config.poster?.src;
+  }
+
+  function slotStatus(slot: FormMediaSlot): string | null {
+    if (validatingSlot === slot) {
+      return "Validando archivo…";
     }
-    if (slot === "video") {
-      onConfigChange(
-        compactSplitVisual({
-          enabled: true,
-          mode: "video",
-          video: undefined,
-          poster: config.poster,
-        }),
-      );
-      return;
+    if (uploading && pending[slot]) {
+      return "Subiendo al servidor y guardando en el borrador…";
     }
-    if (slot === "poster") {
-      onConfigChange(
-        compactSplitVisual({
-          enabled: true,
-          mode: "video",
-          video: config.video,
-          poster: undefined,
-        }),
-      );
+    if (uploading) {
+      return "Guardando cambios multimedia…";
     }
+    if (pending[slot]) {
+      return "Archivo pendiente de carga.";
+    }
+    if (isPersistableFormMediaSrc(slotPersistedSrc(slot))) {
+      return "Archivo almacenado en el servidor (referencia guardada en el borrador).";
+    }
+    return null;
   }
 
   function renderDropzone(slot: FormMediaSlot, inputRef: RefObject<HTMLInputElement | null>) {
@@ -184,6 +196,7 @@ export function SplitVisualMediaPanel({
         : FORM_SPLIT_MEDIA_SPEC.image.accept;
     const busy = validatingSlot === slot || uploading;
     const error = slotErrors[slot];
+    const status = slotStatus(slot);
     const label =
       slot === "video" ? "Video" : slot === "poster" ? "Imagen de portada (póster)" : "Imagen";
 
@@ -219,7 +232,7 @@ export function SplitVisualMediaPanel({
             disabled={disabled || busy}
             onClick={() => inputRef.current?.click()}
           >
-            {busy ? "Validando archivo…" : "Elegir archivo"}
+            {busy ? "Procesando…" : "Elegir archivo"}
           </button>
           <input
             ref={inputRef}
@@ -238,6 +251,10 @@ export function SplitVisualMediaPanel({
         {error ? (
           <p className={f.mediaError} role="alert">
             {error}
+          </p>
+        ) : status ? (
+          <p className={f.mediaUploadBar} role="status">
+            {status}
           </p>
         ) : null}
       </div>
@@ -336,7 +353,7 @@ export function SplitVisualMediaPanel({
                         type="button"
                         className={f.mediaRemoveBtn}
                         disabled={disabled || uploading}
-                        onClick={() => clearSlot("image")}
+                        onClick={() => void clearSlot("image")}
                       >
                         Quitar imagen
                       </button>
@@ -346,19 +363,15 @@ export function SplitVisualMediaPanel({
                     label="Texto alternativo"
                     value={config.image?.alt ?? ""}
                     disabled={disabled || uploading}
-                    onChange={(alt) =>
+                    onChange={(alt) => {
+                      if (!config.image?.src) return;
                       onConfigChange({
                         ...config,
                         enabled: true,
                         mode: "image",
-                        image: {
-                          src: config.image?.src ?? "",
-                          width: config.image?.width ?? FORM_SPLIT_MEDIA_SPEC.recommendedWidth,
-                          height: config.image?.height ?? FORM_SPLIT_MEDIA_SPEC.recommendedHeight,
-                          alt,
-                        },
-                      })
-                    }
+                        image: { ...config.image, alt },
+                      });
+                    }}
                   />
                 </div>
               ) : (
@@ -378,7 +391,7 @@ export function SplitVisualMediaPanel({
                         type="button"
                         className={f.mediaRemoveBtn}
                         disabled={disabled || uploading}
-                        onClick={() => clearSlot("video")}
+                        onClick={() => void clearSlot("video")}
                       >
                         Quitar video
                       </button>
@@ -403,7 +416,7 @@ export function SplitVisualMediaPanel({
                         type="button"
                         className={f.mediaRemoveBtn}
                         disabled={disabled || uploading}
-                        onClick={() => clearSlot("poster")}
+                        onClick={() => void clearSlot("poster")}
                       >
                         Quitar portada
                       </button>

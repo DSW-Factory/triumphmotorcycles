@@ -7,7 +7,7 @@ import { UpdateDraftDto } from "./dto/update-draft.dto";
 import { UpsertDraftFieldDto } from "./dto/upsert-draft-field.dto";
 import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
 import { PublishDraftDto } from "./dto/publish-draft.dto";
-import { ensureDraftInitialized } from "./form-draft.bootstrap";
+import { ensureDraftInitialized, findDraftFull } from "./form-draft.bootstrap";
 import { DEFAULT_SPLIT_VISUAL, parseSplitVisual } from "./form-split-visual";
 import { extractFormMediaPublicPaths, FormMediaService } from "./form-media.service";
 
@@ -30,23 +30,30 @@ export class FormService {
 
   async updateDraft(dto: UpdateDraftDto, userId: string) {
     await ensureDraftInitialized(this.prisma);
-    const draft = await this.prisma.formDraft.update({
+    const data: Prisma.FormDraftUpdateInput = {};
+    if (dto.title !== undefined) data.title = dto.title;
+    if (dto.description !== undefined) data.description = dto.description;
+    if (dto.submitButtonText !== undefined) data.submitButtonText = dto.submitButtonText;
+    if (dto.successMessage !== undefined) data.successMessage = dto.successMessage;
+    if (dto.errorMessage !== undefined) data.errorMessage = dto.errorMessage;
+    if (dto.consentLabel !== undefined) data.consentLabel = dto.consentLabel;
+    if (dto.consentRequired !== undefined) data.consentRequired = dto.consentRequired;
+    if (dto.consentHelperText !== undefined) data.consentHelperText = dto.consentHelperText;
+    if (dto.requiredFieldsHint !== undefined) data.requiredFieldsHint = dto.requiredFieldsHint;
+    if (dto.splitVisual !== undefined) {
+      data.splitVisual = dto.splitVisual as Prisma.InputJsonValue;
+    }
+    if (Object.keys(data).length === 0) {
+      throw new ApiError(400, "DRAFT_INVALID", "No hay campos para actualizar en el borrador.");
+    }
+    await this.prisma.formDraft.update({
       where: { id: "singleton" },
-      data: {
-        title: dto.title,
-        description: dto.description,
-        submitButtonText: dto.submitButtonText,
-        successMessage: dto.successMessage,
-        errorMessage: dto.errorMessage,
-        consentLabel: dto.consentLabel,
-        consentRequired: dto.consentRequired,
-        consentHelperText: dto.consentHelperText,
-        requiredFieldsHint: dto.requiredFieldsHint,
-        ...(dto.splitVisual !== undefined
-          ? { splitVisual: dto.splitVisual as Prisma.InputJsonValue }
-          : {}),
-      },
+      data,
     });
+    const draft = await findDraftFull(this.prisma);
+    if (!draft) {
+      throw new ApiError(500, "DRAFT_NOT_FOUND", "No se pudo leer el borrador actualizado.");
+    }
     await this.audit.log({
       userId,
       action: "form.draft.save",
