@@ -25,7 +25,7 @@ type SplitVisualMediaPanelProps = {
   previewUrls: Record<string, string>;
   disabled: boolean;
   uploading: boolean;
-  onConfigChange: (config: FormSplitVisualConfig) => void;
+  onConfigChange: (config: FormSplitVisualConfig, options?: { persist?: boolean }) => void;
   onPendingChange: (next: PendingMediaFiles) => void;
   onCommitMediaFile: (slot: FormMediaSlot, file: File) => Promise<void>;
   onClearMediaSlot: (slot: FormMediaSlot) => Promise<void>;
@@ -97,7 +97,7 @@ export function SplitVisualMediaPanel({
     if (!enabled) {
       setSlotErrors({});
       onPendingChange({});
-      onConfigChange(compactSplitVisual({ enabled: false, mode: "none" }));
+      onConfigChange(compactSplitVisual({ enabled: false, mode: "none" }), { persist: true });
       return;
     }
     onConfigChange({ enabled: true, mode: "none" });
@@ -365,12 +365,15 @@ export function SplitVisualMediaPanel({
                     disabled={disabled || uploading}
                     onChange={(alt) => {
                       if (!config.image?.src) return;
-                      onConfigChange({
-                        ...config,
-                        enabled: true,
-                        mode: "image",
-                        image: { ...config.image, alt },
-                      });
+                      onConfigChange(
+                        {
+                          ...config,
+                          enabled: true,
+                          mode: "image",
+                          image: { ...config.image, alt },
+                        },
+                        { persist: true },
+                      );
                     }}
                   />
                 </div>

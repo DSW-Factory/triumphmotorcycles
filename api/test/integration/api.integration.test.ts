@@ -770,4 +770,49 @@ describeIntegration("API + PostgreSQL (integración)", () => {
 
     await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
   });
+
+  it("multimedia: PUT draft solo persiste splitVisual sin draft/save", async () => {
+    await login();
+    const imagePath = resolve(__dirname, "../fixtures/form-split-800x1120.webp");
+    const uploadRes = await authed()
+      .post("/api/admin/form/media")
+      .attach("file", imagePath)
+      .expect(200);
+    const media = (uploadRes.body as { media: { publicPath: string; width: number; height: number } })
+      .media;
+
+    await authed()
+      .put("/api/admin/form/draft")
+      .send({
+        splitVisual: {
+          enabled: true,
+          mode: "image",
+          image: {
+            src: media.publicPath,
+            width: media.width,
+            height: media.height,
+            alt: "Solo PUT",
+          },
+        },
+      })
+      .expect(200);
+
+    cookies = {};
+    csrfToken = "";
+    await login();
+
+    const afterRelogin = await authed().get("/api/admin/form/draft").expect(200);
+    const src = (
+      afterRelogin.body as { draft: { splitVisual: { image: { src: string } } } }
+    ).draft.splitVisual.image.src;
+    expect(src).toBe(media.publicPath);
+
+    const row = await prisma.formDraft.findUnique({ where: { id: "singleton" } });
+    const stored = JSON.stringify(row?.splitVisual ?? {});
+    expect(stored).toContain(media.publicPath);
+
+    const filename = basename(media.publicPath);
+    expect(existsSync(join(formMediaDir, filename))).toBe(true);
+    await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
+  });
 });

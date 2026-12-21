@@ -3,6 +3,7 @@ import {
   applyUploadedFormMedia,
   compactSplitVisual,
   isPersistableFormMediaSrc,
+  reconcileSplitVisualForSave,
   resolveSplitVisualPreviewSrc,
   type FormSplitVisualConfig,
 } from "@/lib/form/split-visual";
@@ -38,6 +39,53 @@ describe("resolveSplitVisualPreviewSrc", () => {
       "blob:http://localhost/tmp",
     );
     expect(preview).toContain("/api/public/form-media/stored.webp");
+  });
+});
+
+describe("reconcileSplitVisualForSave", () => {
+  const persistedImage: FormSplitVisualConfig = {
+    enabled: true,
+    mode: "image",
+    image: {
+      src: "/api/public/form-media/saved.webp",
+      width: 800,
+      height: 1120,
+      alt: "",
+    },
+  };
+
+  it("conserva multimedia persistida si el borrador local cambió de pestaña sin subir archivo", () => {
+    const localDraft: FormSplitVisualConfig = {
+      enabled: true,
+      mode: "video",
+      video: undefined,
+    };
+    expect(reconcileSplitVisualForSave(localDraft, persistedImage)).toEqual(
+      compactSplitVisual(persistedImage),
+    );
+  });
+
+  it("conserva multimedia si el panel se desactivó solo en pantalla", () => {
+    const localDraft: FormSplitVisualConfig = { enabled: false, mode: "none" };
+    expect(reconcileSplitVisualForSave(localDraft, persistedImage)).toEqual(
+      compactSplitVisual(persistedImage),
+    );
+  });
+
+  it("usa el borrador local cuando trae una referencia persistida nueva", () => {
+    const localDraft: FormSplitVisualConfig = {
+      enabled: true,
+      mode: "image",
+      image: {
+        src: "/api/public/form-media/other.webp",
+        width: 800,
+        height: 1120,
+        alt: "n",
+      },
+    };
+    expect(reconcileSplitVisualForSave(localDraft, persistedImage)).toEqual(
+      compactSplitVisual(localDraft),
+    );
   });
 });
 
