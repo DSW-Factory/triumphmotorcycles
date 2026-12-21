@@ -7,7 +7,7 @@ import { UpdateDraftDto } from "./dto/update-draft.dto";
 import { UpsertDraftFieldDto } from "./dto/upsert-draft-field.dto";
 import { ReorderFieldsDto } from "./dto/reorder-fields.dto";
 import { PublishDraftDto } from "./dto/publish-draft.dto";
-import { ensureDraftInitialized } from "./form-draft.bootstrap";
+import { ensureDraftInitialized, findDraftFull } from "./form-draft.bootstrap";
 import { DEFAULT_SPLIT_VISUAL, parseSplitVisual } from "./form-split-visual";
 import { extractFormMediaPublicPaths, FormMediaService } from "./form-media.service";
 
@@ -46,10 +46,14 @@ export class FormService {
     if (Object.keys(data).length === 0) {
       throw new ApiError(400, "DRAFT_INVALID", "No hay campos para actualizar en el borrador.");
     }
-    const draft = await this.prisma.formDraft.update({
+    await this.prisma.formDraft.update({
       where: { id: "singleton" },
       data,
     });
+    const draft = await findDraftFull(this.prisma);
+    if (!draft) {
+      throw new ApiError(500, "DRAFT_NOT_FOUND", "No se pudo leer el borrador actualizado.");
+    }
     await this.audit.log({
       userId,
       action: "form.draft.save",

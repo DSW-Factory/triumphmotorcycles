@@ -81,11 +81,18 @@ function normalizeDraft(raw: Omit<Draft, "splitVisual"> & { splitVisual?: FormSp
   return {
     ...raw,
     splitVisual: raw.splitVisual ?? defaultSplitVisual(),
-    fields: raw.fields.map((f) => ({
+    fields: (raw.fields ?? []).map((f) => ({
       ...f,
       options: [...f.options].sort((a, b) => a.position - b.position),
     })),
   };
+}
+
+function splitVisualFromApiDraft(raw: { splitVisual?: FormSplitVisualConfig | null }): FormSplitVisualConfig {
+  if (raw.splitVisual && typeof raw.splitVisual === "object") {
+    return raw.splitVisual;
+  }
+  return defaultSplitVisual();
 }
 
 function draftSignature(draft: Draft): string {
@@ -322,9 +329,45 @@ export function FormBuilder() {
       method: "PUT",
       body: JSON.stringify({ splitVisual: payload }),
     });
-    assertServerPersistedSplitVisual(payload, normalizeDraft(data.draft).splitVisual);
+    assertServerPersistedSplitVisual(payload, splitVisualFromApiDraft(data.draft));
     return payload;
   }, []);
+
+  const applyPersistedSplitVisual = useCallback(
+    async (
+      splitVisual: FormSplitVisualConfig,
+      options?: { manageUploadState?: boolean },
+    ) => {
+      if (!draft) {
+        throw new Error("El borrador aún no está listo.");
+      }
+      const manageUploadState = options?.manageUploadState !== false;
+      const previousSplitVisual = draft.splitVisual;
+      if (manageUploadState) {
+        setMediaUploading(true);
+      }
+      try {
+        const persistedSplitVisual = await persistSplitVisualDraftMeta(splitVisual);
+        setDraft((current) =>
+          current ? { ...current, splitVisual: persistedSplitVisual } : current,
+        );
+        setBaseline((current) =>
+          current ? { ...current, splitVisual: persistedSplitVisual } : current,
+        );
+        return persistedSplitVisual;
+      } catch (err) {
+        setDraft((current) =>
+          current ? { ...current, splitVisual: previousSplitVisual } : current,
+        );
+        throw err;
+      } finally {
+        if (manageUploadState) {
+          setMediaUploading(false);
+        }
+      }
+    },
+    [draft, persistSplitVisualDraftMeta],
+  );
 
   const commitMediaFile = useCallback(
     async (slot: FormMediaSlot, file: File) => {
@@ -332,29 +375,19 @@ export function FormBuilder() {
       if (!sourceDraft) {
         throw new Error("El borrador aún no está listo.");
       }
-      const previousSplitVisual = sourceDraft.splitVisual;
-      setMediaUploading(true);
       let uploadedPath: string | undefined;
       try {
+        setMediaUploading(true);
         const uploaded = await adminUploadFormMedia(file);
         uploadedPath = uploaded.publicPath;
         const nextSplitVisual = applyUploadedFormMedia(sourceDraft.splitVisual, slot, uploaded);
-        const persistedSplitVisual = await persistSplitVisualDraftMeta(nextSplitVisual);
-        setDraft((current) =>
-          current ? { ...current, splitVisual: persistedSplitVisual } : current,
-        );
-        setBaseline((current) =>
-          current ? { ...current, splitVisual: persistedSplitVisual } : current,
-        );
+        await applyPersistedSplitVisual(nextSplitVisual, { manageUploadState: false });
         setPendingMedia((prev) => {
           const next = { ...prev };
           delete next[slot];
           return next;
         });
       } catch (err) {
-        setDraft((current) =>
-          current ? { ...current, splitVisual: previousSplitVisual } : current,
-        );
         if (uploadedPath) {
           await adminDiscardFormMedia([uploadedPath]).catch(() => undefined);
         }
@@ -369,7 +402,44 @@ export function FormBuilder() {
         setMediaUploading(false);
       }
     },
-    [draft, persistSplitVisualDraftMeta],
+    [draft, applyPersistedSplitVisual],
+  );
+
+  const clearMediaSlot = useCallback(
+    async (slot: FormMediaSlot) => {
+      if (!draft) {
+        throw new Error("El borrador aún no está listo.");
+      }
+      let nextSplitVisual: FormSplitVisualConfig;
+      if (slot === "image") {
+        nextSplitVisual = compactSplitVisual({
+          enabled: true,
+          mode: "image",
+          image: undefined,
+        });
+      } else if (slot === "video") {
+        nextSplitVisual = compactSplitVisual({
+          enabled: true,
+          mode: "video",
+          video: undefined,
+          poster: draft.splitVisual.poster,
+        });
+      } else {
+        nextSplitVisual = compactSplitVisual({
+          enabled: true,
+          mode: "video",
+          video: draft.splitVisual.video,
+          poster: undefined,
+        });
+      }
+      await applyPersistedSplitVisual(nextSplitVisual);
+      setPendingMedia((prev) => {
+        const next = { ...prev };
+        delete next[slot];
+        return next;
+      });
+    },
+    [applyPersistedSplitVisual, draft],
   );
 
   useEffect(() => {
@@ -520,6 +590,11 @@ export function FormBuilder() {
 
   async function syncDraftWithServer(mode: "save" | "publish") {
     if (!draft || !baseline) return;
+    if (mediaUploading) {
+      throw new Error(
+        "Hay archivos multimedia en proceso de carga. Esperá a que terminen antes de guardar.",
+      );
+    }
     setBusy(true);
     let uploadedPaths: string[] = [];
     try {
@@ -593,11 +668,23 @@ export function FormBuilder() {
 
   function requestSaveDraft() {
     if (!draft || !baseline || !isDirty) return;
+    if (mediaUploading) {
+      showError(
+        "Hay archivos multimedia en proceso de carga. Esperá a que terminen antes de guardar el borrador.",
+      );
+      return;
+    }
     void syncDraftWithServer("save");
   }
 
   function requestPublish() {
     if (!draft || !baseline) return;
+    if (mediaUploading) {
+      showError(
+        "Hay archivos multimedia en proceso de carga. Esperá a que terminen antes de publicar.",
+      );
+      return;
+    }
     showAlert({
       title: "¿Publicar todos los cambios?",
       message:
@@ -650,7 +737,7 @@ export function FormBuilder() {
           <button
             type="button"
             className={f.btnSecondary}
-            disabled={busy || !isDirty}
+            disabled={busy || mediaUploading || !isDirty}
             onClick={requestSaveDraft}
           >
             Guardar borrador
@@ -658,7 +745,7 @@ export function FormBuilder() {
           <button
             type="button"
             className={f.btnPrimary}
-            disabled={busy || !isDirty}
+            disabled={busy || mediaUploading || !isDirty}
             onClick={requestPublish}
           >
             Publicar cambios
@@ -791,6 +878,7 @@ export function FormBuilder() {
             onConfigChange={(splitVisual) => updateDraft({ ...draft, splitVisual })}
             onPendingChange={setPendingMedia}
             onCommitMediaFile={commitMediaFile}
+            onClearMediaSlot={clearMediaSlot}
           />
         </div>
       ) : (
