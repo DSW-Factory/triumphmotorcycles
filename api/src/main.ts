@@ -15,6 +15,7 @@ async function bootstrap() {
   app.useGlobalFilters(new HttpExceptionFilter());
   const config = app.get(ConfigService);
 
+  // Helmet fija CORP `same-origin` por defecto; los binarios públicos del formulario sobreescriben a `cross-origin` en FormMediaService.streamFile (frontend Vercel ≠ host API).
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cookieParser());
 
