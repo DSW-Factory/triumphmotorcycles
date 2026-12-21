@@ -1,6 +1,6 @@
-import { Controller, Get, Header, Param, Res } from "@nestjs/common";
+import { Controller, Get, Header, Param, Req, Res } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import { FormService } from "../form/form.service";
 import { FormMediaService } from "../form/form-media.service";
 
@@ -19,7 +19,7 @@ export class PublicController {
   }
 
   @Get("form-media/:filename")
-  formMedia(@Param("filename") filename: string, @Res() res: Response) {
-    return this.media.streamFile(filename, res);
+  formMedia(@Param("filename") filename: string, @Req() req: Request, @Res() res: Response) {
+    return this.media.streamFile(filename, res, req);
   }
 }

@@ -47,7 +47,7 @@ Los archivos subidos desde `/admin/form` (video/imagen lateral) se guardan en di
 1. Subir una imagen y un video desde `/admin/form`, publicar cambios.
 2. Anotar las URLs devueltas (p. ej. `https://<api-host>/api/public/form-media/<uuid>.webp`).
 3. Reiniciar el contenedor de la API o redeploy sin tocar el volumen.
-4. `curl -I "https://<api-host>/api/public/form-media/<archivo>"` debe responder **200** y `Content-Type` acorde (image/webp, video/mp4, etc.).
+4. `curl -I "https://<api-host>/api/public/form-media/<archivo>"` debe responder **200**, `Content-Type` acorde (image/webp, video/mp4, etc.) y `Cross-Origin-Resource-Policy: cross-origin` (el frontend Vercel carga esos archivos desde otro origen; con `same-origin` el navegador devuelve `ERR_BLOCKED_BY_RESPONSE.NotSameOrigin`).
 
 Las rutas estáticas del frontend (`/video/…`, `/images/form-split-…`) siguen sirviéndose desde Vercel y no usan este volumen.
 

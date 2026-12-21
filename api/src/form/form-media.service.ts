@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import { ApiError } from "../common/errors";
 import { readImageDimensions } from "./form-media-image";
 import {
@@ -16,6 +16,15 @@ const MAX_IMAGE_BYTES = FORM_SPLIT_MEDIA.image.maxBytes;
 const MAX_VIDEO_BYTES = FORM_SPLIT_MEDIA.video.maxBytes;
 
 const PUBLIC_MEDIA_PREFIX = "/api/public/form-media/";
+
+/** Permite `<img>` / `<video>` desde el frontend Vercel (origen distinto al de la API). Helmet usa `same-origin` por defecto. */
+export const PUBLIC_FORM_MEDIA_CORP = "cross-origin";
+
+function setPublicFormMediaHeaders(res: Response) {
+  res.setHeader("Cross-Origin-Resource-Policy", PUBLIC_FORM_MEDIA_CORP);
+  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  res.setHeader("Accept-Ranges", "bytes");
+}
 
 export function extractFormMediaPublicPaths(value: unknown): string[] {
   const text = JSON.stringify(value ?? {});
@@ -103,7 +112,7 @@ export class FormMediaService {
     );
   }
 
-  streamFile(filename: string, res: Response) {
+  streamFile(filename: string, res: Response, req?: Pick<Request, "headers">) {
     if (!/^[a-zA-Z0-9._-]+$/.test(filename)) {
       throw new ApiError(400, "INVALID_FILENAME", "Nombre de archivo inválido.");
     }
@@ -123,7 +132,32 @@ export class FormMediaService {
     } else {
       res.setHeader("Content-Type", type);
     }
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    setPublicFormMediaHeaders(res);
+
+    const { size: fileSize } = statSync(full);
+    const rangeHeader = req?.headers?.range;
+    if (typeof rangeHeader === "string") {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+      if (!match) {
+        res.status(416).setHeader("Content-Range", `bytes */${fileSize}`).end();
+        return;
+      }
+      const start = match[1] ? Number.parseInt(match[1], 10) : 0;
+      const end = match[2] ? Number.parseInt(match[2], 10) : fileSize - 1;
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= fileSize) {
+        res.status(416).setHeader("Content-Range", `bytes */${fileSize}`).end();
+        return;
+      }
+      const safeEnd = Math.min(end, fileSize - 1);
+      const chunkSize = safeEnd - start + 1;
+      res.status(206);
+      res.setHeader("Content-Range", `bytes ${start}-${safeEnd}/${fileSize}`);
+      res.setHeader("Content-Length", String(chunkSize));
+      createReadStream(full, { start, end: safeEnd }).pipe(res);
+      return;
+    }
+
+    res.setHeader("Content-Length", String(fileSize));
     createReadStream(full).pipe(res);
   }
 

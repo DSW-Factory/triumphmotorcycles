@@ -713,7 +713,11 @@ describeIntegration("API + PostgreSQL (integración)", () => {
       .draft.splitVisual;
     expect(reloginVisual.video.src).toBe(publicPath);
 
-    await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
+    const mediaRes = await request(app.getHttpServer())
+      .get(`/api/public/form-media/${filename}`)
+      .expect(200);
+    expect(mediaRes.headers["cross-origin-resource-policy"]).toBe("cross-origin");
+    expect(mediaRes.headers["accept-ranges"]).toBe("bytes");
 
     const pubVersionAfter = (
       await request(app.getHttpServer()).get("/api/public/form").expect(200)
@@ -768,7 +772,10 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     ).draft.splitVisual.image.src;
     expect(reloginImageSrc).toBe(media.publicPath);
 
-    await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
+    const imageMediaRes = await request(app.getHttpServer())
+      .get(`/api/public/form-media/${filename}`)
+      .expect(200);
+    expect(imageMediaRes.headers["cross-origin-resource-policy"]).toBe("cross-origin");
   });
 
   it("multimedia: PUT draft solo persiste splitVisual sin draft/save", async () => {
