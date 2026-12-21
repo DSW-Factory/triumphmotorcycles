@@ -10,7 +10,11 @@ import {
   fetchApiHealth,
 } from "@/lib/api/admin-client";
 import type { FormSplitVisualConfig } from "@/lib/form/split-visual";
-import { applyUploadedFormMedia, compactSplitVisual } from "@/lib/form/split-visual";
+import {
+  applyUploadedFormMedia,
+  compactSplitVisual,
+  reconcileSplitVisualForSave,
+} from "@/lib/form/split-visual";
 import type { FormMediaSlot } from "@/lib/form/validate-form-media-file";
 import { SplitVisualMediaPanel } from "@/components/admin/SplitVisualMediaPanel";
 import type { PendingMediaFiles } from "@/components/admin/form-builder-types";
@@ -257,6 +261,10 @@ export function FormBuilder() {
   const [pendingMedia, setPendingMedia] = useState<PendingMediaFiles>({});
   const [activeTab, setActiveTab] = useState<FormBuilderTab>("general");
   const loadSeq = useRef(0);
+  const draftRef = useRef<Draft | null>(null);
+  const baselineRef = useRef<Draft | null>(null);
+  draftRef.current = draft;
+  baselineRef.current = baseline;
 
   const isDirty = useMemo(() => {
     if (!baseline || !draft) return false;
@@ -338,11 +346,11 @@ export function FormBuilder() {
       splitVisual: FormSplitVisualConfig,
       options?: { manageUploadState?: boolean },
     ) => {
-      if (!draft) {
+      if (!draftRef.current) {
         throw new Error("El borrador aún no está listo.");
       }
       const manageUploadState = options?.manageUploadState !== false;
-      const previousSplitVisual = draft.splitVisual;
+      const previousSplitVisual = draftRef.current.splitVisual;
       if (manageUploadState) {
         setMediaUploading(true);
       }
@@ -366,12 +374,29 @@ export function FormBuilder() {
         }
       }
     },
-    [draft, persistSplitVisualDraftMeta],
+    [persistSplitVisualDraftMeta],
+  );
+
+  const handleSplitVisualConfigChange = useCallback(
+    (splitVisual: FormSplitVisualConfig, options?: { persist?: boolean }) => {
+      const compact = compactSplitVisual(splitVisual);
+      if (options?.persist) {
+        void applyPersistedSplitVisual(compact).catch((err) => {
+          showError(
+            err instanceof Error ? err.message : MEDIA_PERSIST_FAILURE_MESSAGE,
+            "No se pudo guardar el panel multimedia",
+          );
+        });
+        return;
+      }
+      setDraft((current) => (current ? { ...current, splitVisual: compact } : current));
+    },
+    [applyPersistedSplitVisual, showError],
   );
 
   const commitMediaFile = useCallback(
     async (slot: FormMediaSlot, file: File) => {
-      const sourceDraft = draft;
+      const sourceDraft = draftRef.current;
       if (!sourceDraft) {
         throw new Error("El borrador aún no está listo.");
       }
@@ -402,7 +427,7 @@ export function FormBuilder() {
         setMediaUploading(false);
       }
     },
-    [draft, applyPersistedSplitVisual],
+    [applyPersistedSplitVisual],
   );
 
   const clearMediaSlot = useCallback(
@@ -605,7 +630,10 @@ export function FormBuilder() {
       setMediaUploading(true);
       const uploadResult = await uploadPendingSplitVisual(draft.splitVisual);
       uploadedPaths = uploadResult.uploadedPaths;
-      const splitVisual = uploadResult.config;
+      const splitVisual = reconcileSplitVisualForSave(
+        uploadResult.config,
+        baseline.splitVisual,
+      );
       const validationError = validateDraft({ ...draft, splitVisual }, {});
       if (validationError) {
         throw new Error(validationError);
@@ -875,7 +903,7 @@ export function FormBuilder() {
             config={draft.splitVisual}
             pending={pendingMedia}
             previewUrls={mediaPreviewUrls}
-            onConfigChange={(splitVisual) => updateDraft({ ...draft, splitVisual })}
+            onConfigChange={handleSplitVisualConfigChange}
             onPendingChange={setPendingMedia}
             onCommitMediaFile={commitMediaFile}
             onClearMediaSlot={clearMediaSlot}

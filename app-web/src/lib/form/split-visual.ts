@@ -96,6 +96,59 @@ export function compactSplitVisual(config: FormSplitVisualConfig): FormSplitVisu
   };
 }
 
+function hasPersistableActiveMedia(config: FormSplitVisualConfig): boolean {
+  const compact = compactSplitVisual(config);
+  if (!compact.enabled || compact.mode === "none") {
+    return false;
+  }
+  if (compact.mode === "image") {
+    return isPersistableFormMediaSrc(compact.image?.src);
+  }
+  return isPersistableFormMediaSrc(compact.video?.src);
+}
+
+/**
+ * Evita que un guardado completo del formulario borre multimedia ya persistida en el servidor
+ * por cambios locales del panel (cambiar pestaña Imagen/Video sin subir archivo, etc.).
+ */
+export function reconcileSplitVisualForSave(
+  draftConfig: FormSplitVisualConfig,
+  persistedBaseline: FormSplitVisualConfig,
+): FormSplitVisualConfig {
+  const next = compactSplitVisual(draftConfig);
+  const baseline = compactSplitVisual(persistedBaseline);
+  const nextPersistable = hasPersistableActiveMedia(next);
+  const baselinePersistable = hasPersistableActiveMedia(baseline);
+
+  if (baselinePersistable && !nextPersistable) {
+    return baseline;
+  }
+
+  if (
+    baselinePersistable &&
+    nextPersistable &&
+    next.mode !== baseline.mode &&
+    next.mode === "image" &&
+    !isPersistableFormMediaSrc(next.image?.src) &&
+    isPersistableFormMediaSrc(baseline.image?.src)
+  ) {
+    return baseline;
+  }
+
+  if (
+    baselinePersistable &&
+    nextPersistable &&
+    next.mode !== baseline.mode &&
+    next.mode === "video" &&
+    !isPersistableFormMediaSrc(next.video?.src) &&
+    isPersistableFormMediaSrc(baseline.video?.src)
+  ) {
+    return baseline;
+  }
+
+  return next;
+}
+
 export type PendingSplitMediaKeys = "video" | "poster" | "image";
 
 /** Prioriza la referencia persistida; el blob local solo mientras se sube el archivo. */
