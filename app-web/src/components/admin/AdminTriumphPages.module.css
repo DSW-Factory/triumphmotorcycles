@@ -649,6 +649,13 @@
   font-weight: 600;
 }
 
+.filtersHeadActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
 .filtersLoading {
   font-size: 0.8125rem;
   font-weight: 500;

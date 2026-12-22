@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_LEAD_FILTERS,
   areLeadFiltersEmpty,
+  buildLeadsFilterParams,
   buildLeadsSearchParams,
   leadFiltersForQuery,
   leadsQueryCacheKey,
@@ -20,6 +21,18 @@ describe("lead-list-filters", () => {
     expect(query.email).toBe("typed@test.com");
     expect(query.q).toBe("ab");
     expect(query.status).toBe("CLOSED");
+  });
+
+  it("arma params de filtros sin paginación para exportar", () => {
+    const filters = {
+      ...EMPTY_LEAD_FILTERS,
+      status: "PROCESSING",
+      q: "triumph",
+    };
+    const params = buildLeadsFilterParams(filters);
+    expect(params.has("page")).toBe(false);
+    expect(params.get("status")).toBe("PROCESSING");
+    expect(params.get("q")).toBe("triumph");
   });
 
   it("arma query params sin claves vacías", () => {

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { adminFetch } from "@/lib/api/admin-client";
+import { adminDownload, adminFetch } from "@/lib/api/admin-client";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import {
   EMPTY_LEAD_FILTERS,
   LEAD_FILTER_DEBOUNCE_MS,
   type LeadFilters,
   areLeadFiltersEmpty,
+  buildLeadsFilterParams,
   buildLeadsSearchParams,
   leadFiltersForQuery,
 } from "@/lib/leads/lead-list-filters";
@@ -57,6 +58,8 @@ export default function AdminLeadsPage() {
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoMessage, setDemoMessage] = useState("");
   const [listGeneration, setListGeneration] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState("");
   const listFetchSeqRef = useRef(0);
 
   const pageSize = 20;
@@ -153,6 +156,26 @@ export default function AdminLeadsPage() {
   }
 
   const showClearFilters = !areLeadFiltersEmpty(filters) || !areLeadFiltersEmpty(queryFilters);
+
+  async function runExport() {
+    setExporting(true);
+    setExportMessage("");
+    try {
+      const params = buildLeadsFilterParams(queryFilters);
+      const blob = await adminDownload(`/api/admin/leads/export?${params.toString()}`);
+      const stamp = new Date().toISOString().slice(0, 10);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = `solicitudes-triumph-${stamp}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(objectUrl);
+    } catch (err) {
+      setExportMessage(err instanceof Error ? err.message : "No se pudo exportar las solicitudes.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   async function runDemo(action: "seed" | "clear") {
     setDemoBusy(true);
@@ -259,11 +282,21 @@ export default function AdminLeadsPage() {
       <div className={t.filtersCard} aria-busy={loading}>
         <div className={t.filtersCardHead}>
           <h2 className={t.filtersCardTitle}>Filtros</h2>
-          {loading ? (
-            <span className={t.filtersLoading} role="status">
-              Actualizando…
-            </span>
-          ) : null}
+          <div className={t.filtersHeadActions}>
+            {loading ? (
+              <span className={t.filtersLoading} role="status">
+                Actualizando…
+              </span>
+            ) : null}
+            <button
+              type="button"
+              className={t.btnSecondary}
+              disabled={loading || exporting}
+              onClick={() => void runExport()}
+            >
+              {exporting ? "Generando…" : "Exportar"}
+            </button>
+          </div>
         </div>
         <div className={`${t.filtersRow} ${t.filtersRowPrimary}`}>
           <label className={t.field}>
@@ -345,6 +378,11 @@ export default function AdminLeadsPage() {
         ) : null}
       </div>
 
+      {exportMessage ? (
+        <p className={t.error} role="alert">
+          {exportMessage}
+        </p>
+      ) : null}
       {error ? <p className={t.error}>{error}</p> : null}
 
       <div className={loading && items.length > 0 ? t.listUpdating : undefined} aria-live="polite">

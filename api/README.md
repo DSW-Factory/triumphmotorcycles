@@ -102,7 +102,7 @@ Health check: `GET /health`
 | Auth | `POST /api/admin/auth/login`, `POST /api/admin/auth/logout`, `GET /api/admin/auth/me` |
 | Dashboard | `GET /api/admin/dashboard/metrics`, `GET /api/admin/dashboard/recent-submissions` |
 | Formulario | `GET /api/admin/form/draft`, `POST /api/admin/form/draft/save`, `POST /api/admin/form/publish` (payload completo o vacío legacy), `POST /api/admin/form/media`, … |
-| Leads | `GET /api/admin/leads`, `GET /api/admin/leads/:id` |
+| Leads | `GET /api/admin/leads`, `GET /api/admin/leads/export`, `GET /api/admin/leads/:id` |
 | Auditoría | `GET /api/admin/audit-logs` |
 
 ### Borrador vs publicación (formulario admin)
