@@ -1,9 +1,11 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
+import type { Response } from "express";
 import { AdminAuthGuard } from "../auth/auth.guard";
 import { CsrfGuard } from "../auth/csrf.guard";
 import { FormService } from "../form/form.service";
 import { LeadsDemoService } from "./leads-demo.service";
+import { LeadsExportService } from "./leads-export.service";
 import { LeadsService } from "./leads.service";
 
 @ApiTags("admin-leads")
@@ -12,6 +14,7 @@ import { LeadsService } from "./leads.service";
 export class LeadsAdminController {
   constructor(
     private readonly leads: LeadsService,
+    private readonly exportLeads: LeadsExportService,
     private readonly demo: LeadsDemoService,
     private readonly form: FormService,
   ) {}
@@ -43,6 +46,25 @@ export class LeadsAdminController {
       to,
       dealerId,
     });
+  }
+
+  @Get("export")
+  exportLeadsXlsx(
+    @Query("q") q: string | undefined,
+    @Query("firstName") firstName: string | undefined,
+    @Query("lastName") lastName: string | undefined,
+    @Query("email") email: string | undefined,
+    @Query("phone") phone: string | undefined,
+    @Query("status") status: string | undefined,
+    @Query("from") from: string | undefined,
+    @Query("to") to: string | undefined,
+    @Query("dealerId") dealerId: string | undefined,
+    @Res() res: Response,
+  ) {
+    return this.exportLeads.streamXlsx(
+      { q, firstName, lastName, email, phone, status, from, to, dealerId },
+      res,
+    );
   }
 
   @Get("filter-options/dealers")

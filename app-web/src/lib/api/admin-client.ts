@@ -67,7 +67,32 @@ function formatAdminApiError(status: number, body: ApiErrorPayload, requestUrl: 
   if (body.code === "FILE_TYPE_INVALID") {
     return "Formato no admitido para el panel multimedia.";
   }
+  if (body.code === "LEADS_EXPORT_EMPTY" && body.message) {
+    return body.message;
+  }
   return body.message ?? body.error ?? `Error de API (HTTP ${status})`;
+}
+
+/** Descarga binaria (p. ej. exportación Excel) con la misma sesión admin que adminFetch. */
+export async function adminDownload(path: string): Promise<Blob> {
+  const base = getPublicApiBaseUrl();
+  if (!base) {
+    throw new Error("NEXT_PUBLIC_API_BASE_URL no configurada.");
+  }
+  const requestUrl = joinApiUrl(base, path);
+  const response = await fetch(requestUrl, { credentials: "include" });
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!response.ok) {
+    if (contentType.includes("application/json")) {
+      const body = (await response.json().catch(() => ({}))) as ApiErrorPayload;
+      if (response.status === 401) {
+        clearCachedAdminSession();
+      }
+      throw new Error(formatAdminApiError(response.status, body, requestUrl));
+    }
+    throw new Error(`Error de API (HTTP ${response.status})`);
+  }
+  return response.blob();
 }
 
 export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
