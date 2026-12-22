@@ -822,4 +822,18 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     expect(existsSync(join(formMediaDir, filename))).toBe(true);
     await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
   });
+
+  it("multimedia: acepta imagen por debajo del tamaño orientativo 800×1120", async () => {
+    await login();
+    const imagePath = resolve(__dirname, "../fixtures/form-split-400x300.webp");
+    const uploadRes = await authed()
+      .post("/api/admin/form/media")
+      .attach("file", imagePath)
+      .expect(200);
+    const media = (uploadRes.body as { media: { publicPath: string; width: number; height: number } })
+      .media;
+    expect(media.width).toBe(400);
+    expect(media.height).toBe(300);
+    expect(existsSync(join(formMediaDir, basename(media.publicPath)))).toBe(true);
+  });
 });

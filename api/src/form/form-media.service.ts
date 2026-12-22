@@ -7,7 +7,7 @@ import { ApiError } from "../common/errors";
 import { readImageDimensions } from "./form-media-image";
 import {
   FORM_SPLIT_MEDIA,
-  validateImageDimensions,
+  validateDecodedImageDimensions,
 } from "./form-media-rules";
 
 const IMAGE_TYPES = new Set<string>(FORM_SPLIT_MEDIA.image.mimeTypes);
@@ -73,7 +73,7 @@ export class FormMediaService {
       if (!dimensions) {
         throw new ApiError(400, "FILE_DECODE_FAILED", "No se pudo leer la imagen.");
       }
-      const dimensionError = validateImageDimensions(dimensions.width, dimensions.height);
+      const dimensionError = validateDecodedImageDimensions(dimensions.width, dimensions.height);
       if (dimensionError) {
         throw new ApiError(400, "FILE_DIMENSIONS_INVALID", dimensionError);
       }

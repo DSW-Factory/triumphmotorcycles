@@ -9,7 +9,7 @@ import {
 } from "@/lib/form/split-visual";
 
 describe("compactSplitVisual", () => {
-  it("elimina video/póster cuando el modo es imagen", () => {
+  it("elimina video cuando el modo es imagen", () => {
     const input: FormSplitVisualConfig = {
       enabled: true,
       mode: "image",
@@ -21,6 +21,20 @@ describe("compactSplitVisual", () => {
       enabled: true,
       mode: "image",
       image: input.image,
+    });
+  });
+
+  it("no incluye póster al compactar modo video", () => {
+    const input: FormSplitVisualConfig = {
+      enabled: true,
+      mode: "video",
+      video: { src: "/api/public/form-media/v.mp4", width: 1, height: 1 },
+      poster: { src: "/api/public/form-media/p.webp", width: 1, height: 1, alt: "" },
+    };
+    expect(compactSplitVisual(input)).toEqual({
+      enabled: true,
+      mode: "video",
+      video: input.video,
     });
   });
 });
