@@ -77,7 +77,6 @@ function defaultSplitVisual(): FormSplitVisualConfig {
     enabled: staticSplitDefaults.enabled,
     mode: "video",
     video: { ...staticSplitDefaults.video },
-    poster: { ...staticSplitDefaults.poster },
   };
 }
 
@@ -185,11 +184,7 @@ function buildDraftSyncPayload(
 }
 
 function assertPersistableSplitVisual(config: FormSplitVisualConfig): FormSplitVisualConfig {
-  const paths = [
-    config.image?.src,
-    config.video?.src,
-    config.poster?.src,
-  ].filter(Boolean) as string[];
+  const paths = [config.image?.src, config.video?.src].filter(Boolean) as string[];
   for (const src of paths) {
     if (src.startsWith("blob:")) {
       throw new Error(
@@ -207,7 +202,7 @@ function assertServerPersistedSplitVisual(
   const want = compactSplitVisual(expected);
   const got = compactSplitVisual(actual);
   const paths = (config: FormSplitVisualConfig) =>
-    [config.image?.src, config.video?.src, config.poster?.src].filter(Boolean) as string[];
+    [config.image?.src, config.video?.src].filter(Boolean) as string[];
 
   if (want.mode !== got.mode || want.enabled !== got.enabled) {
     throw new Error(
@@ -255,6 +250,8 @@ export function FormBuilder() {
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [mediaUploading, setMediaUploading] = useState(false);
+  const [activeMediaUploadSlot, setActiveMediaUploadSlot] = useState<FormMediaSlot | null>(null);
+  const mediaUploadInFlightRef = useRef(0);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [alert, setAlert] = useState<AlertConfig | null>(null);
   const [alertBusy, setAlertBusy] = useState(false);
@@ -266,9 +263,20 @@ export function FormBuilder() {
   draftRef.current = draft;
   baselineRef.current = baseline;
 
+  const setMediaUploadBusy = useCallback((busy: boolean, slot?: FormMediaSlot | null) => {
+    mediaUploadInFlightRef.current = Math.max(
+      0,
+      mediaUploadInFlightRef.current + (busy ? 1 : -1),
+    );
+    setMediaUploading(mediaUploadInFlightRef.current > 0);
+    if (slot !== undefined) {
+      setActiveMediaUploadSlot(busy ? slot : null);
+    }
+  }, []);
+
   const isDirty = useMemo(() => {
     if (!baseline || !draft) return false;
-    const mediaPending = Boolean(pendingMedia.video || pendingMedia.poster || pendingMedia.image);
+    const mediaPending = Boolean(pendingMedia.video || pendingMedia.image);
     return mediaPending || draftSignature(baseline) !== draftSignature(draft);
   }, [baseline, draft, pendingMedia]);
 
@@ -344,24 +352,27 @@ export function FormBuilder() {
   const applyPersistedSplitVisual = useCallback(
     async (
       splitVisual: FormSplitVisualConfig,
-      options?: { manageUploadState?: boolean },
+      options?: { manageUploadState?: boolean; syncBaseline?: boolean },
     ) => {
       if (!draftRef.current) {
         throw new Error("El borrador aún no está listo.");
       }
       const manageUploadState = options?.manageUploadState !== false;
+      const syncBaseline = options?.syncBaseline !== false;
       const previousSplitVisual = draftRef.current.splitVisual;
       if (manageUploadState) {
-        setMediaUploading(true);
+        setMediaUploadBusy(true, null);
       }
       try {
         const persistedSplitVisual = await persistSplitVisualDraftMeta(splitVisual);
         setDraft((current) =>
           current ? { ...current, splitVisual: persistedSplitVisual } : current,
         );
-        setBaseline((current) =>
-          current ? { ...current, splitVisual: persistedSplitVisual } : current,
-        );
+        if (syncBaseline) {
+          setBaseline((current) =>
+            current ? { ...current, splitVisual: persistedSplitVisual } : current,
+          );
+        }
         return persistedSplitVisual;
       } catch (err) {
         setDraft((current) =>
@@ -370,18 +381,18 @@ export function FormBuilder() {
         throw err;
       } finally {
         if (manageUploadState) {
-          setMediaUploading(false);
+          setMediaUploadBusy(false, null);
         }
       }
     },
-    [persistSplitVisualDraftMeta],
+    [persistSplitVisualDraftMeta, setMediaUploadBusy],
   );
 
   const handleSplitVisualConfigChange = useCallback(
     (splitVisual: FormSplitVisualConfig, options?: { persist?: boolean }) => {
       const compact = compactSplitVisual(splitVisual);
       if (options?.persist) {
-        void applyPersistedSplitVisual(compact).catch((err) => {
+        void applyPersistedSplitVisual(compact, { syncBaseline: false }).catch((err) => {
           showError(
             err instanceof Error ? err.message : MEDIA_PERSIST_FAILURE_MESSAGE,
             "No se pudo guardar el panel multimedia",
@@ -401,18 +412,26 @@ export function FormBuilder() {
         throw new Error("El borrador aún no está listo.");
       }
       let uploadedPath: string | undefined;
+      const previousSplitVisual = sourceDraft.splitVisual;
+      setMediaUploadBusy(true, slot);
       try {
-        setMediaUploading(true);
         const uploaded = await adminUploadFormMedia(file);
         uploadedPath = uploaded.publicPath;
         const nextSplitVisual = applyUploadedFormMedia(sourceDraft.splitVisual, slot, uploaded);
-        await applyPersistedSplitVisual(nextSplitVisual, { manageUploadState: false });
+        setDraft((current) => (current ? { ...current, splitVisual: nextSplitVisual } : current));
         setPendingMedia((prev) => {
           const next = { ...prev };
           delete next[slot];
           return next;
         });
+        await applyPersistedSplitVisual(nextSplitVisual, {
+          manageUploadState: false,
+          syncBaseline: false,
+        });
       } catch (err) {
+        setDraft((current) =>
+          current ? { ...current, splitVisual: previousSplitVisual } : current,
+        );
         if (uploadedPath) {
           await adminDiscardFormMedia([uploadedPath]).catch(() => undefined);
         }
@@ -424,10 +443,10 @@ export function FormBuilder() {
         }
         throw new Error(MEDIA_PERSIST_FAILURE_MESSAGE);
       } finally {
-        setMediaUploading(false);
+        setMediaUploadBusy(false, slot);
       }
     },
-    [applyPersistedSplitVisual],
+    [applyPersistedSplitVisual, setMediaUploadBusy],
   );
 
   const clearMediaSlot = useCallback(
@@ -442,22 +461,14 @@ export function FormBuilder() {
           mode: "image",
           image: undefined,
         });
-      } else if (slot === "video") {
-        nextSplitVisual = compactSplitVisual({
-          enabled: true,
-          mode: "video",
-          video: undefined,
-          poster: draft.splitVisual.poster,
-        });
       } else {
         nextSplitVisual = compactSplitVisual({
           enabled: true,
           mode: "video",
-          video: draft.splitVisual.video,
-          poster: undefined,
+          video: undefined,
         });
       }
-      await applyPersistedSplitVisual(nextSplitVisual);
+      await applyPersistedSplitVisual(nextSplitVisual, { syncBaseline: false });
       setPendingMedia((prev) => {
         const next = { ...prev };
         delete next[slot];
@@ -505,14 +516,11 @@ export function FormBuilder() {
     if (pendingMedia.video) {
       urls.video = URL.createObjectURL(pendingMedia.video);
     }
-    if (pendingMedia.poster) {
-      urls.poster = URL.createObjectURL(pendingMedia.poster);
-    }
     if (pendingMedia.image) {
       urls.image = URL.createObjectURL(pendingMedia.image);
     }
     return urls;
-  }, [pendingMedia.video, pendingMedia.poster, pendingMedia.image]);
+  }, [pendingMedia.video, pendingMedia.image]);
 
   useEffect(() => {
     return () => {
@@ -577,19 +585,6 @@ export function FormBuilder() {
           video: { src: uploaded.publicPath, width: uploaded.width, height: uploaded.height },
         };
       }
-      if (pendingMedia.poster) {
-        const uploaded = await adminUploadFormMedia(pendingMedia.poster);
-        uploadedPaths.push(uploaded.publicPath);
-        next = {
-          ...next,
-          poster: {
-            src: uploaded.publicPath,
-            width: uploaded.width,
-            height: uploaded.height,
-            alt: next.poster?.alt ?? "",
-          },
-        };
-      }
       if (pendingMedia.image) {
         const uploaded = await adminUploadFormMedia(pendingMedia.image);
         uploadedPaths.push(uploaded.publicPath);
@@ -627,7 +622,7 @@ export function FormBuilder() {
       if (validationBeforeUpload) {
         throw new Error(validationBeforeUpload);
       }
-      setMediaUploading(true);
+      setMediaUploadBusy(true, null);
       const uploadResult = await uploadPendingSplitVisual(draft.splitVisual);
       uploadedPaths = uploadResult.uploadedPaths;
       const splitVisual = reconcileSplitVisualForSave(
@@ -689,7 +684,7 @@ export function FormBuilder() {
       showError(err instanceof Error ? err.message : "Error de API");
       throw err;
     } finally {
-      setMediaUploading(false);
+      setMediaUploadBusy(false, null);
       setBusy(false);
     }
   }
@@ -900,6 +895,7 @@ export function FormBuilder() {
           <SplitVisualMediaPanel
             disabled={busy}
             uploading={mediaUploading}
+            uploadingSlot={activeMediaUploadSlot}
             config={draft.splitVisual}
             pending={pendingMedia}
             previewUrls={mediaPreviewUrls}

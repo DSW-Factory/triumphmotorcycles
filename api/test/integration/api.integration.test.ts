@@ -7,6 +7,13 @@ import { PrismaClient } from "@prisma/client";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp } from "./create-test-app";
+import {
+  buildPublishPayload,
+  draftFromResponse,
+  draftSplitVisual,
+  publicFormSplitVisual,
+  type IntegrationDraftMeta,
+} from "./form-publish-helpers";
 import { cookieHeader, mergeCookies, parseSetCookies } from "./http-helpers";
 
 const integrationUrl = process.env.INTEGRATION_DATABASE_URL;
@@ -821,5 +828,156 @@ describeIntegration("API + PostgreSQL (integración)", () => {
     const filename = basename(media.publicPath);
     expect(existsSync(join(formMediaDir, filename))).toBe(true);
     await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
+  });
+
+  it("multimedia: acepta imagen por debajo del tamaño orientativo 800×1120", async () => {
+    await login();
+    const imagePath = resolve(__dirname, "../fixtures/form-split-400x300.webp");
+    const uploadRes = await authed()
+      .post("/api/admin/form/media")
+      .attach("file", imagePath)
+      .expect(200);
+    const media = (uploadRes.body as { media: { publicPath: string; width: number; height: number } })
+      .media;
+    expect(media.width).toBe(400);
+    expect(media.height).toBe(300);
+    expect(existsSync(join(formMediaDir, basename(media.publicPath)))).toBe(true);
+  });
+
+  it("multimedia: publicar imagen actualiza GET /api/public/form y el archivo sigue accesible", async () => {
+    await login();
+
+    const imagePath = resolve(__dirname, "../fixtures/form-split-800x1120.webp");
+    const uploadRes = await authed()
+      .post("/api/admin/form/media")
+      .attach("file", imagePath)
+      .expect(200);
+    const media = (uploadRes.body as { media: { publicPath: string; width: number; height: number } })
+      .media;
+    const filename = basename(media.publicPath);
+    expect(existsSync(join(formMediaDir, filename))).toBe(true);
+
+    const draftRes = await authed().get("/api/admin/form/draft").expect(200);
+    const draft = draftFromResponse(draftRes.body as { draft: IntegrationDraftMeta });
+    const splitVisual = {
+      enabled: true,
+      mode: "image" as const,
+      image: {
+        src: media.publicPath,
+        width: media.width,
+        height: media.height,
+        alt: "Publicación integración imagen",
+      },
+    };
+
+    const versionBefore = (
+      await request(app.getHttpServer()).get("/api/public/form").expect(200)
+    ).body as { publication: { version: number } };
+
+    await authed()
+      .post("/api/admin/form/draft/save")
+      .send(buildPublishPayload(draft, splitVisual))
+      .expect(200);
+
+    const afterSave = await authed().get("/api/admin/form/draft").expect(200);
+    expect(draftSplitVisual(afterSave).image?.src).toBe(media.publicPath);
+
+    await authed()
+      .post("/api/admin/form/publish")
+      .send(buildPublishPayload(draft, splitVisual))
+      .expect(200);
+
+    const publicRes = await request(app.getHttpServer()).get("/api/public/form").expect(200);
+    const publishedVisual = publicFormSplitVisual(publicRes);
+    expect(publishedVisual.mode).toBe("image");
+    expect(publishedVisual.enabled).toBe(true);
+    expect(publishedVisual.image?.src).toBe(media.publicPath);
+
+    const versionAfter = (publicRes.body as { publication: { version: number } }).publication.version;
+    expect(versionAfter).toBeGreaterThan(versionBefore.publication.version);
+
+    await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
+
+    const publicationRow = await prisma.formPublication.findFirst({
+      where: { status: "PUBLISHED" },
+      orderBy: { version: "desc" },
+    });
+    expect(JSON.stringify(publicationRow?.splitVisual ?? {})).toContain(media.publicPath);
+
+    cookies = {};
+    csrfToken = "";
+    await login();
+
+    const afterRelogin = await authed().get("/api/admin/form/draft").expect(200);
+    expect(draftSplitVisual(afterRelogin).image?.src).toBe(media.publicPath);
+  });
+
+  it("multimedia: publicar video compacto sin portada en GET /api/public/form", async () => {
+    await login();
+
+    const videoPath = resolve(__dirname, "../../../app-web/public/video/form-split-tierra.mp4");
+    const uploadRes = await authed()
+      .post("/api/admin/form/media")
+      .attach("file", videoPath)
+      .expect(200);
+    const uploaded = (uploadRes.body as { media: { publicPath: string; width: number; height: number } })
+      .media;
+    const filename = basename(uploaded.publicPath);
+    expect(existsSync(join(formMediaDir, filename))).toBe(true);
+
+    const draftRes = await authed().get("/api/admin/form/draft").expect(200);
+    const draft = draftFromResponse(draftRes.body as { draft: IntegrationDraftMeta });
+    const splitVisual = {
+      enabled: true,
+      mode: "video" as const,
+      video: {
+        src: uploaded.publicPath,
+        width: uploaded.width,
+        height: uploaded.height,
+      },
+    };
+    expect("poster" in splitVisual).toBe(false);
+
+    await authed()
+      .post("/api/admin/form/draft/save")
+      .send(buildPublishPayload(draft, splitVisual))
+      .expect(200);
+
+    const savedDraft = await authed().get("/api/admin/form/draft").expect(200);
+    const savedVisual = draftSplitVisual(savedDraft);
+    expect(savedVisual.video?.src).toBe(uploaded.publicPath);
+    expect(savedVisual.poster).toBeUndefined();
+
+    await authed()
+      .post("/api/admin/form/publish")
+      .send(buildPublishPayload(draft, splitVisual))
+      .expect(200);
+
+    const publicRes = await request(app.getHttpServer()).get("/api/public/form").expect(200);
+    const publishedVisual = publicFormSplitVisual(publicRes);
+    expect(publishedVisual.mode).toBe("video");
+    expect(publishedVisual.enabled).toBe(true);
+    expect(publishedVisual.video?.src).toBe(uploaded.publicPath);
+    expect(publishedVisual.poster).toBeUndefined();
+
+    await request(app.getHttpServer()).get(`/api/public/form-media/${filename}`).expect(200);
+
+    const publicationRow = await prisma.formPublication.findFirst({
+      where: { status: "PUBLISHED" },
+      orderBy: { version: "desc" },
+    });
+    const storedPublication = JSON.stringify(publicationRow?.splitVisual ?? {});
+    expect(storedPublication).toContain(uploaded.publicPath);
+    expect(storedPublication).not.toMatch(/"poster"\s*:/);
+
+    const draftRow = await prisma.formDraft.findUnique({ where: { id: "singleton" } });
+    expect(JSON.stringify(draftRow?.splitVisual ?? {})).toContain(uploaded.publicPath);
+
+    cookies = {};
+    csrfToken = "";
+    await login();
+
+    const afterRelogin = await authed().get("/api/admin/form/draft").expect(200);
+    expect(draftSplitVisual(afterRelogin).video?.src).toBe(uploaded.publicPath);
   });
 });

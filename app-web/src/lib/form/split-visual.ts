@@ -37,7 +37,7 @@ export function isPersistableFormMediaSrc(src: string | undefined | null): src i
 
 export function applyUploadedFormMedia(
   config: FormSplitVisualConfig,
-  slot: "image" | "video" | "poster",
+  slot: "image" | "video",
   uploaded: { publicPath: string; width: number; height: number; kind: "image" | "video"; alt?: string },
 ): FormSplitVisualConfig {
   if (slot === "image") {
@@ -52,27 +52,13 @@ export function applyUploadedFormMedia(
       },
     });
   }
-  if (slot === "video") {
-    return compactSplitVisual({
-      enabled: true,
-      mode: "video",
-      video: {
-        src: uploaded.publicPath,
-        width: uploaded.width,
-        height: uploaded.height,
-      },
-      poster: config.poster,
-    });
-  }
   return compactSplitVisual({
     enabled: true,
     mode: "video",
-    video: config.video,
-    poster: {
+    video: {
       src: uploaded.publicPath,
       width: uploaded.width,
       height: uploaded.height,
-      alt: config.poster?.alt ?? uploaded.alt ?? "",
     },
   });
 }
@@ -92,7 +78,6 @@ export function compactSplitVisual(config: FormSplitVisualConfig): FormSplitVisu
     enabled: true,
     mode: "video",
     video: config.video,
-    poster: config.poster,
   };
 }
 
@@ -149,7 +134,7 @@ export function reconcileSplitVisualForSave(
   return next;
 }
 
-export type PendingSplitMediaKeys = "video" | "poster" | "image";
+export type PendingSplitMediaKeys = "video" | "image";
 
 /** Prioriza la referencia persistida; el blob local solo mientras se sube el archivo. */
 export function resolveSplitVisualPreviewSrc(
@@ -164,9 +149,6 @@ export function resolveSplitVisualPreviewSrc(
   if (slot === "video" && mode === "video" && isPersistableFormMediaSrc(config.video?.src)) {
     return resolveFormMediaUrl(config.video.src);
   }
-  if (slot === "poster" && mode === "video" && isPersistableFormMediaSrc(config.poster?.src)) {
-    return resolveFormMediaUrl(config.poster.src);
-  }
   if (pendingPreviewUrl) {
     return pendingPreviewUrl;
   }
@@ -175,9 +157,6 @@ export function resolveSplitVisualPreviewSrc(
   }
   if (slot === "video" && mode === "video" && config.video?.src) {
     return resolveFormMediaUrl(config.video.src);
-  }
-  if (slot === "poster" && mode === "video" && config.poster?.src) {
-    return resolveFormMediaUrl(config.poster.src);
   }
   return undefined;
 }

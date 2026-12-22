@@ -1,9 +1,6 @@
-import {
-  aspectRatioMatches,
-  FORM_SPLIT_MEDIA_SPEC,
-} from "@/lib/form/split-visual-media-spec";
+import { FORM_SPLIT_MEDIA_SPEC } from "@/lib/form/split-visual-media-spec";
 
-export type FormMediaSlot = "image" | "video" | "poster";
+export type FormMediaSlot = "image" | "video";
 
 export type ValidatedMediaMeta = {
   width: number;
@@ -30,6 +27,10 @@ function loadImageDimensions(file: File): Promise<{ width: number; height: numbe
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(url);
+      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+        reject(new Error("No se pudieron leer las dimensiones de la imagen."));
+        return;
+      }
       resolve({ width: img.naturalWidth, height: img.naturalHeight });
     };
     img.onerror = () => {
@@ -40,20 +41,18 @@ function loadImageDimensions(file: File): Promise<{ width: number; height: numbe
   });
 }
 
-function loadVideoMeta(file: File): Promise<{ width: number; height: number; durationSeconds: number }> {
+function loadVideoMeta(
+  file: File,
+): Promise<{ width: number; height: number; durationSeconds: number }> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.preload = "metadata";
     video.onloadedmetadata = () => {
       const durationSeconds = Number.isFinite(video.duration) ? video.duration : 0;
-      const width = video.videoWidth;
-      const height = video.videoHeight;
+      const width = video.videoWidth > 0 ? video.videoWidth : 0;
+      const height = video.videoHeight > 0 ? video.videoHeight : 0;
       URL.revokeObjectURL(url);
-      if (width <= 0 || height <= 0) {
-        reject(new Error("No se pudieron leer las dimensiones del video."));
-        return;
-      }
       resolve({ width, height, durationSeconds });
     };
     video.onerror = () => {
@@ -62,22 +61,6 @@ function loadVideoMeta(file: File): Promise<{ width: number; height: number; dur
     };
     video.src = url;
   });
-}
-
-function validateDimensions(
-  slot: FormMediaSlot,
-  width: number,
-  height: number,
-): string | null {
-  const { minWidth, minHeight, aspectWidth, aspectHeight, recommendedWidth, recommendedHeight } =
-    FORM_SPLIT_MEDIA_SPEC;
-  if (width < minWidth || height < minHeight) {
-    return `El archivo debe medir al menos ${minWidth}×${minHeight} píxeles.`;
-  }
-  if (!aspectRatioMatches(width, height)) {
-    return `La proporción debe ser cercana a ${aspectWidth}:${aspectHeight} (recomendado ${recommendedWidth}×${recommendedHeight}).`;
-  }
-  return null;
 }
 
 export async function validateFormMediaFile(
@@ -106,10 +89,6 @@ export async function validateFormMediaFile(
   try {
     if (slot === "video") {
       const meta = await loadVideoMeta(file);
-      const dimErr = validateDimensions(slot, meta.width, meta.height);
-      if (dimErr) {
-        return { ok: false, message: dimErr };
-      }
       if (meta.durationSeconds > FORM_SPLIT_MEDIA_SPEC.video.maxDurationSeconds) {
         return {
           ok: false,
@@ -127,10 +106,6 @@ export async function validateFormMediaFile(
     }
 
     const dims = await loadImageDimensions(file);
-    const dimErr = validateDimensions(slot, dims.width, dims.height);
-    if (dimErr) {
-      return { ok: false, message: dimErr };
-    }
     return { ok: true, meta: { width: dims.width, height: dims.height } };
   } catch (err) {
     return {

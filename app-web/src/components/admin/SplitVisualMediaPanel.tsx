@@ -25,8 +25,9 @@ type SplitVisualMediaPanelProps = {
   previewUrls: Record<string, string>;
   disabled: boolean;
   uploading: boolean;
+  uploadingSlot: FormMediaSlot | null;
   onConfigChange: (config: FormSplitVisualConfig, options?: { persist?: boolean }) => void;
-  onPendingChange: (next: PendingMediaFiles) => void;
+  onPendingChange: React.Dispatch<React.SetStateAction<PendingMediaFiles>>;
   onCommitMediaFile: (slot: FormMediaSlot, file: File) => Promise<void>;
   onClearMediaSlot: (slot: FormMediaSlot) => Promise<void>;
 };
@@ -36,18 +37,14 @@ function specLines(slot: FormMediaSlot): string[] {
   if (slot === "video") {
     return [
       `Formatos: ${FORM_SPLIT_MEDIA_SPEC.video.labels}`,
-      `Recomendado: ${recommendedWidth}×${recommendedHeight} px (${aspectWidth}:${aspectHeight})`,
-      `Mínimo: ${FORM_SPLIT_MEDIA_SPEC.minWidth}×${FORM_SPLIT_MEDIA_SPEC.minHeight} px`,
-      `Proporción vertical, el recorte se adapta con “cover” en el panel`,
+      `Orientativo: ${recommendedWidth}×${recommendedHeight} px (${aspectWidth}:${aspectHeight}); otras proporciones se adaptan al panel`,
       `Duración máxima: ${FORM_SPLIT_MEDIA_SPEC.video.maxDurationSeconds} s`,
       `Tamaño máximo: ${formatBytes(FORM_SPLIT_MEDIA_SPEC.video.maxBytes)}`,
     ];
   }
   return [
     `Formatos: ${FORM_SPLIT_MEDIA_SPEC.image.labels}`,
-    `Recomendado: ${recommendedWidth}×${recommendedHeight} px (${aspectWidth}:${aspectHeight})`,
-    `Mínimo: ${FORM_SPLIT_MEDIA_SPEC.minWidth}×${FORM_SPLIT_MEDIA_SPEC.minHeight} px`,
-    `Proporción vertical, el recorte se adapta con “cover” en el panel`,
+    `Orientativo: ${recommendedWidth}×${recommendedHeight} px (${aspectWidth}:${aspectHeight}); otras proporciones se adaptan al panel`,
     `Tamaño máximo: ${formatBytes(FORM_SPLIT_MEDIA_SPEC.image.maxBytes)}`,
   ];
 }
@@ -58,6 +55,7 @@ export function SplitVisualMediaPanel({
   previewUrls,
   disabled,
   uploading,
+  uploadingSlot,
   onConfigChange,
   onPendingChange,
   onCommitMediaFile,
@@ -68,7 +66,6 @@ export function SplitVisualMediaPanel({
   const [dragSlot, setDragSlot] = useState<FormMediaSlot | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
-  const posterInputRef = useRef<HTMLInputElement>(null);
   const baseId = useId();
 
   const panelOn = config.enabled;
@@ -79,12 +76,6 @@ export function SplitVisualMediaPanel({
     "video",
     config,
     previewUrls.video,
-  );
-  const previewPoster = resolveSplitVisualPreviewSrc(
-    config.mode,
-    "poster",
-    config,
-    previewUrls.poster,
   );
   const previewImage = resolveSplitVisualPreviewSrc(
     config.mode,
@@ -110,9 +101,8 @@ export function SplitVisualMediaPanel({
     if (mode === "image" && config.image?.src) {
       next.image = config.image;
     }
-    if (mode === "video") {
-      if (config.video?.src) next.video = config.video;
-      if (config.poster?.src) next.poster = config.poster;
+    if (mode === "video" && config.video?.src) {
+      next.video = config.video;
     }
     onConfigChange(compactSplitVisual(next));
   }
@@ -136,10 +126,15 @@ export function SplitVisualMediaPanel({
       delete next[slot];
       return next;
     });
-    onPendingChange({ ...pending, [slot]: file });
+    onPendingChange((prev) => ({ ...prev, [slot]: file }));
     try {
       await onCommitMediaFile(slot, file);
     } catch (err) {
+      onPendingChange((prev) => {
+        const next = { ...prev };
+        delete next[slot];
+        return next;
+      });
       setSlotErrors((prev) => ({
         ...prev,
         [slot]: err instanceof Error ? err.message : "No se pudo guardar el archivo.",
@@ -166,22 +161,22 @@ export function SplitVisualMediaPanel({
 
   function slotPersistedSrc(slot: FormMediaSlot): string | undefined {
     if (slot === "image") return config.image?.src;
-    if (slot === "video") return config.video?.src;
-    return config.poster?.src;
+    return config.video?.src;
   }
 
   function slotStatus(slot: FormMediaSlot): string | null {
     if (validatingSlot === slot) {
       return "Validando archivo…";
     }
-    if (uploading && pending[slot]) {
+    const slotUploading = uploading && (uploadingSlot === slot || Boolean(pending[slot]));
+    if (slotUploading) {
       return "Subiendo al servidor y guardando en el borrador…";
     }
-    if (uploading) {
+    if (uploading && uploadingSlot === null) {
       return "Guardando cambios multimedia…";
     }
     if (pending[slot]) {
-      return "Archivo pendiente de carga.";
+      return "Preparando carga…";
     }
     if (isPersistableFormMediaSrc(slotPersistedSrc(slot))) {
       return "Archivo almacenado en el servidor (referencia guardada en el borrador).";
@@ -194,11 +189,10 @@ export function SplitVisualMediaPanel({
       slot === "video"
         ? FORM_SPLIT_MEDIA_SPEC.video.accept
         : FORM_SPLIT_MEDIA_SPEC.image.accept;
-    const busy = validatingSlot === slot || uploading;
+    const busy = validatingSlot === slot || (uploading && (uploadingSlot === slot || Boolean(pending[slot])));
     const error = slotErrors[slot];
     const status = slotStatus(slot);
-    const label =
-      slot === "video" ? "Video" : slot === "poster" ? "Imagen de portada (póster)" : "Imagen";
+    const label = slot === "video" ? "Video" : "Imagen";
 
     return (
       <div className={f.mediaUploadBlock}>
@@ -294,7 +288,7 @@ export function SplitVisualMediaPanel({
               >
                 <span className={f.mediaTypeLabel}>Imagen</span>
                 <span className={f.mediaTypeDesc}>
-                  Fotografía estática en el panel ({FORM_SPLIT_MEDIA_SPEC.aspectWidth}:
+                  Fotografía estática en el panel (proporción orientativa {FORM_SPLIT_MEDIA_SPEC.aspectWidth}:
                   {FORM_SPLIT_MEDIA_SPEC.aspectHeight})
                 </span>
               </button>
@@ -307,9 +301,7 @@ export function SplitVisualMediaPanel({
                 onClick={() => chooseContentType("video")}
               >
                 <span className={f.mediaTypeLabel}>Video</span>
-                <span className={f.mediaTypeDesc}>
-                  Video en loop con portada opcional
-                </span>
+                <span className={f.mediaTypeDesc}>Video en loop en el panel lateral</span>
               </button>
             </div>
           ) : (
@@ -383,10 +375,9 @@ export function SplitVisualMediaPanel({
                   {previewVideo ? (
                     <div className={f.mediaPreviewWrap}>
                       <video
-                        key={`${previewVideo}|${previewPoster ?? ""}`}
+                        key={previewVideo}
                         className={f.mediaPreview}
                         src={previewVideo}
-                        poster={previewPoster}
                         controls
                         muted
                       />
@@ -400,39 +391,8 @@ export function SplitVisualMediaPanel({
                       </button>
                     </div>
                   ) : null}
-
-                  <p className={f.mediaPosterIntro}>
-                    Imagen de portada (opcional): se muestra antes de que el video cargue o si el
-                    navegador no reproduce automáticamente.
-                  </p>
-                  {renderDropzone("poster", posterInputRef)}
-                  {previewPoster ? (
-                    <div className={f.mediaPreviewWrap}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        key={previewPoster}
-                        className={f.mediaPreviewPoster}
-                        src={previewPoster}
-                        alt="Vista previa del póster"
-                      />
-                      <button
-                        type="button"
-                        className={f.mediaRemoveBtn}
-                        disabled={disabled || uploading}
-                        onClick={() => void clearSlot("poster")}
-                      >
-                        Quitar portada
-                      </button>
-                    </div>
-                  ) : null}
                 </div>
               )}
-
-              {uploading ? (
-                <p className={f.mediaUploadBar} role="status">
-                  Subiendo multimedia al servidor…
-                </p>
-              ) : null}
             </>
           )}
         </div>

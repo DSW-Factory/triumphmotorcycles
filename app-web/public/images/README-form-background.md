@@ -19,6 +19,6 @@ Columna visual en el layout dividido (`LeadForm.module.css`: `object-fit: cover`
 | `form-split-tiger-1200-action.webp` | Póster del video / fallback `prefers-reduced-motion` | 731×1024 px (≈5:7), WebP/JPEG/PNG ≤ 5 MB |
 | `form-split-tiger-1200-action@2x.webp` | Fuente retina opcional para el póster | Misma proporción, mayor resolución |
 
-Validaciones en panel `/admin/form` y API: mínimo 800×1120, tolerancia de proporción ±6 %, formatos indicados arriba.
+En `/admin/form` y API: 800×1120 es orientativo; se aceptan otras proporciones y tamaños si el formato es válido y el archivo se decodifica (adaptación visual con `object-fit: cover`).
 
 Configuración: `src/config/formSplitVisual.ts` (`enabled: true`).
